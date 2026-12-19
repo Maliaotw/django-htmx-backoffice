@@ -1,0 +1,54 @@
+{% extends "shell/console.html" %}
+{% block title %}退貨驗收{% endblock %}
+{% block content %}
+<c-page-header title="退貨驗收" :count="page_obj.paginator.count" subtitle="客服核准退貨或換貨後，這裡會出現一張待收貨的單。包裹到了就打開驗收：良品回原倉，瑕疵品進瑕疵倉。" />
+<nav class="tabs tabs-border mb-3" aria-label="退貨入庫單狀態">
+  {% for value, label in tabs %}<a role="tab" class="tab {% if value == tab %}tab-active{% endif %}" href="?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋單號、工單號或寄件人"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">退貨入庫單，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr>
+        <c-th key="number" label="入庫單號" /><th scope="col">類型</th><th scope="col">工單</th><th scope="col">寄件人</th><th scope="col">收貨倉</th>
+        <th scope="col" class="text-right">應收件數</th><c-th key="created_at" label="建立時間" /><th scope="col">狀態</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:stockreturns:detail' r.number %}">{{ r.number }}</a></td>
+          <td><c-badge>{{ r.kind_label|default:"退貨" }}</c-badge></td>
+          <td class="tabular-nums text-sm">{{ r.source_ref }}</td>
+          <td class="text-sm">{{ r.customer_label }}</td>
+          <td class="text-sm">{{ r.warehouse.name }}</td>
+          <td class="text-right tabular-nums">{{ r.expected|default:0 }}</td>
+          <td class="text-sm tabular-nums">{{ r.created_at|date:"m/d H:i" }}</td>
+          <td><c-badge tone="{{ r.status|receipt_tone }}">{{ r.get_status_display }}</c-badge></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters %}<c-no-results />
+    {% else %}<c-empty title="{% if tab == 'awaiting' %}沒有等待收貨的退貨{% else %}沒有資料{% endif %}">客服核准退貨或換貨後，單子會自動出現在這裡。</c-empty>{% endif %}
+  </div>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

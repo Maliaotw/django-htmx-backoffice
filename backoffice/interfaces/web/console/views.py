@@ -20,7 +20,6 @@ RANGES = {"1": ("今天", 1), "7": ("7 天", 7), "30": ("30 天", 30)}
 
 # 示範站：主要工作還在後續期的角色，儀表板直接說清楚，免得以為選單漏做
 COMING_UP = {
-    "warehouse": ("第 2 期", ["退貨驗收（良品回庫、瑕疵入瑕疵倉）"]),
     "sales": (
         "第 2、3 期",
         ["客戶專屬折扣與試算（第 2 期）", "代客下單（第 2 期）", "RFM 客戶分群與客戶 360（第 3 期）"],
@@ -78,7 +77,10 @@ class DashboardView(RequiredPermMixin, TemplateView):
             }
             ctx["my_tickets"] = qs.filter(assignee=user, status__in=Ticket.OPEN).order_by("resolve_due")[:5]
             if has_perm(user, "aftersales.ticket.approve"):
-                ctx["approvals"] = qs.filter(approval_requested_at__isnull=False, status__in=Ticket.OPEN)[:5]
+                ctx["approvals"] = qs.filter(
+                    approval_requested_at__isnull=False,
+                    status__in=[*Ticket.OPEN, Ticket.Status.AWAITING_REFUND],
+                ).select_related("refund")[:5]
             by_type = qs.filter(created_at__gte=start).values("type").annotate(n=Count("pk")).order_by("-n")
             labels = dict(Ticket.Type.choices)
             ctx["type_chart"] = {
@@ -108,6 +110,9 @@ class DashboardView(RequiredPermMixin, TemplateView):
                 "review": inventory.stock_counts(user).filter(status=StockCount.Status.REVIEW).count()
                 if has_perm(user, "inventory.stocktake.view")
                 else None,
+                "returns": inventory.return_receipts(user).filter(status="awaiting").count()
+                if has_perm(user, "inventory.return.inspect")
+                else None,
             }
             ctx["low_levels"] = (
                 inventory.levels(user).filter(inventory.low_condition()).order_by("available_qty")[:5]
@@ -117,7 +122,7 @@ class DashboardView(RequiredPermMixin, TemplateView):
             ctx["ai_rate"] = acc["fully_accepted_rate"]
             ctx["ai_reviewed"] = acc["reviewed_count"]
         if has_perm(user, "orders.order.view"):
-            orders = Order.objects.filter(status__in=PAID)
+            orders = Order.objects.filter(status__in=PAID, kind=Order.Kind.SALE)  # 換貨出貨單金額 0，不算營收
             cur = orders.filter(placed_at__gte=start).aggregate(total=Sum("total"), n=Count("pk"))
             prev = orders.filter(placed_at__gte=prev_start, placed_at__lt=start).aggregate(
                 total=Sum("total"), n=Count("pk")

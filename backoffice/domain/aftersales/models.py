@@ -21,7 +21,7 @@ class Ticket(TimeStampedModel):
         AWAITING_CUSTOMER = "awaiting_customer", "待顧客回覆"
         APPROVED = "approved", "已核准"
         REJECTED = "rejected", "已駁回"
-        # 下面三個在第 2 期（退貨入庫、驗收、退款）才會用到
+        # 核准後：等顧客寄回 → 倉庫驗收 → 退貨的話待退款
         AWAITING_RECEIPT = "awaiting_receipt", "待收貨"
         INSPECTED = "inspected", "已驗收"
         AWAITING_REFUND = "awaiting_refund", "待退款"
@@ -104,6 +104,25 @@ class Ticket(TimeStampedModel):
     sla_breach_notified_at = models.DateTimeField(null=True, blank=True, editable=False)
     last_customer_message_at = models.DateTimeField(null=True, blank=True)
     version = models.PositiveIntegerField("版本", default=1)
+    # 核准後的退換貨流程（由 integration/flows 填）
+    return_receipt_number = models.CharField("退貨入庫單號", max_length=20, blank=True)
+    exchange_order = models.ForeignKey(
+        "orders.Order",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="exchange_tickets",
+        verbose_name="換貨出貨單",
+    )
+    refund = models.ForeignKey(
+        "orders.Refund",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="退款",
+    )
+    flow_note = models.CharField("流程狀況", max_length=200, blank=True, help_text="例如換貨庫存不足的原因")
 
     class Meta:
         ordering = ["-created_at"]
@@ -141,7 +160,15 @@ class Ticket(TimeStampedModel):
 
     @property
     def refund_amount(self):
-        return sum((line.amount for line in self.lines.all()), 0)
+        return sum((line.refundable_amount for line in self.lines.all()), 0)
+
+    @property
+    def in_return_flow(self) -> bool:
+        return self.status in (
+            self.Status.AWAITING_RECEIPT,
+            self.Status.INSPECTED,
+            self.Status.AWAITING_REFUND,
+        )
 
 
 class TicketLine(UUIDModel):
@@ -151,6 +178,17 @@ class TicketLine(UUIDModel):
     reason = models.CharField("原因", max_length=200, blank=True)
     condition = models.CharField("商品狀況", max_length=100, blank=True)
     exchange_note = models.CharField("想換成", max_length=100, blank=True)
+    exchange_sku = models.ForeignKey(
+        "catalog.SKU",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="換成的 SKU",
+        help_text="空白代表換同一個 SKU（例如瑕疵換新）",
+    )
+    received_good = models.PositiveIntegerField("驗收良品", null=True, blank=True)
+    received_defect = models.PositiveIntegerField("驗收瑕疵", null=True, blank=True)
 
     class Meta:
         verbose_name = "工單品項"
@@ -158,6 +196,24 @@ class TicketLine(UUIDModel):
     @property
     def amount(self):
         return self.order_line.unit_price * self.quantity
+
+    @property
+    def received_qty(self) -> int | None:
+        if self.received_good is None:
+            return None
+        return self.received_good + (self.received_defect or 0)
+
+    @property
+    def missing_qty(self) -> int:
+        if self.received_qty is None:
+            return 0
+        return max(self.quantity - self.received_qty, 0)
+
+    @property
+    def refundable_amount(self):
+        """退款以實際收到的件數算；還沒驗收就用申請的件數估。"""
+        qty = self.received_qty if self.received_qty is not None else self.quantity
+        return self.order_line.unit_price * qty
 
 
 class TicketMessage(UUIDModel):
@@ -219,6 +275,13 @@ class TicketEvent(UUIDModel):
         AI_REVIEWED = "ai_reviewed", "AI 建議審核"
         APPROVAL_REQUESTED = "approval_requested", "送主管核准"
         SLA_BREACHED = "sla_breached", "逾時"
+        RETURN_EXPECTED = "return_expected", "等顧客寄回"
+        EXCHANGE_CREATED = "exchange_created", "建立換貨出貨單"
+        EXCHANGE_BLOCKED = "exchange_blocked", "換貨庫存不足"
+        INSPECTED = "inspected", "倉庫驗收"
+        REFUND_REQUESTED = "refund_requested", "申請退款"
+        REFUNDED = "refunded", "已退款"
+        REFUND_REJECTED = "refund_rejected", "退款被退回"
 
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="events")
     kind = models.CharField(max_length=30, choices=Kind.choices)

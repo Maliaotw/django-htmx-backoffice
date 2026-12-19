@@ -170,6 +170,9 @@ TICKET_TONES = {
     "awaiting_customer": "neutral",
     "approved": "success",
     "rejected": "error",
+    "awaiting_receipt": "warning",
+    "inspected": "info",
+    "awaiting_refund": "warning",
     "closed": "neutral",
 }
 PRIORITY_TONES = {4: "error", 3: "error", 2: "warning", 1: "neutral"}
@@ -182,6 +185,20 @@ COUNT_TONES = {"counting": "info", "review": "warning", "approved": "success"}
 @register.filter
 def po_tone(status: str) -> str:
     return PO_TONES.get(status, "neutral")
+
+
+RECEIPT_TONES = {"awaiting": "warning", "inspected": "success", "cancelled": "neutral"}
+REFUND_TONES = {"pending_approval": "warning", "refunded": "success", "rejected": "error"}
+
+
+@register.filter
+def receipt_tone(status: str) -> str:
+    return RECEIPT_TONES.get(status, "neutral")
+
+
+@register.filter
+def refund_tone(status: str) -> str:
+    return REFUND_TONES.get(status, "neutral")
 
 
 @register.filter

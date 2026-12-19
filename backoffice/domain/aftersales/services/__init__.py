@@ -215,6 +215,11 @@ def create_ticket(
         )
         for line in lines
     )
+    if ticket.type == Ticket.Type.EXCHANGE:
+        for line in ticket.lines.select_related("order_line__sku"):
+            if (guess := guess_exchange_sku(line)) is not None:
+                line.exchange_sku = guess
+                line.save(update_fields=["exchange_sku"])
     AISuggestion.objects.create(ticket=ticket)
     _event(ticket, TicketEvent.Kind.CREATED, actor, to_status=ticket.status)
     audit.record(actor, "工單.建立", ticket)
@@ -524,7 +529,9 @@ def _decide(actor, ticket: Ticket, to: str, reason: str, expected_version) -> Ti
     label = "核准" if to == S.APPROVED else "駁回"
     body = f"你的{ticket.get_type_display()}申請已{label}。" + (f"原因：{reason}" if reason else "")
     if to == S.APPROVED:
-        body += "我們會再通知你寄回方式。" if ticket.type == Ticket.Type.RETURN else "新的商品會盡快寄出。"
+        body += "我們會再通知你寄回方式。" + (
+            "新的商品會先幫你保留。" if ticket.type == Ticket.Type.EXCHANGE else ""
+        )
     _message(ticket, None, body, TicketMessage.Visibility.PUBLIC, kind=TicketMessage.AuthorKind.SYSTEM)
     audit.record(actor, f"工單.{label}", ticket, reason=reason)
     _save(ticket, "status", "decided_by", "decided_at", "decision_reason", "first_responded_at")
@@ -533,7 +540,7 @@ def _decide(actor, ticket: Ticket, to: str, reason: str, expected_version) -> Ti
     if ticket.assignee_id and ticket.assignee_id != actor.pk:
         notify(
             [ticket.assignee],
-            "aftersales.updated",
+            "aftersales.flow",
             f"工單 {ticket.number} 主管已{label}",
             reason,
             _ticket_url(ticket),
@@ -557,15 +564,21 @@ def reject(actor, ticket: Ticket, *, reason: str, expected_version: int | None =
 def close(actor, ticket: Ticket, *, note: str = "", expected_version: int | None = None) -> Ticket:
     authorize(actor, "aftersales.ticket.close", ticket)
     ticket = _lock(ticket, expected_version)
-    allowed = [S.APPROVED, S.REJECTED]
+    allowed = [S.APPROVED, S.REJECTED, S.INSPECTED]
     if not ticket.needs_decision:
         allowed += [S.PENDING_ASSIGN, S.IN_PROGRESS, S.AWAITING_CUSTOMER]
+    if ticket.status in (S.AWAITING_RECEIPT, S.AWAITING_REFUND):
+        # 顧客一直沒寄回、或退款被退回後不退了：要寫原因才能結案
+        if not note.strip():
+            raise DomainError("退換貨還在進行中，結案要寫原因")
+        allowed += [S.AWAITING_RECEIPT, S.AWAITING_REFUND]
     if ticket.status not in allowed and ticket.needs_decision and ticket.is_open:
         raise InvalidTransition("退貨、換貨要先核准或駁回才能結案")
-    _move(ticket, S.CLOSED, actor, allowed=allowed, note=note)
+    before = _move(ticket, S.CLOSED, actor, allowed=allowed, note=note)
     ticket.closed_at = timezone.now()
     audit.record(actor, "工單.結案", ticket, reason=note)
     _save(ticket, "status", "closed_at")
+    events.publish("ticket.closed", ticket_id=str(ticket.pk), from_status=before)
     _notify_customer(ticket, f"工單 {ticket.number} 已結案", note[:200])
     return ticket
 
@@ -718,3 +731,273 @@ def flag_overdue(now=None) -> int:
             )
             count += 1
     return count
+
+
+# ---------- 核准後的退換貨流程（第 2 期 2b） ----------
+# mark_ / record_ 開頭的函式由 integration/flows 在事件後呼叫（不檢查權限，操作者記成觸發的人或系統）；
+# 給人用的動作（選換貨 SKU、退款、核准退款）開頭一樣 authorize()。
+
+
+def guess_exchange_sku(line: TicketLine):
+    """依顧客寫的「想換成」猜同商品的其他規格（例如「L 號」→ 尺寸 L）。猜不到就回 None（換同一個）。"""
+    from backoffice.domain.catalog.models import SKU
+
+    note = (line.exchange_note or "").replace("號", "").replace("色", "").strip().upper()
+    original = line.order_line.sku
+    if not note:
+        return None
+    siblings = SKU.objects.filter(product_id=original.product_id, status=SKU.Status.ACTIVE).exclude(
+        pk=original.pk
+    )
+    best = None
+    for sku in siblings:
+        values = [str(v).upper() for v in sku.options.values()]
+        changed = [v for k, v in sku.options.items() if original.options.get(k) != v]
+        if any(note == str(v).upper() or note in str(v).upper() for v in changed) and len(changed) == 1:
+            return sku
+        if best is None and any(note in v for v in values):
+            best = sku
+    return best
+
+
+@transaction.atomic
+def set_exchange_sku(actor, ticket: Ticket, line: TicketLine, sku) -> TicketLine:
+    authorize(actor, "aftersales.ticket.edit", ticket)
+    ticket = _lock(ticket)
+    if ticket.type != Ticket.Type.EXCHANGE or ticket.status not in Ticket.OPEN:
+        raise InvalidTransition("只有還沒核准的換貨工單可以改要換成的 SKU")
+    if line.ticket_id != ticket.pk:
+        raise DomainError("品項不屬於這張工單")
+    if sku is not None and sku.product_id != line.order_line.sku.product_id:
+        raise DomainError("只能換成同一個商品的其他規格")
+    before = line.exchange_sku.code if line.exchange_sku_id else line.order_line.sku_code
+    line.exchange_sku = sku if sku is not None and sku.pk != line.order_line.sku_id else None
+    line.save(update_fields=["exchange_sku"])
+    after = line.exchange_sku.code if line.exchange_sku_id else line.order_line.sku_code
+    if before != after:
+        _event(ticket, TicketEvent.Kind.CLASSIFIED, actor, note=f"換貨品項 {before} → {after}")
+        audit.record(actor, "工單.換貨品項", ticket, changes={"exchange_sku": [before, after]})
+        _save(ticket)
+    return line
+
+
+def _staff_notify(ticket: Ticket, title: str, body: str = "", *, include_approvers: bool = False) -> None:
+    people = [ticket.assignee] if ticket.assignee_id else []
+    if include_approvers or not people:
+        people += [p for p in _approvers(ticket) if p not in people]
+    notify([p for p in people if p and p.is_active], "aftersales.flow", title, body, _ticket_url(ticket))
+
+
+@transaction.atomic
+def mark_awaiting_receipt(
+    ticket_id, *, receipt_number: str, warehouse_label: str, exchange_order=None
+) -> Ticket:
+    ticket = Ticket.objects.select_for_update().get(pk=ticket_id)
+    if ticket.status != S.APPROVED:
+        return ticket  # 冪等：已經往下走了
+    ticket.status = S.AWAITING_RECEIPT
+    ticket.return_receipt_number = receipt_number
+    fields = ["status", "return_receipt_number"]
+    _event(
+        ticket,
+        TicketEvent.Kind.RETURN_EXPECTED,
+        from_status=S.APPROVED,
+        to_status=S.AWAITING_RECEIPT,
+        note=f"退貨入庫單 {receipt_number}（{warehouse_label}）",
+        data={"receipt": receipt_number},
+    )
+    if exchange_order is not None:
+        ticket.exchange_order = exchange_order
+        fields.append("exchange_order")
+        _event(
+            ticket,
+            TicketEvent.Kind.EXCHANGE_CREATED,
+            note=f"換貨出貨單 {exchange_order.number}，新品已預留",
+            data={"order": exchange_order.number},
+        )
+    items = "、".join(f"{line.order_line.product_name} × {line.quantity}" for line in ticket.lines.all())
+    body = (
+        f"請把要{ticket.get_type_display()}的商品（{items}）寄回晴木選物{warehouse_label}，"
+        f"外箱寫上工單編號 {ticket.number}。我們收到並驗收後會通知你。"
+    )
+    if exchange_order is not None:
+        body += f" 新的商品已經幫你保留，出貨單號 {exchange_order.number}，會盡快寄出。"
+    _message(ticket, None, body, TicketMessage.Visibility.PUBLIC, kind=TicketMessage.AuthorKind.SYSTEM)
+    _save(ticket, *fields)
+    _notify_customer(ticket, f"工單 {ticket.number}：請寄回商品", body)
+    return ticket
+
+
+@transaction.atomic
+def mark_exchange_blocked(ticket_id, *, reason: str) -> Ticket:
+    """換貨核准了，但新品庫存不夠：退回客服處理（可以改換其他規格、等進貨或改成退貨），並通知。"""
+    ticket = Ticket.objects.select_for_update().get(pk=ticket_id)
+    if ticket.status != S.APPROVED:
+        return ticket
+    ticket.status = S.IN_PROGRESS
+    ticket.approval_requested_at = None
+    ticket.flow_note = reason[:200]
+    _event(
+        ticket,
+        TicketEvent.Kind.EXCHANGE_BLOCKED,
+        from_status=S.APPROVED,
+        to_status=S.IN_PROGRESS,
+        note=reason,
+    )
+    _message(
+        ticket,
+        None,
+        f"換貨核准後檢查庫存：{reason}。請改選其他規格、等進貨後再送核准，或和顧客改成退貨。",
+        TicketMessage.Visibility.INTERNAL,
+        kind=TicketMessage.AuthorKind.SYSTEM,
+    )
+    _save(ticket, "status", "approval_requested_at", "flow_note")
+    _staff_notify(ticket, f"工單 {ticket.number} 換貨庫存不足", reason, include_approvers=True)
+    return ticket
+
+
+@transaction.atomic
+def record_inspection(ticket_number: str, results: dict, *, inspector=None, note: str = "") -> Ticket | None:
+    """results：{工單品項 id: (良品, 瑕疵)}。退貨 → 待退款；換貨 → 已驗收（客服確認出貨後結案）。"""
+    ticket = Ticket.objects.select_for_update().filter(number=ticket_number).first()
+    if ticket is None or ticket.status != S.AWAITING_RECEIPT:
+        return ticket
+    lines = {str(line.pk): line for line in ticket.lines.select_related("order_line")}
+    good_total = defect_total = 0
+    for key, (good, defect) in results.items():
+        line = lines.get(str(key))
+        if line is None:
+            continue
+        line.received_good, line.received_defect = good, defect
+        line.save(update_fields=["received_good", "received_defect"])
+        good_total, defect_total = good_total + good, defect_total + defect
+    missing = sum(line.quantity for line in lines.values()) - good_total - defect_total
+    summary = f"良品 {good_total} 件、瑕疵 {defect_total} 件" + (
+        f"、少收 {missing} 件" if missing > 0 else ""
+    )
+    to = S.AWAITING_REFUND if ticket.type == Ticket.Type.RETURN else S.INSPECTED
+    _event(
+        ticket,
+        TicketEvent.Kind.INSPECTED,
+        inspector,
+        from_status=ticket.status,
+        to_status=to,
+        note=summary + (f"；{note}" if note else ""),
+        data={"good": good_total, "defect": defect_total, "missing": max(missing, 0)},
+    )
+    ticket.status = to
+    if to == S.AWAITING_REFUND:
+        body = f"我們收到你寄回的商品了（{summary}），退款處理中。"
+    else:
+        body = f"我們收到你寄回的商品了（{summary}），新的商品會照出貨單寄出。"
+    _message(ticket, None, body, TicketMessage.Visibility.PUBLIC, kind=TicketMessage.AuthorKind.SYSTEM)
+    _save(ticket, "status")
+    _notify_customer(ticket, f"工單 {ticket.number}：已收到退回商品", body)
+    _staff_notify(
+        ticket,
+        f"工單 {ticket.number} 倉庫已驗收",
+        summary + ("，可以退款了" if to == S.AWAITING_REFUND else "，換貨出貨後可以結案"),
+    )
+    return ticket
+
+
+def refund_threshold() -> int:
+    return int(setting("aftersales.approval_threshold"))
+
+
+@transaction.atomic
+def request_refund(actor, ticket: Ticket, *, expected_version: int | None = None) -> Ticket:
+    """退款金額 = 驗收收到的件數 × 原單價。門檻以內直接退；超過送主管核准。"""
+    from backoffice.domain.orders import services as orders
+
+    authorize(actor, "orders.refund.create")
+    authorize(actor, "aftersales.ticket.view", ticket)
+    ticket = _lock(ticket, expected_version)
+    if ticket.status != S.AWAITING_REFUND:
+        raise InvalidTransition("只有驗收完、待退款的退貨工單可以退款")
+    if ticket.refund_id and ticket.refund.status == "pending_approval":
+        raise InvalidTransition("退款已經送主管核准，請等主管處理")
+    amount = ticket.refund_amount
+    needs_approval = amount > refund_threshold()
+    refund = orders.create_refund(
+        ticket.order,
+        amount,
+        source_ref=ticket.number,
+        reason=f"{ticket.get_type_display()}：{ticket.subject}"[:200],
+        needs_approval=needs_approval,
+        actor=actor,
+    )
+    ticket.refund = refund
+    fields = ["refund"]
+    if needs_approval:
+        ticket.approval_requested_at = timezone.now()
+        fields.append("approval_requested_at")
+        _event(
+            ticket,
+            TicketEvent.Kind.REFUND_REQUESTED,
+            actor,
+            note=f"退款 NT${amount:,.0f} 超過 NT${refund_threshold():,} 門檻，送主管核准（{refund.number}）",
+            data={"refund": refund.number, "amount": str(amount)},
+        )
+        notify(
+            _approvers(ticket),
+            "aftersales.approval_requested",
+            f"工單 {ticket.number} 的退款等你核准",
+            f"NT${amount:,.0f}（{refund.number}）",
+            _ticket_url(ticket),
+        )
+    else:
+        _finish_refund(ticket, refund, actor)
+        fields += ["status", "closed_at"]
+    audit.record(actor, "工單.退款", ticket, changes={"amount": [None, str(amount)]})
+    _save(ticket, *fields)
+    return ticket
+
+
+def _finish_refund(ticket: Ticket, refund, actor) -> None:
+    _event(
+        ticket,
+        TicketEvent.Kind.REFUNDED,
+        actor,
+        from_status=ticket.status,
+        to_status=S.CLOSED,
+        note=f"已退款 NT${refund.amount:,.0f}（{refund.number}）",
+        data={"refund": refund.number, "amount": str(refund.amount)},
+    )
+    ticket.status, ticket.closed_at = S.CLOSED, timezone.now()
+    body = (
+        f"已退款 NT${refund.amount:,.0f} 到你付款的方式（{refund.number}），"
+        "大約 3–7 個工作天入帳。工單已結案。"
+    )
+    _message(ticket, None, body, TicketMessage.Visibility.PUBLIC, kind=TicketMessage.AuthorKind.SYSTEM)
+    _notify_customer(ticket, f"工單 {ticket.number}：已退款", body)
+
+
+@transaction.atomic
+def decide_refund(actor, ticket: Ticket, *, approve: bool, reason: str = "", expected_version=None) -> Ticket:
+    from backoffice.domain.orders import services as orders
+
+    authorize(actor, "aftersales.ticket.approve", ticket)
+    ticket = _lock(ticket, expected_version)
+    if ticket.status != S.AWAITING_REFUND or not ticket.refund_id:
+        raise InvalidTransition("這張工單沒有等核准的退款")
+    refund = orders.decide_refund(ticket.refund, approve=approve, actor=actor, reason=reason)
+    ticket.refund = refund
+    ticket.approval_requested_at = None
+    if approve:
+        _finish_refund(ticket, refund, actor)
+        audit.record(actor, "工單.核准退款", ticket, changes={"amount": [None, str(refund.amount)]})
+        _save(ticket, "status", "closed_at", "approval_requested_at")
+    else:
+        _event(ticket, TicketEvent.Kind.REFUND_REJECTED, actor, note=reason)
+        audit.record(actor, "工單.退回退款", ticket, reason=reason)
+        _save(ticket, "approval_requested_at")
+    if ticket.assignee_id and ticket.assignee_id != actor.pk:
+        notify(
+            [ticket.assignee],
+            "aftersales.flow",
+            f"工單 {ticket.number} 的退款主管已{'核准' if approve else '退回'}",
+            reason,
+            _ticket_url(ticket),
+        )
+    return ticket

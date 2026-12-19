@@ -1,0 +1,60 @@
+{% extends "shell/console.html" %}
+{% block title %}退貨驗收 {{ receipt.number }}{% endblock %}
+{% block content %}
+<div id="rr-detail" hx-disinherit="*">
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:stockreturns:list' %}">← 退貨驗收</a>
+  <h1 class="text-2xl font-semibold tabular-nums">{{ receipt.number }}</h1>
+  <c-badge tone="{{ receipt.status|receipt_tone }}">{{ receipt.get_status_display }}</c-badge>
+  <c-badge>{{ receipt.kind_label|default:"退貨" }}</c-badge>
+  <span class="text-sm text-base-content/70">工單 {{ receipt.source_ref }} · {{ receipt.customer_label }} · 收貨倉 {{ receipt.warehouse.name }}</span>
+</div>
+{% if can_inspect %}
+<form class="rounded-box border border-base-300 bg-base-100" aria-labelledby="ins-h"
+      hx-post="{{ request.path }}" hx-target="#rr-detail" hx-select="#rr-detail" hx-swap="outerHTML"
+      hx-confirm="送出後會把良品加回{{ receipt.warehouse.name }}、瑕疵品放進{{ defect_warehouse.name|default:'瑕疵倉' }}，並通知客服。確定嗎？">
+  {% csrf_token %}
+  <div class="border-b border-base-300 px-4 py-2">
+    <h2 id="ins-h" class="font-semibold">驗收</h2>
+    <p class="text-xs text-base-content/70">打開包裹逐項點數：可以賣的算良品，有損壞、髒污或缺配件的算瑕疵。沒收到的就不要填，客服退款會照實收件數算。</p>
+  </div>
+  {% if error %}<div role="alert" class="alert alert-error mx-4 mt-3 text-sm">{{ error }}</div>{% endif %}
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">商品</th><th scope="col">SKU</th><th scope="col" class="text-right">應收</th><th scope="col" class="w-32">良品</th><th scope="col" class="w-32">瑕疵</th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+      {% with p=posted|get_item:line.pk|default:"" %}
+      <tr>
+        <td>{{ line.sku.product.name }}<div class="text-xs text-base-content/60">{{ line.sku.options_label|default:"單一規格" }}</div></td>
+        <td class="font-mono text-xs">{{ line.sku.code }}</td>
+        <td class="text-right tabular-nums">{{ line.quantity_expected }}</td>
+        <td><input type="number" min="0" max="{{ line.quantity_expected }}" inputmode="numeric" name="good_{{ line.pk }}" value="{% if p %}{{ p.0 }}{% else %}{{ line.quantity_expected }}{% endif %}" class="input input-sm w-24 text-right" aria-label="{{ line.sku.code }} 良品數"></td>
+        <td><input type="number" min="0" max="{{ line.quantity_expected }}" inputmode="numeric" name="defect_{{ line.pk }}" value="{% if p %}{{ p.1 }}{% else %}0{% endif %}" class="input input-sm w-24 text-right" aria-label="{{ line.sku.code }} 瑕疵數"></td>
+      </tr>
+      {% endwith %}
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="flex flex-wrap items-end gap-3 border-t border-base-300 p-4">
+    <label class="block grow text-sm">驗收備註（選填，客服看得到）<input type="text" name="note" maxlength="200" class="input input-sm mt-1 w-full" placeholder="例如：外盒壓損、少了收納袋"></label>
+    <button class="btn btn-primary">驗收入庫</button>
+  </div>
+</form>
+{% else %}
+<section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="res-h">
+  <h2 id="res-h" class="border-b border-base-300 px-4 py-2 font-semibold">{% if receipt.status == "cancelled" %}已取消{% else %}驗收結果{% endif %}</h2>
+  <table class="table">
+    <thead><tr><th scope="col">商品</th><th scope="col">SKU</th><th scope="col" class="text-right">應收</th><th scope="col" class="text-right">良品</th><th scope="col" class="text-right">瑕疵</th><th scope="col" class="text-right">少收</th></tr></thead>
+    <tbody>{% for line in lines %}
+      <tr><td>{{ line.sku.product.name }}</td><td class="font-mono text-xs">{{ line.sku.code }}</td><td class="text-right tabular-nums">{{ line.quantity_expected }}</td>
+        <td class="text-right tabular-nums">{{ line.good_qty }}</td><td class="text-right tabular-nums">{{ line.defect_qty }}</td><td class="text-right tabular-nums">{{ line.missing_qty }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="px-4 py-3 text-sm text-base-content/70">{% if receipt.inspected_by %}{{ receipt.inspected_by.name }} 於 {{ receipt.inspected_at|date:"Y/m/d H:i" }} 驗收。{% endif %}{% if receipt.note %}備註：{{ receipt.note }}{% endif %}</p>
+  {% if receipt.status == "inspected" %}<p class="px-4 pb-3"><a class="link text-sm" href="{% url 'console:stock:movements' %}?q={{ receipt.number }}">看這張單寫入的庫存異動</a></p>{% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}

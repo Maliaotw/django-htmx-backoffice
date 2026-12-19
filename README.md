@@ -51,6 +51,38 @@ uv run python manage.py runserver
 uv run celery -A config worker -l info   # 另一個終端機：任務中心需要
 ```
 
+## 第 2 期 2b：退換貨流程
+
+核准之後的退貨、換貨由 `integration/flows` 串起來：售後只管工單狀態，庫存只管數量，兩邊互不 import，
+流程訂閱事件後分別呼叫兩邊的 service。
+
+```mermaid
+flowchart LR
+  A[主管核准] -->|ticket.return_approved| B[建退貨入庫單<br>工單轉待收貨]
+  A -->|ticket.exchange_approved| C{新品可用量夠?}
+  C -->|夠| D[建金額 0 的換貨出貨單並預留<br>建退貨入庫單]
+  C -->|不夠| E[退回客服處理中<br>通知負責人和主管]
+  B --> F[倉管驗收<br>良品回原倉、瑕疵進瑕疵倉]
+  D --> F
+  F -->|return_receipt.inspected| G[退貨：待退款<br>換貨：已驗收]
+  G -->|退款 ≤ NT$3,000| H[直接退款、結案]
+  G -->|退款 > NT$3,000| I[主管核准退款] --> H
+```
+
+| 項目 | 內容 |
+| --- | --- |
+| 退貨入庫單 | 依收件縣市決定寄回北倉或南倉；倉管逐品項填良品、瑕疵（不能超過應收，沒收到的不填），送出就寫庫存異動 |
+| 退款 | 金額 = 實收件數 × 原單價（少收不退）；超過門檻（系統設定 `aftersales.approval_threshold`，預設 NT$3,000）送主管核准，可退回並寫原因；同一張訂單累計退款不能超過訂單金額 |
+| 換貨 | 換成同商品的其他規格（依顧客寫的「想換成」先猜一個，客服可以改）；核准當下檢查出貨倉可用量並預留，出貨單由倉管在訂單頁出貨（保留量轉出貨，同一個交易） |
+| 提前結案 | 顧客一直沒寄回：寫原因才能結案，還沒驗收的退貨入庫單一起取消 |
+| 冪等 | 每個流程 handler 用 `ProcessedEvent`（事件名稱 + 對象 id）記錄，同一個事件只處理一次 |
+| 畫面 | 工單處理頁的「退換貨流程」卡（進度、入庫單、換貨出貨單、退款）、`/console/returns/` 退換貨進度、`/console/stock/returns/` 退貨驗收、訂單頁的出貨與退款紀錄、前台工單頁的進度說明 |
+| API | `/return-receipts`（列表、單筆）、`/return-receipts/{id}/inspect` |
+| 示範資料 | 全部走真的 service：林小晴的 2 件退貨等寄回北倉、一張大額退款等主管核准、一張小額退款已結案、北倉換貨已驗收待出貨、南倉換貨等寄回 |
+
+試試看（規格的 demo 腳本 2）：「倉管」登入 → 退貨驗收 → 林小晴的退貨填一件良品一件瑕疵 → 異動紀錄看得到兩個倉 →
+「顧客」登入看到待退款 → 「客服專員」在退換貨進度按退款 → 「客服主管」儀表板核准大額退款。
+
 ## 第 2 期 2a：庫存
 
 | 項目 | 內容 |
@@ -61,7 +93,7 @@ uv run celery -A config worker -l info   # 另一個終端機：任務中心需�
 | 進貨單 | 草稿 → 下單 → 分批收貨入庫（收超過未收量會被擋）→ 已入庫；收貨通知建單人；版本號防兩人同時收 |
 | 盤點 | 建單時凍結系統數 → 盤點表（大輸入框、掃條碼跳到該列、Enter 跳下一列、離開就存）→ 送審 → 店長核准才調整；差異 = 實盤 − 建單時系統數，盤點期間的出貨不會被蓋掉；可退回重盤 |
 | 補貨提醒 | 每天早上檢查可用低於安全庫存的 SKU，每倉一則通知給該倉倉管與採購，附建議採購量（近 30 天日均出貨 × 天數 + 安全庫存 − 可用 − 在途）；同一筆 24 小時內不重複 |
-| 分層 | 庫存只認得商品主檔；庫存和訂單、售後互不 import（import-linter 擋），下單扣庫存、退貨入庫這類流程之後由 integration 層訂閱事件串起來 |
+| 分層 | 庫存只認得商品主檔；庫存和訂單、售後互不 import（import-linter 擋），退貨入庫、換貨預留和出貨由 integration 層串起來（見 2b） |
 | API | `/warehouses`、`/stock-levels`、`/stock-movements`（游標分頁）、`/stock-adjustments`（冪等）、`/purchase-orders`（建立、收貨，ETag） |
 | 示範資料 | 由近 30 天的訂單反推預留與出貨，加上進貨入庫與盤點；期初 = 結存 − 窗口內異動，所以每一列的結存都是真的累計；刻意讓 5 個 SKU 低於安全庫存 |
 
@@ -154,7 +186,10 @@ flowchart TB
     shared[web/shared 共用元件與 htmx 模式]
   end
   api[api REST API（DRF，只有這層能 import DRF）]
-  integration[integration/demo 示範資料（可以用所有業務 app）]
+  subgraph integration
+    flows[flows 跨模組流程：退換貨、換貨預留、出貨]
+    demo[demo 示範資料（可以用所有業務 app）]
+  end
   subgraph domain
     aftersales[aftersales 售後工單、AI 建議與審核]
     orders[orders 訂單與出貨]
@@ -177,6 +212,8 @@ flowchart TB
   aftersales --> orders --> catalog
   inventory --> catalog
   orders --> customers
+  flows --> aftersales
+  flows --> inventory
   accounts --> core
 ```
 

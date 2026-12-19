@@ -11,7 +11,13 @@ from rest_framework.response import Response
 
 from backoffice.domain.catalog import selectors as catalog
 from backoffice.domain.inventory import selectors, services
-from backoffice.domain.inventory.models import PurchaseOrder, StockLevel, StockMovement, Warehouse
+from backoffice.domain.inventory.models import (
+    PurchaseOrder,
+    ReturnReceipt,
+    StockLevel,
+    StockMovement,
+    Warehouse,
+)
 
 from ..common import IDEMPOTENCY_KEY, expected_version, idempotent, with_etag
 from ..pagination import Cursor
@@ -339,3 +345,98 @@ class PurchaseOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Bas
             expected_version=expected_version(request, required=False),
         )
         return self._respond(po)
+
+
+# ---------- 退貨驗收（2b） ----------
+
+
+class ReturnLineOut(serializers.Serializer):
+    id = serializers.UUIDField()
+    sku_code = serializers.CharField(source="sku.code")
+    quantity_expected = serializers.IntegerField()
+    good_qty = serializers.IntegerField()
+    defect_qty = serializers.IntegerField()
+    missing_qty = serializers.IntegerField()
+
+
+class ReturnReceiptOut(serializers.ModelSerializer):
+    warehouse = serializers.CharField(source="warehouse.code")
+    lines = ReturnLineOut(many=True, read_only=True)
+
+    class Meta:
+        model = ReturnReceipt
+        fields = [
+            "id",
+            "number",
+            "warehouse",
+            "status",
+            "kind_label",
+            "source_type",
+            "source_ref",
+            "note",
+            "inspected_at",
+            "created_at",
+            "lines",
+        ]
+
+
+class InspectLineIn(serializers.Serializer):
+    line_id = serializers.UUIDField()
+    good = serializers.IntegerField(min_value=0)
+    defect = serializers.IntegerField(min_value=0, default=0)
+
+
+class InspectIn(serializers.Serializer):
+    lines = InspectLineIn(many=True, min_length=1)
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+
+
+class ReturnReceiptViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet):
+    serializer_class = ReturnReceiptOut
+    lookup_url_kwarg = "return_receipt_id"
+    required_perms = {
+        "list": "inventory.return.inspect",
+        "retrieve": "inventory.return.inspect",
+        "inspect": "inventory.return.inspect",
+    }
+    api_tag = "inventory"
+
+    def get_queryset(self):
+        qs = selectors.return_receipts(self.request.user).prefetch_related("lines__sku")
+        if statuses := [
+            s for s in self.request.query_params.getlist("status") if s in ReturnReceipt.Status.values
+        ]:
+            qs = qs.filter(status__in=statuses)
+        return qs.order_by("-created_at")
+
+    @extend_schema(
+        summary="退貨入庫單列表（售後核准退換貨後自動建立；只列你負責的倉）",
+        operation_id="listReturnReceipts",
+        parameters=[OpenApiParameter("status", str, many=True, enum=ReturnReceipt.Status.values)],
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(summary="單一退貨入庫單", operation_id="getReturnReceipt")
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @extend_schema(
+        summary="驗收：每個品項的良品與瑕疵數（良品回收貨倉、瑕疵進瑕疵倉，並通知售後）",
+        request=InspectIn,
+        responses=ReturnReceiptOut,
+        operation_id="inspectReturnReceipt",
+    )
+    @action(detail=True, methods=["post"])
+    def inspect(self, request, return_receipt_id=None):
+        receipt = self.get_object()
+        body = InspectIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        d = body.validated_data
+        services.inspect_return(
+            request.user,
+            receipt,
+            {str(x["line_id"]): (x["good"], x["defect"]) for x in d["lines"]},
+            note=d["note"],
+        )
+        return Response(ReturnReceiptOut(self.get_queryset().get(pk=receipt.pk)).data)

@@ -48,6 +48,8 @@
     "sensitive": true,
     "pages": [
       "console /console/tickets/<str:number>/approve/",
+      "console /console/tickets/<str:number>/refund/approve/",
+      "console /console/tickets/<str:number>/refund/reject/",
       "console /console/tickets/<str:number>/reject/"
     ],
     "api": [
@@ -71,6 +73,7 @@
     "identity": "console",
     "sensitive": false,
     "pages": [
+      "console /console/tickets/<str:number>/close-note/",
       "console /console/tickets/<str:number>/close/"
     ],
     "api": [
@@ -95,6 +98,7 @@
     "pages": [
       "console /console/tickets/<str:number>/ai/review/",
       "console /console/tickets/<str:number>/classify/",
+      "console /console/tickets/<str:number>/exchange-sku/",
       "console /console/tickets/<str:number>/request-approval/",
       "console /console/tickets/<str:number>/request-info/"
     ],
@@ -121,6 +125,7 @@
     "identity": "console",
     "sensitive": false,
     "pages": [
+      "console /console/returns/ [選單 售後/退換貨進度]",
       "console /console/tickets/ [選單 售後/工單收件匣]",
       "console /console/tickets/<str:number>/",
       "console /console/tickets/<str:number>/workbench/",
@@ -267,8 +272,15 @@
     "name": "退貨驗收",
     "identity": "console",
     "sensitive": false,
-    "pages": [],
-    "api": []
+    "pages": [
+      "console /console/stock/returns/ [選單 庫存/退貨驗收]",
+      "console /console/stock/returns/<str:number>/"
+    ],
+    "api": [
+      "GET /api/v1/return-receipts",
+      "GET /api/v1/return-receipts/{return_receipt_id}",
+      "POST /api/v1/return-receipts/{return_receipt_id}/inspect"
+    ]
   },
   "inventory.stock.adjust": {
     "name": "調整庫存",
@@ -336,6 +348,15 @@
     ],
     "api": []
   },
+  "orders.order.ship": {
+    "name": "出貨",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/orders/<str:number>/ship/"
+    ],
+    "api": []
+  },
   "orders.order.view": {
     "name": "檢視訂單",
     "identity": "console",
@@ -348,6 +369,15 @@
       "GET /api/v1/orders",
       "GET /api/v1/orders/{order_id}"
     ]
+  },
+  "orders.refund.create": {
+    "name": "退款",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/tickets/<str:number>/refund/"
+    ],
+    "api": []
   },
   "portal.order.view": {
     "name": "看自己的訂單",

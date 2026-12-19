@@ -63,7 +63,15 @@ class MyOrdersView(RequiredPermMixin, TemplateView):
         customer = for_user_account(self.request.user)
         rows = list(orders.for_customer(customer).order_by("-placed_at")[:30])
         open_by_order = {}
-        for t in tickets.for_customer(customer).filter(status__in=(*Ticket.OPEN, Ticket.Status.APPROVED)):
+        for t in tickets.for_customer(customer).filter(
+            status__in=(
+                *Ticket.OPEN,
+                Ticket.Status.APPROVED,
+                Ticket.Status.AWAITING_RECEIPT,
+                Ticket.Status.INSPECTED,
+                Ticket.Status.AWAITING_REFUND,
+            )
+        ):
             open_by_order.setdefault(t.order_id, t)
         ctx["orders"] = [
             {"order": o, "ticket": open_by_order.get(o.pk), "can_apply": _can_apply(o)} for o in rows

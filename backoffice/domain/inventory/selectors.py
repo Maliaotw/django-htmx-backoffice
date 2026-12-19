@@ -6,7 +6,7 @@ from django.db.models import F, Q, QuerySet, Sum
 
 from backoffice.foundation.accounts.scoping import scoped
 
-from .models import PurchaseOrder, StockCount, StockLevel, StockMovement, Warehouse
+from .models import PurchaseOrder, ReturnReceipt, StockCount, StockLevel, StockMovement, Warehouse
 
 VIEW = "inventory.stock.view"
 
@@ -73,3 +73,7 @@ def defect_warehouse_for(warehouse: Warehouse) -> Warehouse | None:
     """同一個部門的瑕疵倉；沒有就用任何一個瑕疵倉。"""
     qs = Warehouse.objects.filter(kind=Warehouse.Kind.DEFECT, is_active=True)
     return qs.filter(department=warehouse.department).first() or qs.first()
+
+
+def return_receipts(user, code: str = "inventory.return.inspect") -> QuerySet[ReturnReceipt]:
+    return scoped(user, ReturnReceipt.objects.select_related("warehouse", "inspected_by"), code)

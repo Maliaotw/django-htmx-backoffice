@@ -13,7 +13,9 @@ def _leaf_categories():
 class ProductCreateForm(StyledFormMixin, forms.Form):
     code = forms.CharField(label="商品代碼", max_length=40, help_text="例如 AP-TEE-099，建立後不能改")
     name = forms.CharField(label="名稱", max_length=200)
-    category = forms.ModelChoiceField(label="分類", queryset=Category.objects.none())
+    category = forms.ModelChoiceField(
+        label="分類", queryset=Category.objects.none(), empty_label="請選擇分類"
+    )
     list_price = forms.DecimalField(label="售價（元）", min_value=Decimal("1"), decimal_places=0)
     cost = forms.DecimalField(label="成本（元）", min_value=Decimal("0"), decimal_places=0, required=False)
 
@@ -29,7 +31,9 @@ class ProductCreateForm(StyledFormMixin, forms.Form):
 
 class SkuEditForm(StyledFormMixin, forms.Form):
     name = forms.CharField(label="商品名稱", max_length=200)
-    category = forms.ModelChoiceField(label="分類", queryset=Category.objects.none())
+    category = forms.ModelChoiceField(
+        label="分類", queryset=Category.objects.none(), empty_label="請選擇分類"
+    )
     list_price = forms.DecimalField(label="售價（元）", min_value=Decimal("1"), decimal_places=2)
     cost = forms.DecimalField(label="成本（元）", min_value=Decimal("0"), decimal_places=2)
     status = forms.ChoiceField(label="狀態", choices=SKU.Status.choices)

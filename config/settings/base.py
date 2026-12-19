@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "backoffice.domain.orders",
     "backoffice.domain.aftersales",
     # integration
+    "backoffice.integration.flows",
     "backoffice.integration.demo",
     # interfaces
     "backoffice.interfaces.web.shared",
@@ -217,5 +218,6 @@ SPECTACULAR_SETTINGS = {
         "StockMovementReasonEnum": "backoffice.domain.inventory.models.StockMovement.Reason",
         "PurchaseOrderStatusEnum": "backoffice.domain.inventory.models.PurchaseOrder.Status",
         "WarehouseKindEnum": "backoffice.domain.inventory.models.Warehouse.Kind",
+        "ReturnReceiptStatusEnum": "backoffice.domain.inventory.models.ReturnReceipt.Status",
     },
 }
