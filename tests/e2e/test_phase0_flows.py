@@ -20,7 +20,7 @@ def _toast(page, text):
 
 def test_01_login_page_lists_demo_roles(page, errors):
     page.goto(f"{BASE_URL}/accounts/login/")
-    expect(page.get_by_role("heading", name="登入")).to_be_visible()
+    expect(page.get_by_role("heading", name="登入", exact=True)).to_be_visible()
     for label in ["顧客", "客服專員", "客服主管", "倉管", "業務", "店長", "超級管理員"]:
         expect(page.get_by_role("button", name=re.compile(rf"^{label}"))).to_be_visible()
     shot(page, "01-login")
@@ -120,7 +120,7 @@ def test_06_agent_has_no_people_page(page, errors):
     expect(_menu(page).get_by_role("link", name="部門、人員與角色")).to_have_count(0)
     response = page.goto(f"{BASE_URL}/console/settings/people/")
     assert response.status == 403
-    expect(page.get_by_text("accounts.user.view")).to_be_visible()
+    expect(page.get_by_text("accounts.user.view", exact=True)).to_be_visible()
     shot(page, "06-agent-403")
 
 

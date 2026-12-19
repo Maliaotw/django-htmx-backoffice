@@ -11,7 +11,7 @@
 {% include "console/people/_tabs.html" %}
 
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
-      hx-trigger="change, keyup changed delay:300ms from:input[name=q], submit" role="search">
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
   <label class="input input-sm w-64"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名或 Email"></label>
   {% for f in filters %}
     <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
