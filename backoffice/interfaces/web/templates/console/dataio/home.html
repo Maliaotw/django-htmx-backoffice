@@ -1,0 +1,50 @@
+{% extends "shell/console.html" %}
+{% block title %}匯入匯出{% endblock %}
+{% block content %}
+<c-page-header title="匯入匯出" subtitle="批次修改用 CSV：先下載範本填好，上傳後會先給你看每一列會改什麼、哪裡有錯，按「套用」才真的寫入（交給背景任務，完成會通知）。匯出在報表中心。" />
+{% for e in errors %}<div role="alert" class="alert alert-error mb-3 text-sm">{{ e }}</div>{% endfor %}
+<div class="grid gap-4 lg:grid-cols-[1fr_1fr]">
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="up-h">
+    <h2 id="up-h" class="font-semibold">上傳 CSV</h2>
+    {% if formats %}
+    <form method="post" action="{% url 'console:dataio:upload' %}" enctype="multipart/form-data" class="mt-3 space-y-3">
+      {% csrf_token %}
+      <label class="block text-sm">匯入格式
+        <select name="format" class="select mt-1 w-full" required>
+          {% for f in formats %}<option value="{{ f.key }}" {% if selected == f.key %}selected{% endif %}>{{ f.title }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block text-sm">CSV 檔（UTF-8）<input type="file" name="file" accept=".csv,text/csv" class="file-input mt-1 w-full" required></label>
+      <button class="btn btn-primary">上傳並預覽</button>
+    </form>
+    <ul class="mt-4 space-y-3 text-sm">
+      {% for f in formats %}
+      <li class="rounded-box bg-base-200 p-3">
+        <p class="font-medium">{{ f.title }} <a class="link ml-2 text-xs" href="{% url 'console:dataio:template' f.key %}">下載範本</a></p>
+        <p class="mt-1 text-base-content/70">{{ f.description }}</p>
+        <p class="mt-1 text-xs text-base-content/60">欄位：{% for c in f.columns %}<code>{{ c.name }}</code>（{{ c.label }}{% if c.help %}，{{ c.help }}{% endif %}）{% if not forloop.last %}、{% endif %}{% endfor %}。需要 {{ f.perm }}。</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <c-empty title="你沒有可用的匯入格式">改售價要 catalog.sku.edit，改安全庫存要 inventory.stock.adjust。</c-empty>
+    {% endif %}
+  </section>
+  <div class="space-y-4">
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="jobs-h">
+      <h2 id="jobs-h" class="font-semibold">我的匯入</h2>
+      {% if jobs %}
+      <table class="table table-sm mt-2"><thead><tr><th scope="col">編號</th><th scope="col">格式</th><th scope="col">檔名</th><th scope="col" class="text-right">列數</th><th scope="col">狀態</th></tr></thead>
+        <tbody>{% for j in jobs %}<tr><td><a class="link tabular-nums" href="{% url 'console:dataio:import' j.number %}">{{ j.number }}</a></td><td>{{ j.format_title }}</td><td class="max-w-40 truncate">{{ j.filename }}</td><td class="text-right tabular-nums">{{ j.total_rows }}</td><td><c-badge tone="{% if j.status == 'applied' %}success{% elif j.status == 'preview' %}warning{% elif j.status == 'failed' %}error{% else %}neutral{% endif %}">{{ j.get_status_display }}</c-badge></td></tr>{% endfor %}</tbody></table>
+      {% else %}<p class="mt-2 text-sm text-base-content/60">還沒有匯入紀錄。</p>{% endif %}
+    </section>
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="ex-h">
+      <h2 id="ex-h" class="font-semibold">我最近的匯出</h2>
+      {% if exports %}
+      <ul class="mt-2 space-y-1 text-sm">{% for run, available in exports %}<li class="flex justify-between gap-2"><span>{{ run.display_name }} · {{ run.created_at|date:"m/d H:i" }}</span>
+        <span>{% if available %}<a class="link" href="{% url 'console:tasks:download' run.pk %}">下載</a>{% else %}<a class="link" href="{% url 'console:tasks:list' %}?highlight={{ run.pk }}">{{ run.get_status_display }}</a>{% endif %}</span></li>{% endfor %}</ul>
+      {% else %}<p class="mt-2 text-sm text-base-content/60">到<a class="link" href="{% url 'console:reports:center' %}">報表中心</a>打開一張報表，按「匯出 CSV」。</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

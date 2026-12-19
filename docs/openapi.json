@@ -198,6 +198,318 @@
                 "x-permission": "customers.customer.view"
             }
         },
+        "/exports": {
+            "get": {
+                "operationId": "listExports",
+                "summary": "我發起的報表匯出（最新的在前）",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "reports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedTaskOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.export.run"
+            }
+        },
+        "/import-formats": {
+            "get": {
+                "operationId": "listImportFormats",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "我能用的匯入格式與欄位",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedImportFormatOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.import.run"
+            }
+        },
+        "/imports": {
+            "get": {
+                "operationId": "listImports",
+                "summary": "我上傳的匯入",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedImportOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.import.run"
+            },
+            "post": {
+                "operationId": "createImport",
+                "summary": "上傳 CSV：只檢查、產生預覽，不寫入；確認後再呼叫 apply",
+                "tags": [
+                    "imports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.import.run"
+            }
+        },
+        "/imports/{import_number}": {
+            "get": {
+                "operationId": "getImport",
+                "summary": "單一匯入（含逐列檢查結果）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^IM-[0-9]{8}-[0-9]{4}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.import.run"
+            }
+        },
+        "/imports/{import_number}/apply": {
+            "post": {
+                "operationId": "applyImport",
+                "summary": "套用匯入（背景任務）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^IM-[0-9]{8}-[0-9]{4}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.import.run"
+            }
+        },
+        "/imports/{import_number}/discard": {
+            "post": {
+                "operationId": "discardImport",
+                "summary": "放棄匯入（沒有寫入任何資料）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "import_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^IM-[0-9]{8}-[0-9]{4}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "imports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.import.run"
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "getMe",
@@ -631,6 +943,297 @@
                     }
                 },
                 "x-permission": "orders.order.ship"
+            }
+        },
+        "/portal/orders": {
+            "get": {
+                "operationId": "listMyOrders",
+                "summary": "我的訂單",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "required": false,
+                        "in": "query",
+                        "description": "The pagination cursor value.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "portal"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPortalOrderOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "portal.order.view"
+            }
+        },
+        "/portal/orders/{order_number}": {
+            "get": {
+                "operationId": "getMyOrder",
+                "summary": "我的一張訂單（品項與物流）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "order_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^O-[A-Z0-9-]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "portal"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PortalOrderOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "portal.order.view"
+            }
+        },
+        "/portal/tickets": {
+            "get": {
+                "operationId": "listMyTickets",
+                "summary": "我的售後工單",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "required": false,
+                        "in": "query",
+                        "description": "The pagination cursor value.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "portal"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPortalTicketOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "portal.ticket.create"
+            },
+            "post": {
+                "operationId": "createMyTicket",
+                "summary": "申請售後或聯絡客服；退換貨要帶訂單編號和品項（用 SKU 對到訂單裡的品項）",
+                "tags": [
+                    "portal"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PortalTicketInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PortalTicketInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PortalTicketInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PortalTicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "portal.ticket.create"
+            }
+        },
+        "/portal/tickets/{ticket_number}": {
+            "get": {
+                "operationId": "getMyTicket",
+                "summary": "我的一張工單（含公開對話）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^T-[A-Z0-9-]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "portal"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PortalTicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "portal.ticket.create"
+            }
+        },
+        "/portal/tickets/{ticket_number}/messages": {
+            "post": {
+                "operationId": "replyMyTicket",
+                "summary": "在我的工單補充說明",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^T-[A-Z0-9-]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "portal"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PortalReplyInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PortalReplyInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PortalReplyInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PortalTicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "portal.ticket.create"
             }
         },
         "/price-rules": {
@@ -1301,6 +1904,181 @@
                     }
                 },
                 "x-permission": "inventory.po.receive"
+            }
+        },
+        "/reports": {
+            "get": {
+                "operationId": "listReports",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "我看得到的報表（依權限）與每張的參數",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "reports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedReportOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.report.view"
+            }
+        },
+        "/reports/{report_key}": {
+            "get": {
+                "operationId": "runReport",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "跑一張報表（同步，回表格與 ECharts 設定）；參數用 query string，例如 ?days=7",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "days",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "report_key",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z_]+\\.[a-z_]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "type",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "warehouse",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "tags": [
+                    "reports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportResultOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.report.view"
+            }
+        },
+        "/reports/{report_key}/runs": {
+            "post": {
+                "operationId": "exportReport",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "匯出報表 CSV（背景任務）；回任務，完成後到 /tasks/{id} 拿下載網址",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "report_key",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z_]+\\.[a-z_]+$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "reports"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExportInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExportInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExportInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "dataio.export.run"
             }
         },
         "/return-receipts": {
@@ -3218,6 +3996,29 @@
                     "name"
                 ]
             },
+            "ColumnOut": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "required": {
+                        "type": "boolean"
+                    },
+                    "help": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "help",
+                    "label",
+                    "name",
+                    "required"
+                ]
+            },
             "CustomerOut": {
                 "type": "object",
                 "properties": {
@@ -3358,6 +4159,158 @@
                 ],
                 "type": "string",
                 "description": "* `created` - 建立\n* `status_changed` - 狀態變更\n* `assigned` - 分派\n* `classified` - 修改分類\n* `ai_suggested` - AI 建議\n* `ai_reviewed` - AI 建議審核\n* `approval_requested` - 送主管核准\n* `sla_breached` - 逾時\n* `return_expected` - 等顧客寄回\n* `exchange_created` - 建立換貨出貨單\n* `exchange_blocked` - 換貨庫存不足\n* `inspected` - 倉庫驗收\n* `refund_requested` - 申請退款\n* `refunded` - 已退款\n* `refund_rejected` - 退款被退回"
+            },
+            "ExportInRequest": {
+                "type": "object",
+                "properties": {
+                    "days": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "報表參數，同 GET /reports/{key}"
+                    },
+                    "warehouse": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "type": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            },
+            "ImportFormatOut": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "permission": {
+                        "type": "string"
+                    },
+                    "columns": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ColumnOut"
+                        }
+                    }
+                },
+                "required": [
+                    "columns",
+                    "description",
+                    "key",
+                    "permission",
+                    "title"
+                ]
+            },
+            "ImportInRequest": {
+                "type": "object",
+                "properties": {
+                    "format": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "匯入格式的 key，例如 catalog.sku_price"
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "UTF-8 CSV，第一列是欄名"
+                    }
+                },
+                "required": [
+                    "file",
+                    "format"
+                ]
+            },
+            "ImportOut": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string",
+                        "title": "編號",
+                        "maxLength": 20
+                    },
+                    "format": {
+                        "type": "string"
+                    },
+                    "filename": {
+                        "type": "string",
+                        "title": "檔名",
+                        "maxLength": 200
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportOutStatusEnum"
+                    },
+                    "total_rows": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "筆數"
+                    },
+                    "valid_rows": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "可套用"
+                    },
+                    "unchanged_rows": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "沒變動"
+                    },
+                    "error_rows": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "有錯"
+                    },
+                    "rows": {
+                        "title": "逐列結果"
+                    },
+                    "summary": {
+                        "title": "套用結果"
+                    },
+                    "task_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "上傳時間"
+                    },
+                    "applied_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "套用時間"
+                    }
+                },
+                "required": [
+                    "filename",
+                    "format",
+                    "number",
+                    "status",
+                    "task_id"
+                ]
+            },
+            "ImportOutStatusEnum": {
+                "enum": [
+                    "preview",
+                    "queued",
+                    "applied",
+                    "failed",
+                    "discarded"
+                ],
+                "type": "string",
+                "description": "* `preview` - 待確認\n* `queued` - 套用中\n* `applied` - 已套用\n* `failed` - 失敗\n* `discarded` - 已放棄"
             },
             "InspectInRequest": {
                 "type": "object",
@@ -4028,6 +4981,58 @@
                     }
                 }
             },
+            "PaginatedImportFormatOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportFormatOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedImportOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportOut"
+                        }
+                    }
+                }
+            },
             "PaginatedMessageOutList": {
                 "type": "object",
                 "required": [
@@ -4118,6 +5123,44 @@
                     }
                 }
             },
+            "PaginatedPortalOrderOutList": {
+                "type": "object",
+                "required": [
+                    "next_cursor",
+                    "items"
+                ],
+                "properties": {
+                    "next_cursor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PortalOrderOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedPortalTicketOutList": {
+                "type": "object",
+                "required": [
+                    "next_cursor",
+                    "items"
+                ],
+                "properties": {
+                    "next_cursor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PortalTicketOut"
+                        }
+                    }
+                }
+            },
             "PaginatedPriceRuleOutList": {
                 "type": "object",
                 "required": [
@@ -4159,6 +5202,32 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/PurchaseOrderOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedReportOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportOut"
                         }
                     }
                 }
@@ -4402,6 +5471,220 @@
                 ],
                 "type": "string",
                 "description": "* `unpaid` - 未付款\n* `paid` - 已付款\n* `refunded` - 已退款"
+            },
+            "PortalLineInRequest": {
+                "type": "object",
+                "properties": {
+                    "sku_code": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "condition": {
+                        "type": "string",
+                        "default": ""
+                    },
+                    "exchange_note": {
+                        "type": "string",
+                        "default": "",
+                        "description": "換貨想換成什麼"
+                    }
+                },
+                "required": [
+                    "quantity",
+                    "sku_code"
+                ]
+            },
+            "PortalLineOut": {
+                "type": "object",
+                "properties": {
+                    "sku_code": {
+                        "type": "string"
+                    },
+                    "product_name": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    },
+                    "unit_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,0})?$"
+                    },
+                    "line_total": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,0})?$"
+                    }
+                },
+                "required": [
+                    "line_total",
+                    "options",
+                    "product_name",
+                    "quantity",
+                    "sku_code",
+                    "unit_price"
+                ]
+            },
+            "PortalOrderOut": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string",
+                        "title": "訂單編號",
+                        "maxLength": 20
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/OrderStatusEnum"
+                    },
+                    "status_label": {
+                        "type": "string"
+                    },
+                    "placed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "下單時間"
+                    },
+                    "shipped_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "出貨時間"
+                    },
+                    "total": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,0})?$"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PortalLineOut"
+                        }
+                    },
+                    "shipment": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "lines",
+                    "number",
+                    "shipment",
+                    "status",
+                    "status_label",
+                    "total"
+                ]
+            },
+            "PortalReplyInRequest": {
+                "type": "object",
+                "properties": {
+                    "body": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "body"
+                ]
+            },
+            "PortalTicketInRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/TicketTypeEnum"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "order": {
+                        "type": "string",
+                        "default": "",
+                        "description": "訂單編號；退換貨必填"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "default": ""
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PortalLineInRequest"
+                        }
+                    }
+                },
+                "required": [
+                    "description",
+                    "subject",
+                    "type"
+                ]
+            },
+            "PortalTicketOut": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string",
+                        "title": "工單編號",
+                        "maxLength": 20
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/TicketTypeEnum"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/TicketStatusEnum"
+                    },
+                    "status_label": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "title": "主旨",
+                        "maxLength": 120
+                    },
+                    "order": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "建立時間"
+                    },
+                    "messages": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "messages",
+                    "number",
+                    "status",
+                    "status_label",
+                    "subject",
+                    "type"
+                ]
             },
             "PriceRuleInRequest": {
                 "type": "object",
@@ -4956,6 +6239,97 @@
                 },
                 "required": [
                     "reason"
+                ]
+            },
+            "ReportOut": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "group": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "permission": {
+                        "type": "string"
+                    },
+                    "params": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "description",
+                    "group",
+                    "key",
+                    "params",
+                    "permission",
+                    "title"
+                ]
+            },
+            "ReportResultOut": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "params": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string"
+                        }
+                    },
+                    "columns": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        },
+                        "description": "[{key, label}]"
+                    },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        }
+                    },
+                    "summary": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        },
+                        "description": "[{label, value}]"
+                    },
+                    "chart": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "description": "ECharts option，可直接丟給 echarts.setOption"
+                    }
+                },
+                "required": [
+                    "chart",
+                    "columns",
+                    "key",
+                    "params",
+                    "rows",
+                    "summary",
+                    "title"
                 ]
             },
             "RequiredReasonInRequest": {

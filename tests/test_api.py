@@ -227,7 +227,9 @@ def test_schema_operations_all_have_permissions(demo, client):
         for method, op in item.items()
         if method in {"get", "post", "patch", "put", "delete"}
     ]
-    assert len(ops) == 54  # 第 1 期 33 支 + 2a 庫存 8 支 + 2b 退貨驗收 3 支 + 2c 定價與下單 10 支
+    assert (
+        len(ops) == 70
+    )  # 第 1 期 33 + 2a 庫存 8 + 2b 退貨驗收 3 + 2c 定價與下單 10 + 2d 報表、匯入、前台 16
     assert all("x-permission" in op for _, _, op in ops)
     assert "bearerAuth" in schema["components"]["securitySchemes"]
 
@@ -259,6 +261,7 @@ def test_every_endpoint_enforces_its_documented_permission(demo, shop, ticket, c
             url = url.replace("{order_id}", str(shop["others"].pk)).replace("{sku_id}", str(shop["tee"].pk))
             url = url.replace("{task_id}", "00000000-0000-0000-0000-000000000000")
             url = url.replace("{notification_id}", "00000000-0000-0000-0000-000000000000")
+            url = url.replace("{report_key}", "sales.daily_revenue")
             r = getattr(c, method)(url, {}, format="json", HTTP_IF_MATCH='"1"')
             assert r.status_code == 403, (method, path, code, r.status_code)
             assert r.json()["missing_permission"] == code

@@ -2,7 +2,7 @@
 {% block title %}訂單列表{% endblock %}
 {% block content %}
 <c-page-header title="訂單" :count="page_obj.paginator.count" subtitle="倉庫在訂單頁出貨；退款從售後工單發起；電話或企業客戶的單用代客下單建立，價格依價格規則自動算。">
-  <c-slot name="actions"><c-can perm="orders.order.create"><a class="btn btn-primary" href="{% url 'console:orders:create' %}">代客下單</a></c-can></c-slot>
+  <c-slot name="actions">{% if features.pricing %}<c-can perm="orders.order.create"><a class="btn btn-primary" href="{% url 'console:orders:create' %}">代客下單</a></c-can>{% endif %}</c-slot>
 </c-page-header>
 <nav class="tabs tabs-border mb-3" aria-label="訂單狀態">
   {% for value, label in tabs %}<a role="tab" class="tab {% if value == tab %}tab-active{% endif %}" href="?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}

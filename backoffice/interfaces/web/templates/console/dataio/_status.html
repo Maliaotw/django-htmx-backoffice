@@ -1,0 +1,29 @@
+<section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="st-h" {% if job.status == "queued" %}hx-get="{% url 'console:dataio:import' job.number %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <h2 id="st-h" class="font-semibold">{{ job.get_status_display }}</h2>
+  <dl class="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+    <div><dt class="text-base-content/60">總列數</dt><dd class="text-lg font-semibold tabular-nums">{{ job.total_rows }}</dd></div>
+    <div><dt class="text-base-content/60">可以套用</dt><dd class="text-lg font-semibold tabular-nums text-success">{{ job.valid_rows }}</dd></div>
+    <div><dt class="text-base-content/60">沒變</dt><dd class="text-lg font-semibold tabular-nums">{{ job.unchanged_rows }}</dd></div>
+    <div><dt class="text-base-content/60">有錯（不會套用）</dt><dd class="text-lg font-semibold tabular-nums {% if job.error_rows %}text-error{% endif %}">{{ job.error_rows }}</dd></div>
+  </dl>
+  {% if job.status == "preview" %}
+    {% if job.valid_rows %}
+    <p class="mt-3 text-sm">看過下面的預覽沒問題，就按套用。有錯的列會略過，可以改好之後再上傳一次。</p>
+    <div class="mt-3 flex gap-2">
+      <button class="btn btn-primary" hx-post="{% url 'console:dataio:apply' job.number %}" hx-target="closest section" hx-swap="outerHTML" hx-confirm="要套用 {{ job.valid_rows }} 列嗎？套用後會寫入稽核紀錄。">套用 {{ job.valid_rows }} 列</button>
+      <button class="btn btn-ghost" hx-post="{% url 'console:dataio:discard' job.number %}">放棄這次匯入</button>
+    </div>
+    {% else %}
+    <p class="mt-3 text-sm">沒有可以套用的列。改好檔案再上傳一次。</p>
+    <button class="btn btn-ghost mt-2" hx-post="{% url 'console:dataio:discard' job.number %}">放棄這次匯入</button>
+    {% endif %}
+  {% elif job.status == "queued" %}
+    <p class="mt-3 text-sm">背景套用中{% if run %}（{{ run.progress }}%{% if run.progress_note %}，{{ run.progress_note }}{% endif %}）{% endif %}…這裡會自己更新。</p>
+    {% if run %}<progress class="progress progress-primary mt-2 w-full" value="{{ run.progress }}" max="100" aria-label="套用進度"></progress>{% endif %}
+  {% elif job.status == "applied" %}
+    <div role="status" class="alert alert-success mt-3 text-sm">已套用 {{ job.summary.applied }} 列{% if job.summary.skipped %}，{{ job.summary.skipped }} 列在套用時已經是這個值{% endif %}{% if job.summary.failed %}，{{ job.summary.failed|length }} 列失敗{% endif %}。{{ job.applied_at|date:"Y/m/d H:i" }}</div>
+    {% if job.summary.failed %}<ul class="mt-2 text-sm text-error">{% for f in job.summary.failed %}<li>第 {{ f.line }} 列：{{ f.error }}</li>{% endfor %}</ul>{% endif %}
+  {% elif job.status == "failed" %}
+    <div role="alert" class="alert alert-error mt-3 text-sm">套用失敗{% if run %}：{{ run.error }}{% endif %}。可以到任務中心重試。</div>
+  {% endif %}
+</section>

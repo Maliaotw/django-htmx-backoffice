@@ -24,7 +24,7 @@ from . import business, org
 from .models import DemoState
 
 # 示範資料的形狀改了（新模組、新欄位）就加 1：部署後開機時會發現版本不同而重灌，不用等隔天清晨
-SEED_VERSION = 4
+SEED_VERSION = 5
 
 
 class NotAllowed(RuntimeError):
@@ -56,7 +56,9 @@ def wipe() -> None:
     from backoffice.domain.orders.models import Refund
     from backoffice.domain.pricing.models import PriceRule
     from backoffice.integration.flows.models import ProcessedEvent
+    from backoffice.platform.dataio.models import ImportJob
 
+    ImportJob.objects.all().delete()
     PriceRule.objects.all().delete()
     ProcessedEvent.objects.all().delete()
     Refund.objects.all().delete()

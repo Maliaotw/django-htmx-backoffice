@@ -319,3 +319,58 @@ class DemoDataView(RequiredPermMixin, View):
             HttpResponse(status=204),
             {"toast": toast("已排入重置，約 1 分鐘後完成；完成後所有人都要重新登入")},
         )
+
+
+# ---------- 功能開關 ----------
+
+
+def _feature_cards():
+    from backoffice.platform.sysconfig.registry import FEATURES
+
+    pages = catalog.pages()
+    cards = []
+    for name, label, help_text in FEATURES:
+        controlled = [p for p in pages if p.feature == name]
+        cards.append(
+            {
+                "name": name,
+                "label": label,
+                "help": help_text,
+                "on": sysconfig.feature_enabled(name),
+                "menus": sorted({f"{p.menu.group}／{p.menu.label}" for p in controlled if p.menu}),
+                "page_count": len(controlled),
+            }
+        )
+    return cards
+
+
+class FeaturesView(RequiredPermMixin, View):
+    """功能開關：關掉的功能選單消失、網址和 API 回 404。AI 的開關與成本上限也放這頁，方便一起看。"""
+
+    required_perm = "sysconfig.setting.edit"
+    menu = MenuItem("設定", "功能開關", icon="toggle", order=25)
+    template_name = "superadmin/features.html"
+
+    def context(self):
+        ai = [(d, v) for g, items in sysconfig.grouped() for d, v in items if d.key.startswith("ai.")]
+        return {"cards": _feature_cards(), "ai_settings": ai}
+
+    def get(self, request):
+        return render(request, self.template_name, self.context())
+
+
+class FeatureToggleView(RequiredPermMixin, View):
+    required_perm = "sysconfig.setting.edit"
+
+    def post(self, request, name):
+        from backoffice.platform.sysconfig.registry import FEATURES
+
+        if name not in {n for n, _, _ in FEATURES}:
+            from django.http import Http404
+
+            raise Http404
+        on = request.POST.get("on") == "1"
+        sysconfig.set_many(request.user, {f"features.{name}": on})
+        card = next(c for c in _feature_cards() if c["name"] == name)
+        response = render(request, "superadmin/features.html#card", {"card": card})
+        return trigger(response, {"toast": toast(f"已{'開啟' if on else '關閉'}「{card['label']}」")})

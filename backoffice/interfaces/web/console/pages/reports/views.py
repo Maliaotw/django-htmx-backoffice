@@ -1,19 +1,29 @@
-"""報表（第 1 期只有 AI 分類準確率；報表註冊表與報表中心在第 2 期）。"""
+"""報表中心：列出你有權限的報表（讀報表註冊表），每張報表可選參數、看圖表與表格、交給背景匯出 CSV。
+
+AI 分類準確率是第 1 期就有的專門頁，報表中心裡放連結。
+"""
 
 import json
 
+from django.http import Http404
+from django.shortcuts import render
+from django.views import View
 from django.views.generic import TemplateView
 
 from backoffice.domain.aftersales.selectors import ai_accuracy
 from backoffice.foundation.accounts.access import RequiredPermMixin
+from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core.registry import MenuItem
+from backoffice.interfaces.web.shared.htmx import toast, trigger
+from backoffice.platform.dataio import reports
+from backoffice.platform.dataio import services as dataio
+from backoffice.platform.dataio.reports import InvalidParams
 
 
 class AIAccuracyView(RequiredPermMixin, TemplateView):
     """主管報表：各欄位採納率、最常被改的類別、信心分數與正確率的關係。資料直接讀 AISuggestionReview。"""
 
     required_perm = "ai.report.view"
-    menu = MenuItem("報表", "AI 分類準確率", icon="chart", order=10)
     template_name = "console/reports/ai_accuracy.html"
 
     def get_context_data(self, **kwargs):
@@ -46,3 +56,78 @@ class AIAccuracyView(RequiredPermMixin, TemplateView):
         }
         ctx.update(data=data, days=days, chart_json=json.dumps(chart, ensure_ascii=False))
         return ctx
+
+
+class ReportCenterView(RequiredPermMixin, TemplateView):
+    required_perm = "dataio.report.view"
+    feature = "reports"
+    menu = MenuItem("報表", "報表中心", icon="chart", order=0)
+    template_name = "console/reports/center.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["groups"] = reports.grouped(self.request.user)
+        ctx["show_ai"] = has_perm(self.request.user, "ai.report.view")
+        return ctx
+
+
+def _definition(user, key):
+    try:
+        definition = reports.get(key)
+    except KeyError as exc:
+        raise Http404 from exc
+    if not definition.allowed(user):
+        from backoffice.foundation.accounts.exceptions import MissingPermission
+
+        raise MissingPermission(definition.perm)
+    return definition
+
+
+class ReportView(RequiredPermMixin, View):
+    """報表頁：參數用一般的 GET 表單（網址可分享），結果是摘要數字、ECharts 圖和表格。"""
+
+    required_perm = "dataio.report.view"
+    feature = "reports"
+
+    def get(self, request, key):
+        definition = _definition(request.user, key)
+        errors = []
+        try:
+            _, params, result = reports.run(request.user, key, request.GET)
+        except InvalidParams as exc:
+            errors.append(str(exc))
+            _, params, result = reports.run(request.user, key, {})
+        options = [(p, p.options(request.user)) for p in definition.params]
+        return render(
+            request,
+            "console/reports/detail.html",
+            {
+                "definition": definition,
+                "params": params,
+                "options": options,
+                "result": result,
+                "table": result.table(),
+                "chart_json": json.dumps(result.chart, ensure_ascii=False) if result.chart else "",
+                "errors": errors,
+                "can_export": has_perm(request.user, "dataio.export.run"),
+            },
+            status=422 if errors else 200,
+        )
+
+
+class ExportView(RequiredPermMixin, View):
+    required_perm = "dataio.export.run"
+    feature = "reports"
+
+    def post(self, request, key):
+        definition = _definition(request.user, key)
+        try:
+            run = dataio.export_report(request.user, key, request.POST)
+        except InvalidParams as exc:
+            response = render(request, "console/reports/_export.html", {"error": str(exc)}, status=422)
+            return trigger(response, {"toast": toast(str(exc), "error")})
+        response = render(request, "console/reports/_export.html", {"run": run, "definition": definition})
+        return trigger(
+            response,
+            {"toast": toast(f"已開始匯出「{definition.title}」，完成會通知你"), "tasks:changed": True},
+        )

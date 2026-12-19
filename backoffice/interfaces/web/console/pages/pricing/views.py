@@ -34,6 +34,7 @@ TABS = [
 
 class RuleListView(HtmxListView):
     required_perm = "pricing.rule.view"
+    feature = "pricing"
     menu = MenuItem("價格", "價格與折扣規則", icon="tag", order=10)
     template_name = "console/pricing/list.html"
     search_fields = ("number", "name", "customer__name", "customer__number", "sku__code")
@@ -94,6 +95,7 @@ class RuleEditView(RequiredPermMixin, View):
     """GET：建立或檢視／修改規則。POST：存草稿或送出（超過門檻自動送核准）。"""
 
     required_perm = "pricing.rule.view"
+    feature = "pricing"
     template_name = "console/pricing/edit.html"
 
     def page(self, request, rule, form, status=200):
@@ -176,6 +178,7 @@ class SimulateView(RequiredPermMixin, View):
     """規則編輯頁右邊的試算：用表單上還沒存的規則加上現有規則算一次，回價格明細。"""
 
     required_perm = "pricing.quote.run"
+    feature = "pricing"
 
     def post(self, request):
         number = request.POST.get("sim_customer", "").strip().upper()
@@ -209,6 +212,7 @@ class SimulateView(RequiredPermMixin, View):
 
 class ApproveView(RequiredPermMixin, View):
     required_perm = "pricing.rule.approve"
+    feature = "pricing"
 
     def post(self, request, number):
         rule = services.approve_rule(request.user, _rule(number))
@@ -219,6 +223,7 @@ class ApproveView(RequiredPermMixin, View):
 
 class RejectView(ModalFormView):
     required_perm = "pricing.rule.approve"
+    feature = "pricing"
     form_class = ReasonForm
     submit_label = "退回"
     changed_events = ("pricing:changed",)
@@ -244,6 +249,7 @@ class RejectView(ModalFormView):
 
 class DisableView(RequiredPermMixin, View):
     required_perm = "pricing.rule.edit"
+    feature = "pricing"
 
     def post(self, request, number):
         rule = _rule(number)
@@ -258,6 +264,7 @@ class DisableView(RequiredPermMixin, View):
 
 class TierView(RequiredPermMixin, TemplateView):
     required_perm = "pricing.rule.view"
+    feature = "pricing"
     menu = MenuItem("價格", "會員等級", icon="users", order=20)
     template_name = "console/pricing/tiers.html"
 

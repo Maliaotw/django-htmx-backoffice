@@ -107,6 +107,8 @@ ICONS = {
     "inbox": mark_safe('<path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'),
     "tag": mark_safe('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
     "chart": mark_safe('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    "upload": mark_safe('<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'),
+    "toggle": mark_safe('<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>'),
     "user": mark_safe('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
     "code": mark_safe('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>'),
     "sparkles": mark_safe(

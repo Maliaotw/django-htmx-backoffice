@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "backoffice.platform.notifications",
     "backoffice.platform.tasks",
     "backoffice.platform.ai",
+    "backoffice.platform.dataio",
     # domain
     "backoffice.domain.catalog",
     "backoffice.domain.customers",
@@ -48,6 +49,7 @@ INSTALLED_APPS = [
     "backoffice.domain.aftersales",
     # integration
     "backoffice.integration.flows",
+    "backoffice.integration.reporting",
     "backoffice.integration.demo",
     # interfaces
     "backoffice.interfaces.web.shared",
@@ -68,6 +70,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "backoffice.interfaces.web.shared.middleware.HtmxErrorMiddleware",
+    "backoffice.interfaces.web.shared.middleware.FeatureGateMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

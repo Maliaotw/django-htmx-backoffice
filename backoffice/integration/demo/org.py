@@ -74,6 +74,8 @@ ROLES = [
             "ai.report.view",
             "tasks.run.manage",
             "accounts.user.view",
+            "dataio.report.view",
+            "dataio.export.run",
         ],
     ),
     (
@@ -81,8 +83,16 @@ ROLES = [
         "倉管",
         "console",
         "own_dept",
-        "本倉的庫存、收貨入庫、退貨驗收、出貨、調撥、盤點",
-        [*CATALOG_VIEW, "orders.order.view", "orders.order.ship", *STOCK_WORK],
+        "本倉的庫存、收貨入庫、退貨驗收、出貨、調撥、盤點、庫存報表、批次設定安全庫存",
+        [
+            *CATALOG_VIEW,
+            "orders.order.view",
+            "orders.order.ship",
+            *STOCK_WORK,
+            "dataio.report.view",
+            "dataio.export.run",
+            "dataio.import.run",
+        ],
     ),
     (
         "sales",
@@ -99,6 +109,7 @@ ROLES = [
             "pricing.rule.edit",
             "pricing.quote.run",
             *CATALOG_VIEW,
+            "dataio.report.view",
         ],
     ),
     (
@@ -106,7 +117,7 @@ ROLES = [
         "店長",
         "console",
         "all",
-        "看全部",
+        "看全部報表與人員、核准盤點、批次調整售價",
         [
             "aftersales.ticket.view",
             "aftersales.ticket.approve",
@@ -131,6 +142,9 @@ ROLES = [
             "pricing.rule.view",
             "pricing.rule.approve",
             "pricing.quote.run",
+            "dataio.report.view",
+            "dataio.export.run",
+            "dataio.import.run",
         ],
     ),
     (
@@ -150,6 +164,8 @@ ROLES = [
             "catalog.sku.view_cost",
             "inventory.stock.view",
             "sysconfig.setting.view",
+            "dataio.report.view",
+            "dataio.export.run",
         ],
     ),
     (
@@ -157,7 +173,7 @@ ROLES = [
         "採購",
         "console",
         "all",
-        "商品主檔與成本、進貨單、各倉庫存",
+        "商品主檔與成本、進貨單、各倉庫存、批次調整售價",
         [
             *CATALOG_VIEW,
             "catalog.sku.create",
@@ -166,6 +182,9 @@ ROLES = [
             "inventory.stock.view",
             "inventory.po.view",
             "inventory.po.edit",
+            "dataio.report.view",
+            "dataio.export.run",
+            "dataio.import.run",
         ],
     ),
 ]

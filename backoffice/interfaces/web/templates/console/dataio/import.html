@@ -1,0 +1,18 @@
+{% extends "shell/console.html" %}
+{% block title %}匯入 {{ job.number }}{% endblock %}
+{% block content %}
+<a class="btn btn-ghost btn-sm mb-2" href="{% url 'console:dataio:home' %}">← 匯入匯出</a>
+<c-page-header title="{{ job.format_title }}：{{ job.filename }}" subtitle="{{ job.number }} · {{ job.created_at|date:'Y/m/d H:i' }} 上傳" />
+<div id="import-status">{% include "console/dataio/_status.html" %}</div>
+<section class="mt-4 overflow-x-auto rounded-box border border-base-300 bg-base-100" aria-labelledby="rows-h">
+  <h2 id="rows-h" class="p-3 font-semibold">逐列預覽</h2>
+  <table class="table table-sm">
+    <caption class="sr-only">每一列的檢查結果，共 {{ job.total_rows }} 列</caption>
+    <thead><tr><th scope="col">列</th><th scope="col">對象</th><th scope="col">會怎麼改</th><th scope="col">檢查</th></tr></thead>
+    <tbody>{% for r in job.rows %}
+      <tr class="{% if r.error %}bg-error/10{% endif %}"><td class="tabular-nums">{{ r.line }}</td><td>{{ r.target }}</td><td class="tabular-nums">{{ r.summary }}</td>
+        <td>{% if r.error %}<span class="text-error">{{ r.error }}</span>{% elif r.unchanged %}<span class="text-base-content/60">沒變，略過</span>{% else %}<span class="text-success">可以套用</span>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endblock %}

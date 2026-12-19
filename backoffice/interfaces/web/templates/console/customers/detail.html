@@ -7,8 +7,8 @@
   <c-badge tone="primary">{{ customer.get_tier_display }}</c-badge>
   <span class="text-sm text-base-content/60">{{ customer.number }}</span>
   <div class="ml-auto flex gap-2">
-    <c-can perm="orders.order.create"><a class="btn btn-sm" href="{% url 'console:orders:create' %}?customer={{ customer.number }}">代客下單</a></c-can>
-    <c-can perm="pricing.rule.edit"><a class="btn btn-sm" href="{% url 'console:pricing:create' %}?customer={{ customer.number }}">建立專屬價</a></c-can>
+    {% if features.pricing %}<c-can perm="orders.order.create"><a class="btn btn-sm" href="{% url 'console:orders:create' %}?customer={{ customer.number }}">代客下單</a></c-can>{% endif %}
+    {% if features.pricing %}<c-can perm="pricing.rule.edit"><a class="btn btn-sm" href="{% url 'console:pricing:create' %}?customer={{ customer.number }}">建立專屬價</a></c-can>{% endif %}
   </div>
 </div>
 <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

@@ -111,3 +111,10 @@ def set_many(actor, values: dict[str, Any]) -> dict[str, list]:
         cache.delete(CACHE_KEY)
         transaction.on_commit(lambda: cache.delete(CACHE_KEY))
     return changes
+
+
+def feature_enabled(name: str | None) -> bool:
+    """view／ViewSet 宣告的 feature 是否開著；沒宣告就當開著。"""
+    if not name:
+        return True
+    return bool(get(f"features.{name}"))

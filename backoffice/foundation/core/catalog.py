@@ -25,6 +25,7 @@ class PageResource:
     view_path: str
     required_perm: str | None
     menu: registry.MenuItem | None
+    feature: str | None = None
 
     @property
     def kind(self) -> str:
@@ -73,6 +74,7 @@ def pages() -> tuple[PageResource, ...]:
                 view_path=f"{view.__module__}.{getattr(view, '__qualname__', view)}",
                 required_perm=getattr(view, "required_perm", None),
                 menu=getattr(view, "menu", None),
+                feature=getattr(view, "feature", None),
             )
         )
     return tuple(found)
@@ -85,6 +87,7 @@ class ApiEndpoint:
     action: str
     view_path: str
     required_perm: str | None
+    audience: str = "staff"  # "portal"：前台 API，只收顧客帳號、用前台的權限碼
 
 
 def _clean_route(route: str) -> str:
@@ -116,6 +119,7 @@ def api_endpoints() -> tuple[ApiEndpoint, ...]:
                     action,
                     f"{view.__module__}.{view.__qualname__}",
                     code,
+                    getattr(view, "audience", "staff"),
                 )
             )
     return tuple(sorted(found, key=lambda e: (e.route, e.method)))

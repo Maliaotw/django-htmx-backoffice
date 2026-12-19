@@ -9,6 +9,7 @@ from django.urls import reverse
 from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core import catalog
 from backoffice.foundation.core.registry import MENU_GROUP_ORDER
+from backoffice.platform.sysconfig.services import feature_enabled
 
 
 @dataclass
@@ -33,7 +34,7 @@ def build(request, realm: str) -> list[Group]:
     for page in catalog.pages():
         if page.realm != realm or page.menu is None or not page.url_name:
             continue
-        if not has_perm(user, page.required_perm):
+        if not has_perm(user, page.required_perm) or not feature_enabled(page.feature):
             continue
         items.append(page)
     groups: dict[str, Group] = {}

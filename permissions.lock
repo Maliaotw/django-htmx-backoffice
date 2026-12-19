@@ -156,7 +156,7 @@
     "identity": "console",
     "sensitive": false,
     "pages": [
-      "console /console/reports/ai-accuracy/ [選單 報表/AI 分類準確率]"
+      "console /console/reports/ai-accuracy/"
     ],
     "api": [
       "GET /api/v1/ai/accuracy"
@@ -230,6 +230,52 @@
       "console /console/customers/<str:number>/reveal/"
     ],
     "api": []
+  },
+  "dataio.export.run": {
+    "name": "匯出報表",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/reports/<str:key>/export/"
+    ],
+    "api": [
+      "GET /api/v1/exports",
+      "POST /api/v1/reports/{report_key}/runs"
+    ]
+  },
+  "dataio.import.run": {
+    "name": "批次匯入",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/data/ [選單 平台/匯入匯出]",
+      "console /console/data/imports/<str:number>/",
+      "console /console/data/imports/<str:number>/apply/",
+      "console /console/data/imports/<str:number>/discard/",
+      "console /console/data/template/<str:key>/",
+      "console /console/data/upload/"
+    ],
+    "api": [
+      "GET /api/v1/import-formats",
+      "GET /api/v1/imports",
+      "GET /api/v1/imports/{import_number}",
+      "POST /api/v1/imports",
+      "POST /api/v1/imports/{import_number}/apply",
+      "POST /api/v1/imports/{import_number}/discard"
+    ]
+  },
+  "dataio.report.view": {
+    "name": "開報表中心",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/reports/ [選單 報表/報表中心]",
+      "console /console/reports/<str:key>/"
+    ],
+    "api": [
+      "GET /api/v1/reports",
+      "GET /api/v1/reports/{report_key}"
+    ]
   },
   "inventory.po.edit": {
     "name": "建立與下單進貨單",
@@ -400,7 +446,10 @@
       "portal /me/orders/",
       "portal /me/orders/<str:number>/"
     ],
-    "api": []
+    "api": [
+      "GET /api/v1/portal/orders",
+      "GET /api/v1/portal/orders/{order_number}"
+    ]
   },
   "portal.ticket.create": {
     "name": "申請售後與回覆客服",
@@ -413,7 +462,12 @@
       "portal /me/tickets/attachments/<uuid:pk>/",
       "portal /me/tickets/new/"
     ],
-    "api": []
+    "api": [
+      "GET /api/v1/portal/tickets",
+      "GET /api/v1/portal/tickets/{ticket_number}",
+      "POST /api/v1/portal/tickets",
+      "POST /api/v1/portal/tickets/{ticket_number}/messages"
+    ]
   },
   "pricing.quote.run": {
     "name": "報價試算",
@@ -473,6 +527,8 @@
     "identity": "superadmin",
     "sensitive": true,
     "pages": [
+      "superadmin /superadmin/features/ [選單 設定/功能開關]",
+      "superadmin /superadmin/features/<str:name>/",
       "superadmin /superadmin/settings/ [選單 設定/系統設定]"
     ],
     "api": []
