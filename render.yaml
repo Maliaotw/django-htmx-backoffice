@@ -2,7 +2,7 @@
 # 資料庫用 Neon 免費方案（Render 的免費 Postgres 30 天後會刪除）：DATABASE_URL 在建立時由你貼上。
 services:
   - type: web
-    name: backoffice
+    name: django-htmx-backoffice
     runtime: docker
     plan: free
     region: singapore
