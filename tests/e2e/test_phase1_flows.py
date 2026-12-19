@@ -41,7 +41,7 @@ def test_21_customer_applies_for_exchange(page, errors):
     page.get_by_role("button", name="下一步").first.click()
     page.get_by_label("主旨").fill("尺寸太小想換大一號")
     page.get_by_label("說明").fill(SIZE_PROBLEM)
-    page.get_by_role("button", name="下一步").nth(1).click()
+    page.get_by_role("button", name="下一步").first.click()  # 上一步的按鈕已經隱藏
     page.get_by_role("button", name="送出申請").click()
     page.wait_for_url(re.compile(r"/me/tickets/T-\d{8}-\d{4}/$"))
     number = page.get_by_role("heading", level=1).inner_text().strip()
@@ -164,5 +164,5 @@ def test_33_api_docs_and_demo_token(page, errors):
     )
     assert denied.status == 403 and denied.headers["content-type"].startswith("application/problem+json")
     page.goto(f"{BASE_URL}/api/v1/docs")
-    expect(page.get_by_text("listTickets").first).to_be_visible(timeout=20_000)
+    expect(page.get_by_text("工單列表（套部門範圍）").first).to_be_visible(timeout=20_000)
     shot(page, "33b-swagger")
