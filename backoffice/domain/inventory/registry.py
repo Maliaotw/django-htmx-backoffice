@@ -19,13 +19,14 @@ r.permission("inventory.stocktake.edit", "建立盤點單與填寫實盤數", mo
 r.permission("inventory.stocktake.approve", "核准盤點差異並調整庫存", sensitive=True, module=M)
 
 # 範圍跟著倉庫的負責部門走：北倉的倉管只看得到北倉
-for model in ("stocklevel", "stockmovement", "purchaseorder", "stockcount"):
+for model in ("stocklevel", "stockmovement", "purchaseorder", "stockcount", "returnreceipt"):
     r.scope_rule(f"inventory.{model}", department_field="warehouse__department")
 r.scope_rule("inventory.warehouse", department_field="department")
 
 r.notification_type("inventory.low_stock", "低於安全庫存", module=M)
 r.notification_type("inventory.po_received", "進貨入庫完成", module=M)
 r.notification_type("inventory.stocktake_review", "盤點待審核", module=M)
+r.notification_type("inventory.return_expected", "有退貨要寄回", module=M)
 
 G = "庫存"
 r.setting(

@@ -22,6 +22,7 @@ r.notification_type("aftersales.approval_requested", "核准請求", module=M)
 r.notification_type("aftersales.sla_breached", "工單逾時", module=M)
 r.notification_type("aftersales.customer_replied", "顧客回覆", module=M)
 r.notification_type("aftersales.updated", "售後進度更新", audiences=(r.PORTAL,), module=M)
+r.notification_type("aftersales.flow", "退換貨進度（核准、驗收、退款）", module=M)
 
 G = "售後"
 r.setting(
@@ -64,7 +65,7 @@ r.setting(
     min_value=0,
     max_value=1_000_000,
     module=M,
-    help="第 2 期退款流程用；第 1 期退換貨一律由主管核准。",
+    help="驗收後的退款金額超過這個數字，要有核准權的主管核准才會退。退換貨本身一律由主管核准。",
 )
 r.setting(
     "aftersales.return_window_days",

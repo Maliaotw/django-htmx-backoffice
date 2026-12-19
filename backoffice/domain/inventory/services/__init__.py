@@ -19,7 +19,7 @@ from django.utils import timezone
 from backoffice.foundation.accounts.models import User
 from backoffice.foundation.accounts.permissions import authorize, has_perm
 from backoffice.foundation.accounts.scoping import scoped
-from backoffice.foundation.core import audit
+from backoffice.foundation.core import audit, events
 from backoffice.foundation.core.exceptions import DomainError, InvalidTransition, StaleVersion
 from backoffice.foundation.core.ids import next_number
 from backoffice.platform.notifications.services import notify
@@ -30,6 +30,8 @@ from ..models import (
     GoodsReceiptLine,
     PurchaseOrder,
     PurchaseOrderLine,
+    ReturnReceipt,
+    ReturnReceiptLine,
     StockCount,
     StockCountLine,
     StockLevel,
@@ -667,3 +669,140 @@ def check_low_stock() -> dict:
         sent += len(recipients)
     StockLevel.objects.filter(pk__in=[lv.pk for lv in fresh]).update(low_notified_at=now)
     return {"low": len(levels), "notified": sent}
+
+
+# ---------- 退貨入庫與驗收 ----------
+
+
+@dataclass
+class ReturnLineIn:
+    sku: object
+    quantity: int
+    line_ref: str = ""
+
+
+@transaction.atomic
+def create_return_receipt(
+    *,
+    warehouse: Warehouse,
+    source_ref: str,
+    lines: Iterable[ReturnLineIn],
+    kind_label: str = "",
+    customer_label: str = "",
+) -> ReturnReceipt:
+    """流程用：售後核准後由 integration/flows 呼叫。同一個來源單據只會有一張待收貨的單。"""
+    existing = ReturnReceipt.objects.filter(
+        source_ref=source_ref, status=ReturnReceipt.Status.AWAITING
+    ).first()
+    if existing:
+        return existing
+    lines = [line for line in lines if line.quantity > 0]
+    if not lines:
+        raise DomainError("退貨入庫單至少要有一個品項")
+    receipt = ReturnReceipt.objects.create(
+        number=next_number("RR"),
+        warehouse=warehouse,
+        source_ref=source_ref,
+        kind_label=kind_label,
+        customer_label=customer_label,
+    )
+    ReturnReceiptLine.objects.bulk_create(
+        [
+            ReturnReceiptLine(
+                receipt=receipt, sku=line.sku, quantity_expected=line.quantity, line_ref=line.line_ref
+            )
+            for line in lines
+        ]
+    )
+    audit.record(None, "退貨入庫單.建立", receipt, changes={"source_ref": [None, source_ref]})
+    staff = User.objects.filter(kind=User.Kind.STAFF, is_active=True)
+    notify(
+        [
+            p
+            for p in staff
+            if has_perm(p, "inventory.return.inspect")
+            and scoped(p, ReturnReceipt.objects.filter(pk=receipt.pk), "inventory.return.inspect").exists()
+        ],
+        "inventory.return_expected",
+        f"{receipt.number} 等顧客寄回（{kind_label} {source_ref}）",
+        "、".join(f"{line.sku.code} × {line.quantity}" for line in lines),
+        f"/console/stock/returns/{receipt.number}/",
+    )
+    return receipt
+
+
+@transaction.atomic
+def inspect_return(actor, receipt: ReturnReceipt, results: dict, *, note: str = "") -> ReturnReceipt:
+    """results：{品項 id: (良品, 瑕疵)}。良品回收貨倉、瑕疵進同部門的瑕疵倉；少收的記在單上。"""
+    authorize(actor, "inventory.return.inspect", receipt)
+    receipt = ReturnReceipt.objects.select_for_update().select_related("warehouse").get(pk=receipt.pk)
+    if receipt.status != ReturnReceipt.Status.AWAITING:
+        raise InvalidTransition("這張退貨入庫單已經驗收過")
+    lines = {str(line.pk): line for line in receipt.lines.select_related("sku")}
+    total = 0
+    for key, line in lines.items():
+        good, defect = results.get(key, (0, 0))
+        good, defect = int(good or 0), int(defect or 0)
+        if good < 0 or defect < 0:
+            raise DomainError("數量不能是負數")
+        if good + defect > line.quantity_expected:
+            raise DomainError(f"{line.sku.code} 應收 {line.quantity_expected} 件，良品加瑕疵不能超過")
+        line.good_qty, line.defect_qty = good, defect
+        total += good + defect
+    if total == 0:
+        raise DomainError("一件都沒收到的話先不要驗收，等包裹到了再驗")
+    from ..selectors import defect_warehouse_for
+
+    defect_wh = defect_warehouse_for(receipt.warehouse)
+    for line in lines.values():
+        line.save(update_fields=["good_qty", "defect_qty"])
+        common = {"actor": actor, "source_type": "return_receipt", "source_ref": receipt.number}
+        if line.good_qty:
+            _move(
+                line.sku,
+                receipt.warehouse,
+                type=T.RETURN_RECEIPT,
+                quantity=line.good_qty,
+                note="良品",
+                **common,
+            )
+        if line.defect_qty:
+            if defect_wh is None:
+                raise DomainError("還沒有設定瑕疵倉，不能收瑕疵品")
+            _move(line.sku, defect_wh, type=T.RETURN_RECEIPT, quantity=line.defect_qty, note="瑕疵", **common)
+    receipt.status, receipt.inspected_by, receipt.inspected_at = (
+        ReturnReceipt.Status.INSPECTED,
+        actor,
+        timezone.now(),
+    )
+    receipt.note = note[:200]
+    receipt.save(update_fields=["status", "inspected_by", "inspected_at", "note", "updated_at"])
+    audit.record(
+        actor,
+        "退貨入庫單.驗收",
+        receipt,
+        changes={
+            "good": [None, sum(line.good_qty for line in lines.values())],
+            "defect": [None, sum(line.defect_qty for line in lines.values())],
+        },
+        reason=note,
+    )
+    events.publish(
+        "return_receipt.inspected",
+        receipt_id=str(receipt.pk),
+        actor_id=str(actor.pk) if getattr(actor, "pk", None) else None,
+    )
+    return receipt
+
+
+@transaction.atomic
+def cancel_return_receipt(receipt: ReturnReceipt, *, reason: str = "") -> ReturnReceipt:
+    """流程用：來源工單沒等到寄回就結案時取消。"""
+    receipt = ReturnReceipt.objects.select_for_update().get(pk=receipt.pk)
+    if receipt.status != ReturnReceipt.Status.AWAITING:
+        return receipt
+    receipt.status = ReturnReceipt.Status.CANCELLED
+    receipt.note = reason[:200]
+    receipt.save(update_fields=["status", "note", "updated_at"])
+    audit.record(None, "退貨入庫單.取消", receipt, reason=reason)
+    return receipt

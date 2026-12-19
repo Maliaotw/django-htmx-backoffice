@@ -275,3 +275,56 @@ class StockCountLine(UUIDModel):
         if self.counted_quantity is None:
             return None
         return self.counted_quantity - self.system_quantity
+
+
+class ReturnReceipt(TimeStampedModel):
+    """退貨入庫單：售後核准退貨或換貨後建立，倉管收到包裹時逐品項驗收（良品回原倉、瑕疵進瑕疵倉）。
+
+    庫存不認得工單，只記來源單據編號；驗收完發 return_receipt.inspected，由 integration/flows 通知售後。
+    """
+
+    class Status(models.TextChoices):
+        AWAITING = "awaiting", "待收貨"
+        INSPECTED = "inspected", "已驗收"
+        CANCELLED = "cancelled", "已取消"
+
+    number = models.CharField("退貨入庫單號", max_length=20, unique=True)
+    warehouse = models.ForeignKey(
+        Warehouse, on_delete=models.PROTECT, related_name="return_receipts", verbose_name="收貨倉"
+    )
+    status = models.CharField(
+        "狀態", max_length=10, choices=Status.choices, default=Status.AWAITING, db_index=True
+    )
+    kind_label = models.CharField("類型", max_length=10, blank=True)
+    source_type = models.CharField("來源單據類型", max_length=30, default="ticket")
+    source_ref = models.CharField("來源單據編號", max_length=30, db_index=True)
+    customer_label = models.CharField("寄件人", max_length=100, blank=True)
+    note = models.CharField("驗收備註", max_length=200, blank=True)
+    inspected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    inspected_at = models.DateTimeField("驗收時間", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "退貨入庫單"
+
+    def __str__(self):
+        return self.number
+
+
+class ReturnReceiptLine(UUIDModel):
+    receipt = models.ForeignKey(ReturnReceipt, on_delete=models.CASCADE, related_name="lines")
+    sku = models.ForeignKey("catalog.SKU", on_delete=models.PROTECT, related_name="+", verbose_name="SKU")
+    quantity_expected = models.PositiveIntegerField("應收數量")
+    good_qty = models.PositiveIntegerField("良品", default=0)
+    defect_qty = models.PositiveIntegerField("瑕疵", default=0)
+    line_ref = models.CharField("來源品項編號", max_length=40, blank=True)
+
+    class Meta:
+        ordering = ["sku__code"]
+        verbose_name = "退貨入庫品項"
+
+    @property
+    def missing_qty(self) -> int:
+        return max(self.quantity_expected - self.good_qty - self.defect_qty, 0)

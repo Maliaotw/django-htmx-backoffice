@@ -14,7 +14,11 @@ from django.views.generic import TemplateView
 
 from backoffice.domain.aftersales import selectors, services
 from backoffice.domain.aftersales.models import AISuggestion, Ticket, TicketAttachment
+from backoffice.domain.catalog.models import SKU
 from backoffice.domain.customers.selectors import masked_contact
+from backoffice.domain.inventory import selectors as inventory_selectors
+from backoffice.domain.inventory import services as inventory
+from backoffice.domain.inventory.models import ReturnReceipt
 from backoffice.domain.orders.models import Order
 from backoffice.domain.orders.selectors import orders as order_qs
 from backoffice.foundation.accounts.access import RequiredPermMixin
@@ -190,7 +194,7 @@ def workbench_context(request, ticket: Ticket) -> dict:
         and ticket.status in (S.IN_PROGRESS, S.AWAITING_CUSTOMER),
         "can_close": can["close"]
         and (
-            ticket.status in (S.APPROVED, S.REJECTED)
+            ticket.status in (S.APPROVED, S.REJECTED, S.INSPECTED)
             or (
                 not ticket.needs_decision
                 and ticket.status in (S.PENDING_ASSIGN, S.IN_PROGRESS, S.AWAITING_CUSTOMER)
@@ -198,6 +202,75 @@ def workbench_context(request, ticket: Ticket) -> dict:
         ),
         "refund_amount": ticket.refund_amount,
         "approval_threshold": int(setting("aftersales.approval_threshold")),
+        **_flow_context(user, ticket, can),
+    }
+
+
+FLOW_STEPS = {
+    Ticket.Type.RETURN: ["核准", "等顧客寄回", "倉庫驗收", "退款", "結案"],
+    Ticket.Type.EXCHANGE: ["核准", "等顧客寄回（新品已預留）", "倉庫驗收", "新品出貨", "結案"],
+}
+
+
+def _flow_step(ticket: Ticket) -> int:
+    S = Ticket.Status
+    if ticket.status == S.CLOSED:
+        return 5 if ticket.return_receipt_number else 0
+    return {S.APPROVED: 1, S.AWAITING_RECEIPT: 2, S.INSPECTED: 3, S.AWAITING_REFUND: 3}.get(ticket.status, 0)
+
+
+def _exchange_options(ticket: Ticket):
+    """換貨工單每個品項可以換成的同商品規格，附出貨倉的可用量。"""
+    warehouse = inventory_selectors.fulfilment_warehouse(
+        ticket.order.customer.city if ticket.order_id else ""
+    )
+    rows = []
+    for line in ticket.lines.all():
+        sku = line.order_line.sku
+        siblings = SKU.objects.filter(product_id=sku.product_id, status=SKU.Status.ACTIVE).order_by("code")
+        options = [
+            {
+                "sku": s,
+                "available": inventory.available(s, warehouse) if warehouse else 0,
+                "selected": s.pk == (line.exchange_sku_id or sku.pk),
+            }
+            for s in siblings
+        ]
+        rows.append({"line": line, "options": options})
+    return rows
+
+
+def _flow_context(user, ticket: Ticket, can: dict) -> dict:
+    S = Ticket.Status
+    is_exchange = ticket.type == Ticket.Type.EXCHANGE
+    refund = ticket.refund
+    refund_pending = bool(refund and refund.status == "pending_approval")
+    receipt = (
+        ReturnReceipt.objects.filter(number=ticket.return_receipt_number).select_related("warehouse").first()
+        if ticket.return_receipt_number
+        else None
+    )
+    show = ticket.type in FLOW_STEPS and (
+        ticket.status in (S.APPROVED, S.AWAITING_RECEIPT, S.INSPECTED, S.AWAITING_REFUND)
+        or bool(ticket.return_receipt_number or ticket.flow_note)
+    )
+    return {
+        "flow": show,
+        "flow_steps": FLOW_STEPS.get(ticket.type, []),
+        "flow_step": _flow_step(ticket),
+        "receipt": receipt,
+        "can_see_receipt": has_perm(user, "inventory.return.inspect"),
+        "refund": refund,
+        "refund_pending": refund_pending,
+        "exchange_rows": _exchange_options(ticket) if is_exchange and ticket.is_open else [],
+        "can_pick_exchange": is_exchange and can["edit"] and ticket.is_open,
+        "can_refund": has_perm(user, "orders.refund.create")
+        and ticket.status == S.AWAITING_REFUND
+        and not refund_pending,
+        "can_decide_refund": can["approve"] and ticket.status == S.AWAITING_REFUND and refund_pending,
+        "can_close_with_note": can["close"]
+        and ticket.status in (S.AWAITING_RECEIPT, S.AWAITING_REFUND)
+        and not refund_pending,
     }
 
 
@@ -365,6 +438,36 @@ class CloseView(_ActionView):
         return "已結案"
 
 
+class ExchangeSkuView(_ActionView):
+    required_perm = "aftersales.ticket.edit"
+
+    def act(self, request, ticket, version):
+        line = get_object_or_404(ticket.lines.select_related("order_line__sku"), pk=request.POST.get("line"))
+        raw = request.POST.get("sku", "")
+        sku = get_object_or_404(SKU, pk=raw) if raw else None
+        services.set_exchange_sku(request.user, ticket, line, sku)
+        chosen = sku or line.order_line.sku
+        return f"換貨品項改成 {chosen.code}"
+
+
+class RefundView(_ActionView):
+    required_perm = "orders.refund.create"
+
+    def act(self, request, ticket, version):
+        ticket = services.request_refund(request.user, ticket, expected_version=version)
+        if ticket.status == Ticket.Status.CLOSED:
+            return f"已退款 {ticket.refund.amount:,.0f} 元，工單已結案"
+        return f"退款 {ticket.refund.amount:,.0f} 元超過門檻，已送主管核准"
+
+
+class RefundApproveView(_ActionView):
+    required_perm = "aftersales.ticket.approve"
+
+    def act(self, request, ticket, version):
+        ticket = services.decide_refund(request.user, ticket, approve=True, expected_version=version)
+        return f"已核准退款 {ticket.refund.amount:,.0f} 元，工單已結案"
+
+
 class ReplyView(_ActionView):
     required_perm = "aftersales.ticket.reply"
 
@@ -453,6 +556,30 @@ class RequestInfoView(_ReasonModalView):
     def act(self, request, ticket, reason):
         services.request_info(request.user, ticket, reason=reason)
         return "已請顧客補充資料"
+
+
+class RefundRejectView(_ReasonModalView):
+    required_perm = "aftersales.ticket.approve"
+    title = "退回這筆退款"
+    submit_label = "退回"
+    label = "退回原因（只有同事看得到）"
+    help_text = "退回後工單維持待退款，客服可以和顧客確認後重新申請，或寫原因結案。"
+
+    def act(self, request, ticket, reason):
+        services.decide_refund(request.user, ticket, approve=False, reason=reason)
+        return "已退回退款，已通知負責的客服"
+
+
+class CloseWithNoteView(_ReasonModalView):
+    required_perm = "aftersales.ticket.close"
+    title = "提前結案"
+    submit_label = "結案"
+    label = "結案原因"
+    help_text = "退換貨還在進行中（例如顧客一直沒寄回）。結案後還沒收貨的退貨入庫單會一起取消。"
+
+    def act(self, request, ticket, reason):
+        services.close(request.user, ticket, note=reason)
+        return "已結案"
 
 
 class TicketCreateView(ModalFormView):

@@ -1,0 +1,55 @@
+{% extends "shell/console.html" %}
+{% block title %}退換貨進度{% endblock %}
+{% block content %}
+<c-page-header title="退換貨進度" :count="page_obj.paginator.count" subtitle="核准之後的退貨、換貨：等顧客寄回 → 倉庫驗收 → 退款或換貨出貨。退款超過 {{ threshold|money }} 要主管核准。" />
+<nav class="tabs tabs-border mb-3" aria-label="退換貨進度">
+  {% for value, label, n in tabs %}<a role="tab" class="tab {% if value == tab %}tab-active{% endif %}" href="?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}{% if n %} <span class="badge badge-sm ml-1">{{ n }}</span>{% endif %}</a>{% endfor %}
+</nav>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋工單、訂單、入庫單號或顧客"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">退換貨，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr>
+        <c-th key="number" label="工單" /><th scope="col">類型</th><th scope="col">顧客</th><th scope="col">品項</th>
+        <th scope="col">退貨入庫單</th><th scope="col">換貨出貨／退款</th><th scope="col">負責</th><c-th key="updated_at" label="最後更新" /><th scope="col">狀態</th>
+      </tr></thead>
+      <tbody>
+        {% for t in rows %}
+        <tr>
+          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
+          <td><c-badge>{{ t.get_type_display }}</c-badge></td>
+          <td class="text-sm">{{ t.customer.name }}</td>
+          <td class="max-w-56 truncate text-sm">{% for l in t.lines.all %}{{ l.order_line.product_name }} × {{ l.quantity }}{% if not forloop.last %}、{% endif %}{% endfor %}</td>
+          <td class="tabular-nums text-sm">{{ t.return_receipt_number|default:"—" }}</td>
+          <td class="tabular-nums text-sm">{% if t.exchange_order %}{{ t.exchange_order.number }}（{{ t.exchange_order.get_status_display }}）{% elif t.refund %}{{ t.refund.amount|money }} <c-badge tone="{{ t.refund.status|refund_tone }}">{{ t.refund.get_status_display }}</c-badge>{% elif t.type == "return" %}可退 {{ t.refund_amount|money }}{% else %}—{% endif %}</td>
+          <td class="text-sm">{{ t.assignee.name|default:"—" }}</td>
+          <td class="text-sm tabular-nums">{{ t.updated_at|date:"m/d H:i" }}</td>
+          <td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters %}<c-no-results />
+    {% else %}<c-empty title="這一格目前是空的">工單核准退貨或換貨後，會出現在「進行中」。</c-empty>{% endif %}
+  </div>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

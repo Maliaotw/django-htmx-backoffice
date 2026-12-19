@@ -5,7 +5,14 @@
   <a class="btn btn-ghost btn-sm" href="{% url 'console:orders:list' %}">← 訂單列表</a>
   <h1 class="text-2xl font-semibold tabular-nums">{{ order.number }}</h1>
   <c-badge tone="{{ order.status|order_tone }}">{{ order.get_status_display }}</c-badge>
+  {% if order.kind == "exchange" %}<c-badge tone="info">換貨出貨單</c-badge><span class="text-sm text-base-content/70">來源工單 {% if source_ticket %}<a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' source_ticket.number %}">{{ order.source_ref }}</a>{% else %}{{ order.source_ref }}{% endif %}，金額 0 元</span>{% endif %}
   <div class="ml-auto flex gap-2">
+    {% if can_ship %}
+    <form class="flex items-center gap-2" hx-post="{% url 'console:orders:ship' order.number %}" hx-confirm="確定出貨嗎？訂單會轉成已出貨，並從出貨倉扣掉這張單保留的庫存。">{% csrf_token %}
+      <label class="sr-only" for="carrier">物流商</label>
+      <select id="carrier" name="carrier" class="select select-sm w-auto">{% for c in carriers %}<option>{{ c }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-primary">出貨</button></form>
+    {% endif %}
     <c-can perm="aftersales.ticket.create">
       <button class="btn btn-sm" hx-get="{% url 'console:tickets:create' %}?order={{ order.number }}" hx-target="#modal-content">建立工單</button>
     </c-can>
@@ -40,6 +47,16 @@
         <dt class="text-base-content/60">送達</dt><dd>{% if shipment.delivered_at %}{{ shipment.delivered_at|date:"Y/m/d H:i" }}{% else %}—{% endif %}</dd>
       </dl>
     </section>
+    {% if refunds %}
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="rf-h">
+      <h2 id="rf-h" class="font-semibold">退款</h2>
+      <ul class="mt-2 divide-y divide-base-300 text-sm">
+        {% for r in refunds %}<li class="flex flex-wrap items-center gap-2 py-2"><span class="tabular-nums">{{ r.number }}</span><span class="tabular-nums">{{ r.amount|money }}</span>
+          <c-badge tone="{{ r.status|refund_tone }}">{{ r.get_status_display }}</c-badge><span class="text-base-content/60">工單 {{ r.source_ref }}</span>
+          <span class="ml-auto text-xs text-base-content/60">{% if r.decided_by %}{{ r.decided_by.name }} {% if r.status == "rejected" %}退回{% else %}核准{% endif %}{% elif r.requested_by %}{{ r.requested_by.name }} 申請{% endif %}</span></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
     <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="as-h">
       <h2 id="as-h" class="font-semibold">售後</h2>
       <ul class="mt-2 divide-y divide-base-300 text-sm">

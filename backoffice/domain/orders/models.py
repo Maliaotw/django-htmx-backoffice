@@ -25,11 +25,17 @@ class Order(TimeStampedModel):
         APP = "app", "App"
         PHONE = "phone", "電話訂購"
 
+    class Kind(models.TextChoices):
+        SALE = "sale", "一般訂單"
+        EXCHANGE = "exchange", "換貨出貨"
+
     number = models.CharField("訂單編號", max_length=20, unique=True)
     customer = models.ForeignKey(
         "customers.Customer", on_delete=models.PROTECT, related_name="orders", verbose_name="客戶"
     )
     channel = models.CharField("通路", max_length=10, choices=Channel.choices, default=Channel.WEB)
+    kind = models.CharField("類型", max_length=10, choices=Kind.choices, default=Kind.SALE, db_index=True)
+    source_ref = models.CharField("來源單據", max_length=30, blank=True, help_text="換貨出貨單記工單編號")
     status = models.CharField(
         "狀態", max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT, db_index=True
     )
@@ -76,6 +82,38 @@ class OrderLine(TimeStampedModel):
     @property
     def options_label(self) -> str:
         return " / ".join(str(v) for v in self.options.values())
+
+
+class Refund(TimeStampedModel):
+    """退款：只記金額和狀態，不串金流。超過門檻的要主管核准才執行。"""
+
+    class Status(models.TextChoices):
+        PENDING_APPROVAL = "pending_approval", "待主管核准"
+        REFUNDED = "refunded", "已退款"
+        REJECTED = "rejected", "已退回"
+
+    number = models.CharField("退款編號", max_length=20, unique=True)
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="refunds", verbose_name="訂單")
+    amount = models.DecimalField("金額", max_digits=12, decimal_places=2)
+    status = models.CharField("狀態", max_length=20, choices=Status.choices, db_index=True)
+    source_ref = models.CharField("來源單據", max_length=30, blank=True)
+    reason = models.CharField("原因", max_length=200, blank=True)
+    requested_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    decided_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    decided_at = models.DateTimeField("核准或退回時間", null=True, blank=True)
+    decision_reason = models.CharField("退回原因", max_length=200, blank=True)
+    refunded_at = models.DateTimeField("退款時間", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "退款"
+
+    def __str__(self):
+        return self.number
 
 
 class Shipment(TimeStampedModel):

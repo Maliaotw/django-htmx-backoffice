@@ -1,4 +1,4 @@
-"""訂單狀態轉換只走這裡，不合法的轉換直接拒絕。第 1 期只有示範資料用到；後台的出貨、取消在第 2 期。"""
+"""訂單狀態轉換只走這裡，不合法的轉換直接拒絕。另有換貨出貨單與退款（由售後 service 呼叫）。"""
 
 from __future__ import annotations
 
@@ -46,3 +46,144 @@ def transition(order: Order, to: str, *, at=None) -> Order:
     order.save()
     events.publish(f"order.{to}", order_id=str(order.pk))
     return order
+
+
+CARRIERS = ("黑貓宅急便", "新竹物流", "超商取貨")
+
+
+@transaction.atomic
+def ship(actor, order: Order, *, carrier: str = CARRIERS[0]) -> Order:
+    """倉庫出貨：已付款 → 揀貨中 → 已出貨，建出貨紀錄。扣庫存由 integration/flows 包在同一個交易裡做。"""
+    from backoffice.foundation.accounts.permissions import authorize
+    from backoffice.foundation.core import audit
+
+    from ..models import Shipment
+
+    authorize(actor, "orders.order.ship")
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status == Order.Status.PAID:
+        transition(order, Order.Status.PICKING)
+    if order.status != Order.Status.PICKING:
+        raise InvalidTransition(f"訂單 {order.number} 是「{order.get_status_display()}」，不能出貨")
+    now = timezone.now()
+    transition(order, Order.Status.SHIPPED, at=now)
+    Shipment.objects.update_or_create(
+        order=order,
+        defaults={
+            "carrier": carrier,
+            "tracking_no": "TW" + order.number.replace("-", "")[-10:],
+            "status": Shipment.Status.IN_TRANSIT,
+            "shipped_at": now,
+        },
+    )
+    audit.record(actor, "訂單.出貨", order, changes={"status": ["picking", "shipped"]})
+    return order
+
+
+# ---------- 換貨出貨單、退款（第 2 期 2b） ----------
+# 這兩組函式由售後 service 在自己授權之後呼叫（售後的碼和工單範圍已經檢查過），所以這裡不再 authorize。
+
+
+@transaction.atomic
+def create_exchange_order(original: Order, lines, *, source_ref: str, actor=None) -> Order:
+    """換貨出貨單：金額 0、直接是已付款，等倉庫揀貨出貨。lines：[(sku, 數量)]。"""
+    from decimal import Decimal
+
+    from backoffice.foundation.core import audit
+    from backoffice.foundation.core.ids import next_number
+
+    from ..models import OrderLine
+
+    now = timezone.now()
+    order = Order.objects.create(
+        number=next_number("O"),
+        customer=original.customer,
+        channel=original.channel,
+        kind=Order.Kind.EXCHANGE,
+        source_ref=source_ref,
+        status=Order.Status.PAID,
+        payment_status=Order.PaymentStatus.PAID,
+        paid_at=now,
+        placed_at=now,
+        recipient_name=original.recipient_name,
+        recipient_phone=original.recipient_phone,
+        shipping_address=original.shipping_address,
+    )
+    for sku, qty in lines:
+        OrderLine.objects.create(
+            order=order,
+            sku=sku,
+            sku_code=sku.code,
+            product_name=sku.product.name,
+            options=sku.options,
+            quantity=qty,
+            unit_price=Decimal("0"),
+            line_total=Decimal("0"),
+        )
+    audit.record(actor, "訂單.建立換貨出貨單", order, changes={"source_ref": [None, source_ref]})
+    return order
+
+
+@transaction.atomic
+def create_refund(order: Order, amount, *, source_ref: str, reason: str, needs_approval: bool, actor=None):
+    from backoffice.foundation.core import audit
+    from backoffice.foundation.core.exceptions import DomainError
+    from backoffice.foundation.core.ids import next_number
+
+    from ..models import Refund
+
+    if amount <= 0:
+        raise DomainError("退款金額要大於 0")
+    already = sum(r.amount for r in order.refunds.exclude(status=Refund.Status.REJECTED))
+    if already + amount > order.total:
+        raise DomainError(f"這張訂單已退或待退 NT${already:,.0f}，再退 NT${amount:,.0f} 會超過訂單金額")
+    refund = Refund.objects.create(
+        number=next_number("RF"),
+        order=order,
+        amount=amount,
+        status=Refund.Status.PENDING_APPROVAL if needs_approval else Refund.Status.REFUNDED,
+        source_ref=source_ref,
+        reason=reason,
+        requested_by=actor,
+        refunded_at=None if needs_approval else timezone.now(),
+    )
+    if not needs_approval:
+        _mark_refunded(order)
+    audit.record(
+        actor, "退款.申請" if needs_approval else "退款.執行", refund, changes={"amount": [None, str(amount)]}
+    )
+    return refund
+
+
+def _mark_refunded(order: Order) -> None:
+    from ..models import Refund
+
+    total = sum(r.amount for r in order.refunds.filter(status=Refund.Status.REFUNDED))
+    if total >= order.total and order.payment_status != Order.PaymentStatus.REFUNDED:
+        order.payment_status = Order.PaymentStatus.REFUNDED
+        order.save(update_fields=["payment_status", "updated_at"])
+
+
+@transaction.atomic
+def decide_refund(refund, *, approve: bool, actor, reason: str = ""):
+    from backoffice.foundation.core import audit
+    from backoffice.foundation.core.exceptions import DomainError
+
+    from ..models import Refund
+
+    refund = Refund.objects.select_for_update().get(pk=refund.pk)
+    if refund.status != Refund.Status.PENDING_APPROVAL:
+        raise InvalidTransition("這筆退款已經處理過")
+    if not approve and not reason.strip():
+        raise DomainError("退回要寫原因")
+    now = timezone.now()
+    refund.decided_by, refund.decided_at = actor, now
+    if approve:
+        refund.status, refund.refunded_at = Refund.Status.REFUNDED, now
+    else:
+        refund.status, refund.decision_reason = Refund.Status.REJECTED, reason.strip()
+    refund.save()
+    if approve:
+        _mark_refunded(refund.order)
+    audit.record(actor, "退款.核准" if approve else "退款.退回", refund, reason=reason)
+    return refund

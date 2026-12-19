@@ -748,6 +748,173 @@
                 "x-permission": "inventory.po.receive"
             }
         },
+        "/return-receipts": {
+            "get": {
+                "operationId": "listReturnReceipts",
+                "summary": "退貨入庫單列表（售後核准退換貨後自動建立；只列你負責的倉）",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "awaiting",
+                                    "cancelled",
+                                    "inspected"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedReturnReceiptOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.return.inspect"
+            }
+        },
+        "/return-receipts/{return_receipt_id}": {
+            "get": {
+                "operationId": "getReturnReceipt",
+                "summary": "單一退貨入庫單",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "return_receipt_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnReceiptOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.return.inspect"
+            }
+        },
+        "/return-receipts/{return_receipt_id}/inspect": {
+            "post": {
+                "operationId": "inspectReturnReceipt",
+                "summary": "驗收：每個品項的良品與瑕疵數（良品回收貨倉、瑕疵進瑕疵倉，並通知售後）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "return_receipt_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InspectInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InspectInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InspectInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReturnReceiptOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.return.inspect"
+            }
+        },
         "/skus": {
             "get": {
                 "operationId": "listSkus",
@@ -2616,10 +2783,58 @@
                     "ai_suggested",
                     "ai_reviewed",
                     "approval_requested",
-                    "sla_breached"
+                    "sla_breached",
+                    "return_expected",
+                    "exchange_created",
+                    "exchange_blocked",
+                    "inspected",
+                    "refund_requested",
+                    "refunded",
+                    "refund_rejected"
                 ],
                 "type": "string",
-                "description": "* `created` - 建立\n* `status_changed` - 狀態變更\n* `assigned` - 分派\n* `classified` - 修改分類\n* `ai_suggested` - AI 建議\n* `ai_reviewed` - AI 建議審核\n* `approval_requested` - 送主管核准\n* `sla_breached` - 逾時"
+                "description": "* `created` - 建立\n* `status_changed` - 狀態變更\n* `assigned` - 分派\n* `classified` - 修改分類\n* `ai_suggested` - AI 建議\n* `ai_reviewed` - AI 建議審核\n* `approval_requested` - 送主管核准\n* `sla_breached` - 逾時\n* `return_expected` - 等顧客寄回\n* `exchange_created` - 建立換貨出貨單\n* `exchange_blocked` - 換貨庫存不足\n* `inspected` - 倉庫驗收\n* `refund_requested` - 申請退款\n* `refunded` - 已退款\n* `refund_rejected` - 退款被退回"
+            },
+            "InspectInRequest": {
+                "type": "object",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InspectLineInRequest"
+                        }
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "lines"
+                ]
+            },
+            "InspectLineInRequest": {
+                "type": "object",
+                "properties": {
+                    "line_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "good": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "defect": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "default": 0
+                    }
+                },
+                "required": [
+                    "good",
+                    "line_id"
+                ]
             },
             "MeOut": {
                 "type": "object",
@@ -3255,6 +3470,32 @@
                     }
                 }
             },
+            "PaginatedReturnReceiptOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReturnReceiptOut"
+                        }
+                    }
+                }
+            },
             "PaginatedSkuOutList": {
                 "type": "object",
                 "required": [
@@ -3599,6 +3840,120 @@
                 "required": [
                     "reason"
                 ]
+            },
+            "ReturnLineOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "sku_code": {
+                        "type": "string"
+                    },
+                    "quantity_expected": {
+                        "type": "integer"
+                    },
+                    "good_qty": {
+                        "type": "integer"
+                    },
+                    "defect_qty": {
+                        "type": "integer"
+                    },
+                    "missing_qty": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "defect_qty",
+                    "good_qty",
+                    "id",
+                    "missing_qty",
+                    "quantity_expected",
+                    "sku_code"
+                ]
+            },
+            "ReturnReceiptOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "title": "退貨入庫單號",
+                        "maxLength": 20
+                    },
+                    "warehouse": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReturnReceiptStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "kind_label": {
+                        "type": "string",
+                        "title": "類型",
+                        "maxLength": 10
+                    },
+                    "source_type": {
+                        "type": "string",
+                        "title": "來源單據類型",
+                        "maxLength": 30
+                    },
+                    "source_ref": {
+                        "type": "string",
+                        "title": "來源單據編號",
+                        "maxLength": 30
+                    },
+                    "note": {
+                        "type": "string",
+                        "title": "驗收備註",
+                        "maxLength": 200
+                    },
+                    "inspected_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "驗收時間"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "建立時間"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReturnLineOut"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "id",
+                    "lines",
+                    "number",
+                    "source_ref",
+                    "warehouse"
+                ]
+            },
+            "ReturnReceiptStatusEnum": {
+                "enum": [
+                    "awaiting",
+                    "inspected",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `awaiting` - 待收貨\n* `inspected` - 已驗收\n* `cancelled` - 已取消"
             },
             "ReviewFinalInRequest": {
                 "type": "object",

@@ -23,6 +23,9 @@ from backoffice.platform.tasks.models import TaskRun
 from . import business, org
 from .models import DemoState
 
+# 示範資料的形狀改了（新模組、新欄位）就加 1：部署後開機時會發現版本不同而重灌，不用等隔天清晨
+SEED_VERSION = 3
+
 
 class NotAllowed(RuntimeError):
     pass
@@ -37,6 +40,8 @@ def is_stale(hours: float) -> bool:
     state = DemoState.objects.filter(key="default").first()
     if state is None or state.last_reset_at is None or not Customer.all_objects.exists():
         return True
+    if (state.summary or {}).get("seed_version") != SEED_VERSION:
+        return True
     return timezone.now() - state.last_reset_at > timedelta(hours=hours)
 
 
@@ -48,7 +53,12 @@ def wipe() -> None:
     Ticket.objects.all().delete()
     from backoffice.domain.catalog.models import Supplier
     from backoffice.domain.inventory import models as inv
+    from backoffice.domain.orders.models import Refund
+    from backoffice.integration.flows.models import ProcessedEvent
 
+    ProcessedEvent.objects.all().delete()
+    Refund.objects.all().delete()
+    inv.ReturnReceipt.objects.all().delete()
     inv.StockMovement.objects.all().delete()
     inv.StockCount.objects.all().delete()
     inv.GoodsReceipt.objects.all().delete()
@@ -100,6 +110,11 @@ def seed_all(
         inv = seed_inventory(rng, skus, o["users"])
         log(f"庫存異動 {inv['movements']}、進貨單 {inv['purchase_orders']}、低庫存 {inv['low_stock']}")
         stats.update({f"inventory_{k}": v for k, v in inv.items()})
+        from .returns_seed import seed_returns
+
+        flows = seed_returns(o["users"])
+        log(f"退換貨流程：{', '.join(f'{k} {v}' for k, v in flows.items())}")
+        stats["returns"] = flows
         from django.core.cache import cache
 
         from backoffice.foundation.accounts.services.tokens import issue_demo_token
@@ -109,6 +124,10 @@ def seed_all(
             issue_demo_token(o["users"][key], now)
         cache.clear()
         DemoState.objects.update_or_create(
-            key="default", defaults={"last_reset_at": now, "summary": {**stats, "skus": len(skus)}}
+            key="default",
+            defaults={
+                "last_reset_at": now,
+                "summary": {**stats, "skus": len(skus), "seed_version": SEED_VERSION},
+            },
         )
     return stats

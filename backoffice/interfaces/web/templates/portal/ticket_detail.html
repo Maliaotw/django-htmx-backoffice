@@ -9,7 +9,10 @@
   <h2 class="mt-3 font-medium">{{ ticket.subject }}</h2>
   <p class="mt-1 whitespace-pre-line text-sm">{{ ticket.description }}</p>
   {% for a in attachments %}{% if not a.message_id %}<a class="link mr-2 text-xs" href="{% url 'portal:attachment' a.pk %}" target="_blank" rel="noopener">{{ a.filename }}</a>{% endif %}{% endfor %}
-  {% if ticket.status == "awaiting_customer" %}<div class="alert alert-warning alert-soft mt-3 text-sm" role="status">客服在等你回覆，回覆後會繼續處理。</div>{% endif %}
+  {% if ticket.status == "awaiting_customer" %}<div class="alert alert-warning alert-soft mt-3 text-sm" role="status">客服在等你回覆，回覆後會繼續處理。</div>
+  {% elif ticket.status == "awaiting_receipt" %}<div class="alert alert-info alert-soft mt-3 text-sm" role="status">申請已核准。請把商品寄回，外箱寫上工單編號 {{ ticket.number }}；我們收到並驗收後會通知你。{% if ticket.exchange_order %}新的商品已經幫你保留。{% endif %}</div>
+  {% elif ticket.status == "inspected" %}<div class="alert alert-info alert-soft mt-3 text-sm" role="status">我們收到你寄回的商品了，新的商品會盡快寄出。</div>
+  {% elif ticket.status == "awaiting_refund" %}<div class="alert alert-info alert-soft mt-3 text-sm" role="status">我們收到你寄回的商品了，退款處理中，完成後會通知你。</div>{% endif %}
 </div>
 <ol class="mt-4 space-y-2" aria-label="對話">
   {% for m in messages_list %}

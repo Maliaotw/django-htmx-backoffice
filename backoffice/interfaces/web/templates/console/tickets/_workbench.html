@@ -21,8 +21,48 @@
       {% if can_close %}
       <form hx-post="{% url 'console:tickets:close' ticket.number %}" hx-confirm="確定要結案嗎？結案後不能再留言。">{% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
         <button class="btn btn-sm">結案</button></form>{% endif %}
+      {% if can_close_with_note %}<button class="btn btn-sm btn-ghost" hx-get="{% url 'console:tickets:close-note' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">提前結案</button>{% endif %}
     </div>
   </header>
+
+  {% if flow %}
+  <section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="flow-h">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="flow-h" class="font-semibold">{{ ticket.get_type_display }}流程</h2>
+      <div class="ml-auto flex flex-wrap gap-2">
+        {% if can_refund %}
+        <form hx-post="{% url 'console:tickets:refund' ticket.number %}" hx-confirm="退款 {{ refund_amount|money }}（依實際收到的件數算）{% if refund_amount > approval_threshold %}，超過 {{ approval_threshold|money }} 會先送主管核准{% else %}，會直接退回顧客付款的方式並結案{% endif %}。確定嗎？">{% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+          <button class="btn btn-sm btn-primary">{% if refund_amount > approval_threshold %}申請退款 {{ refund_amount|money }}{% else %}退款 {{ refund_amount|money }}{% endif %}</button></form>{% endif %}
+        {% if can_decide_refund %}
+        <form hx-post="{% url 'console:tickets:refund-approve' ticket.number %}" hx-confirm="確定核准退款 {{ refund.amount|money }} 嗎？會退回顧客付款的方式並結案。">{% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+          <button class="btn btn-sm btn-success">核准退款</button></form>
+        <button class="btn btn-sm btn-error btn-outline" hx-get="{% url 'console:tickets:refund-reject' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">退回退款</button>{% endif %}
+      </div>
+    </div>
+    <ol class="steps steps-horizontal mt-2 w-full text-xs" aria-label="{{ ticket.get_type_display }}進度">
+      {% for label in flow_steps %}<li class="step {% if forloop.counter <= flow_step %}step-primary{% endif %}" {% if forloop.counter == flow_step %}aria-current="step"{% endif %}>{{ label }}</li>{% endfor %}
+    </ol>
+    {% if ticket.flow_note and ticket.status == "in_progress" %}<div role="alert" class="alert alert-warning mt-2 text-sm">換貨核准後庫存不夠：{{ ticket.flow_note }}。可以改選其他規格再送核准，或和顧客改成退貨。</div>{% endif %}
+    <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      {% if receipt %}
+      <div><dt class="text-base-content/60">退貨入庫單</dt><dd>{% if can_see_receipt %}<a class="link link-hover tabular-nums" href="{% url 'console:stockreturns:detail' receipt.number %}">{{ receipt.number }}</a>{% else %}<span class="tabular-nums">{{ receipt.number }}</span>{% endif %} · {{ receipt.warehouse.name }} · <c-badge tone="{{ receipt.status|receipt_tone }}">{{ receipt.get_status_display }}</c-badge></dd></div>
+      {% endif %}
+      {% if ticket.exchange_order %}
+      <div><dt class="text-base-content/60">換貨出貨單</dt><dd><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' ticket.exchange_order.number %}">{{ ticket.exchange_order.number }}</a> · {{ ticket.exchange_order.get_status_display }}</dd></div>
+      {% endif %}
+      {% if receipt.status == "inspected" %}
+      <div><dt class="text-base-content/60">驗收</dt><dd>{% for l in ticket.lines.all %}{{ l.order_line.sku_code }} 良品 {{ l.received_good|default:0 }}、瑕疵 {{ l.received_defect|default:0 }}{% if l.missing_qty %}、少收 {{ l.missing_qty }}{% endif %}{% if not forloop.last %}；{% endif %}{% endfor %}</dd></div>
+      {% endif %}
+      {% if refund %}
+      <div><dt class="text-base-content/60">退款</dt><dd class="tabular-nums">{{ refund.number }} · {{ refund.amount|money }} · <c-badge tone="{{ refund.status|refund_tone }}">{{ refund.get_status_display }}</c-badge>{% if refund.decision_reason %}<div class="text-xs text-base-content/60">退回原因：{{ refund.decision_reason }}</div>{% endif %}</dd></div>
+      {% elif ticket.type == "return" and ticket.status == "awaiting_refund" %}
+      <div><dt class="text-base-content/60">可退金額</dt><dd class="tabular-nums">{{ refund_amount|money }}{% if refund_amount > approval_threshold %}（超過 {{ approval_threshold|money }}，要主管核准）{% endif %}</dd></div>
+      {% endif %}
+    </dl>
+    {% if ticket.status == "awaiting_receipt" %}<p class="mt-2 text-xs text-base-content/60">已請顧客把商品寄回{{ receipt.warehouse.name|default:"倉庫" }}。倉庫驗收後工單會自動往下走{% if ticket.type == "return" %}，退款金額照實收件數算{% endif %}。</p>{% endif %}
+    {% if ticket.status == "inspected" %}<p class="mt-2 text-xs text-base-content/60">倉庫已收到舊品。換貨出貨單出貨後就可以結案。</p>{% endif %}
+  </section>
+  {% endif %}
 
   <div class="grid gap-4 xl:grid-cols-[260px_1fr_320px]">
     {# 左欄：工單屬性 #}
@@ -59,8 +99,16 @@
       <div><h3 class="text-sm font-medium">申請的品項</h3>
         <ul class="mt-1 space-y-1 text-sm">{% for l in ticket.lines.all %}<li>{{ l.order_line.product_name }}（{{ l.order_line.options_label|default:"單一規格" }}）× {{ l.quantity }}
           {% if l.exchange_note %}<div class="text-xs text-base-content/60">想換成：{{ l.exchange_note }}</div>{% endif %}
+          {% if ticket.type == "exchange" %}{% for row in exchange_rows %}{% if row.line.pk == l.pk %}
+          {% if can_pick_exchange %}
+          <form hx-post="{% url 'console:tickets:exchange-sku' ticket.number %}" hx-trigger="change" class="mt-1">{% csrf_token %}<input type="hidden" name="line" value="{{ l.pk }}">
+            <label class="block text-xs text-base-content/70">換成
+              <select name="sku" class="select select-xs w-full">{% for o in row.options %}<option value="{% if o.sku.pk != l.order_line.sku_id %}{{ o.sku.pk }}{% endif %}" {% if o.selected %}selected{% endif %}>{{ o.sku.options_label|default:o.sku.code }}{% if o.sku.pk == l.order_line.sku_id %}（同款換新）{% endif %} · 可用 {{ o.available }}</option>{% endfor %}</select></label>
+          </form>
+          {% else %}<div class="text-xs text-base-content/60">換成：{% for o in row.options %}{% if o.selected %}{{ o.sku.code }}（可用 {{ o.available }}）{% endif %}{% endfor %}</div>{% endif %}
+          {% endif %}{% endfor %}{% if not exchange_rows %}<div class="text-xs text-base-content/60">換成：{% if l.exchange_sku %}{{ l.exchange_sku.code }}{% else %}同款換新{% endif %}</div>{% endif %}{% endif %}
           {% if l.condition %}<div class="text-xs text-base-content/60">商品狀況：{{ l.condition }}</div>{% endif %}</li>{% endfor %}</ul>
-        <p class="mt-1 text-xs text-base-content/60">金額 {{ refund_amount|money }}{% if refund_amount >= approval_threshold %}，超過 {{ approval_threshold|money }} 的退款在第 2 期要主管核准{% endif %}</p>
+        <p class="mt-1 text-xs text-base-content/60">金額 {{ refund_amount|money }}{% if ticket.type == "return" and refund_amount > approval_threshold %}，超過 {{ approval_threshold|money }}，退款時要主管核准{% endif %}</p>
       </div>{% endif %}
     </section>
 

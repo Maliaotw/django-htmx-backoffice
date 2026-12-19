@@ -5,7 +5,9 @@ from backoffice.interfaces.web.shared.forms import StyledFormMixin
 
 
 class PurchaseHeaderForm(StyledFormMixin, forms.Form):
-    supplier = forms.ModelChoiceField(label="供應商", queryset=Supplier.objects.none())
+    supplier = forms.ModelChoiceField(
+        label="供應商", queryset=Supplier.objects.none(), empty_label="請選擇供應商"
+    )
     warehouse = forms.ChoiceField(label="入庫倉")
     expected_at = forms.DateField(
         label="預計到貨",

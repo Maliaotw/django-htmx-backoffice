@@ -21,6 +21,7 @@
 <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
   <a href="{% url 'console:stock:list' %}?low=1" class="block"><c-stat label="低於安全庫存" :value="stock_cards.low" hint="每天早上通知倉管與採購" /></a>
   {% if stock_cards.to_receive is not None %}<a href="{% url 'console:purchases:list' %}?tab=ordered,partial" class="block"><c-stat label="待入庫進貨單" :value="stock_cards.to_receive" hint="{% if stock_cards.late %}其中 {{ stock_cards.late }} 張過了預計到貨日{% endif %}" /></a>{% endif %}
+  {% if stock_cards.returns is not None %}<a href="{% url 'console:stockreturns:list' %}" class="block"><c-stat label="退貨待驗收" :value="stock_cards.returns" hint="顧客寄回的包裹到了就驗收" /></a>{% endif %}
   {% if stock_cards.review is not None %}<a href="{% url 'console:stocktakes:list' %}?status=review" class="block"><c-stat label="盤點待審核" :value="stock_cards.review" /></a>{% endif %}
 </div>
 {% if low_levels %}
@@ -63,8 +64,8 @@
   <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="appr-h">
     <h2 id="appr-h" class="font-semibold">等你核准</h2>
     <ul class="mt-2 divide-y divide-base-300 text-sm">
-      {% for t in approvals %}<li class="flex items-center gap-2 py-2"><a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a><c-badge>{{ t.get_type_display }}</c-badge><span class="flex-1 truncate">{{ t.subject }}</span></li>
-      {% empty %}<li class="py-2 text-base-content/60">目前沒有等你核准的退換貨。</li>{% endfor %}
+      {% for t in approvals %}<li class="flex items-center gap-2 py-2"><a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a><c-badge>{{ t.get_type_display }}</c-badge>{% if t.status == "awaiting_refund" %}<c-badge tone="warning">退款 {{ t.refund.amount|money }}</c-badge>{% endif %}<span class="flex-1 truncate">{{ t.subject }}</span></li>
+      {% empty %}<li class="py-2 text-base-content/60">目前沒有等你核准的退換貨或退款。</li>{% endfor %}
     </ul>
   </section>
   {% else %}

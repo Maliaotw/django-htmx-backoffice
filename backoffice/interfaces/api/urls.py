@@ -18,6 +18,7 @@ router.register("stock-levels", inventory.StockLevelViewSet, basename="stock-lev
 router.register("stock-movements", inventory.StockMovementViewSet, basename="stock-movement")
 router.register("stock-adjustments", inventory.StockAdjustmentViewSet, basename="stock-adjustment")
 router.register("purchase-orders", inventory.PurchaseOrderViewSet, basename="purchase-order")
+router.register("return-receipts", inventory.ReturnReceiptViewSet, basename="return-receipt")
 
 app_name = "api"
 

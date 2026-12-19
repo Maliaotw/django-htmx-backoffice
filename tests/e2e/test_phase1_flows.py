@@ -94,7 +94,11 @@ def test_23_lead_approves(page, errors):
     page.once("dialog", lambda d: d.accept())
     page.get_by_role("button", name="核准", exact=True).click()
     _toast(page, "已核准，已通知顧客")
-    expect(page.locator("#workbench header")).to_contain_text("已核准")
+    # 第 2 期起：核准後系統預留新 SKU、建換貨出貨單和退貨入庫單，工單轉「待收貨」
+    expect(page.locator("#workbench header")).to_contain_text("待收貨")
+    flow = page.locator("section[aria-labelledby=flow-h]")
+    expect(flow).to_contain_text("換貨出貨單")
+    expect(flow).to_contain_text("退貨入庫單")
     shot(page, "23-approved")
 
 
