@@ -11,6 +11,7 @@ from backoffice.domain.orders.models import Order
 from backoffice.domain.orders.services import CARRIERS
 from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
+from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.integration.flows import services as flows
 from backoffice.interfaces.web.shared.htmx import Filter, HtmxListView
@@ -67,7 +68,11 @@ class OrderDetailView(RequiredPermMixin, TemplateView):
         if order is None:
             raise Http404
         user = self.request.user
-        history = [(order.placed_at, "下單", f"{order.get_channel_display()}，{order.lines.count()} 項")]
+        if order.kind == order.Kind.EXCHANGE:
+            first = ("建立換貨出貨單", f"來源工單 {order.source_ref}，{order.lines.count()} 項")
+        else:
+            first = ("下單", f"{order.get_channel_display()}，{order.lines.count()} 項")
+        history = [(order.placed_at, *first)]
         for when, label in [
             (order.paid_at, "付款完成"),
             (order.shipped_at, "出貨"),
@@ -116,4 +121,127 @@ class ShipView(RequiredPermMixin, View):
         return response
 
 
-__all__ = ["OrderDetailView", "OrderListView", "Q", "ShipView"]
+# ---------- 代客下單 ----------
+
+
+def _customer(number):
+    from backoffice.domain.customers.models import Customer
+
+    number = (number or "").strip().upper()
+    return Customer.objects.filter(number=number).first() if number else None
+
+
+def _items(data):
+    from backoffice.domain.catalog.models import SKU
+
+    codes = [c.strip().upper() for c in data.getlist("line_sku")]
+    qtys = data.getlist("line_qty")
+    skus = {
+        s.code: s
+        for s in SKU.objects.filter(
+            code__in=[c for c in codes if c], status=SKU.Status.ACTIVE
+        ).select_related("product__category")
+    }
+    items, errors, echo = [], [], []
+    for code, qty in zip(codes, qtys, strict=False):
+        if not code and not qty:
+            continue
+        echo.append({"sku": code, "quantity": qty})
+        n = int(qty) if str(qty).isdigit() else 0
+        if code not in skus:
+            errors.append(f"找不到上架中的 SKU「{code}」")
+        elif n <= 0:
+            errors.append(f"{code} 的數量要大於 0")
+        else:
+            items.append((skus[code], n))
+    return items, errors, echo
+
+
+class OrderCreateView(RequiredPermMixin, View):
+    """代客下單：左邊客戶、品項、收件與付款；右邊價格明細（每次改動都重算，寫出套用了哪些規則）。"""
+
+    required_perm = "orders.order.create"
+    template_name = "console/orders/create.html"
+
+    def page(self, request, *, customer=None, echo=None, errors=(), values=None, status=200):
+        from django.shortcuts import render
+
+        from backoffice.domain.catalog import selectors as catalog
+        from backoffice.domain.customers.models import Customer
+        from backoffice.domain.orders.services import PAYMENT_METHODS
+
+        values = values or {}
+        return render(
+            request,
+            self.template_name,
+            {
+                "customer": customer,
+                "lines": echo or [{"sku": "", "quantity": "1"}],
+                "errors": errors,
+                "values": values,
+                "payment_methods": PAYMENT_METHODS,
+                "customers": Customer.objects.filter(tier__in=["business", "gold"]).order_by("number")[:300],
+                "skus": catalog.skus().filter(status="active").order_by("code"),
+            },
+            status=status,
+        )
+
+    def get(self, request):
+        return self.page(request, customer=_customer(request.GET.get("customer")))
+
+    def post(self, request):
+        customer = _customer(request.POST.get("customer"))
+        items, errors, echo = _items(request.POST)
+        values = {
+            k: request.POST.get(k, "")
+            for k in ("recipient_name", "recipient_phone", "shipping_address", "payment_method", "note")
+        }
+        if customer is None:
+            errors.insert(0, "找不到這個客戶編號")
+        if not items and not errors:
+            errors.append("至少要一個品項")
+        if not errors:
+            try:
+                order = flows.place_order(request.user, customer=customer, items=items, **values)
+            except DomainError as exc:
+                errors.append(str(exc))
+            else:
+                from django.contrib import messages
+                from django.shortcuts import redirect
+
+                messages.success(request, f"已建立訂單 {order.number}，庫存已預留，等倉庫出貨")
+                return redirect("console:orders:detail", number=order.number)
+        return self.page(request, customer=customer, echo=echo, errors=errors, values=values, status=422)
+
+
+class QuoteView(RequiredPermMixin, View):
+    """代客下單右邊的價格明細：客戶或品項一改就 hx-post 過來重算。"""
+
+    required_perm = "pricing.quote.run"
+
+    def post(self, request):
+        from django.shortcuts import render
+
+        from backoffice.domain.catalog import selectors as catalog
+
+        customer = _customer(request.POST.get("customer"))
+        items, errors, _ = _items(request.POST)
+        quote = warehouse = stock = None
+        if items:
+            quote, warehouse, stock = flows.quote_with_stock(customer, items)
+            for line in quote.lines:
+                line.available = stock.get(line.sku.pk, 0)
+        return render(
+            request,
+            "console/orders/_quote.html",
+            {
+                "quote": quote,
+                "customer": customer,
+                "warehouse": warehouse,
+                "errors": errors,
+                "show_cost": catalog.can_view_cost(request.user),
+            },
+        )
+
+
+__all__ = ["OrderCreateView", "OrderDetailView", "OrderListView", "Q", "QuoteView", "ShipView"]

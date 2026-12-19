@@ -2,7 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from .docs import DocsView, SchemaView
-from .v1 import catalog, customers, inventory, orders, platform, tickets
+from .v1 import catalog, customers, inventory, orders, platform, pricing, tickets
 
 router = SimpleRouter(trailing_slash=False)
 router.include_format_suffixes = False
@@ -19,6 +19,8 @@ router.register("stock-movements", inventory.StockMovementViewSet, basename="sto
 router.register("stock-adjustments", inventory.StockAdjustmentViewSet, basename="stock-adjustment")
 router.register("purchase-orders", inventory.PurchaseOrderViewSet, basename="purchase-order")
 router.register("return-receipts", inventory.ReturnReceiptViewSet, basename="return-receipt")
+router.register("price-rules", pricing.PriceRuleViewSet, basename="price-rule")
+router.register("pricing/quote", pricing.QuoteViewSet, basename="quote")
 
 app_name = "api"
 

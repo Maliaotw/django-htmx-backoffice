@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "backoffice.domain.catalog",
     "backoffice.domain.customers",
     "backoffice.domain.inventory",
+    "backoffice.domain.pricing",
     "backoffice.domain.orders",
     "backoffice.domain.aftersales",
     # integration
@@ -219,5 +220,7 @@ SPECTACULAR_SETTINGS = {
         "PurchaseOrderStatusEnum": "backoffice.domain.inventory.models.PurchaseOrder.Status",
         "WarehouseKindEnum": "backoffice.domain.inventory.models.Warehouse.Kind",
         "ReturnReceiptStatusEnum": "backoffice.domain.inventory.models.ReturnReceipt.Status",
+        "PriceRuleStatusEnum": "backoffice.domain.pricing.models.PriceRule.Status",
+        "PriceRuleKindEnum": "backoffice.domain.pricing.models.PriceRule.Kind",
     },
 }

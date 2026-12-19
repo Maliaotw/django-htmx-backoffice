@@ -17,6 +17,15 @@
 </section>
 {% endfor %}
 
+{% if rule_approvals is not None %}
+<section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="rule-appr-h">
+  <h2 id="rule-appr-h" class="font-semibold">價格規則等你核准</h2>
+  <ul class="mt-2 divide-y divide-base-300 text-sm">
+    {% for r in rule_approvals %}<li class="flex flex-wrap items-center gap-2 py-2"><a class="link link-hover" href="{% url 'console:pricing:detail' r.number %}">{{ r.name }}</a><span class="font-medium tabular-nums">{{ r.discount_label }}</span><span class="flex-1 truncate text-base-content/70">{{ r.target_label }}</span><span class="text-xs text-base-content/60">{{ r.created_by.name }}</span></li>
+    {% empty %}<li class="py-2 text-base-content/60">目前沒有等你核准的價格規則。</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% if stock_cards %}
 <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
   <a href="{% url 'console:stock:list' %}?low=1" class="block"><c-stat label="低於安全庫存" :value="stock_cards.low" hint="每天早上通知倉管與採購" /></a>

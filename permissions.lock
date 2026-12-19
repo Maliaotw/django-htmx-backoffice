@@ -348,6 +348,17 @@
     ],
     "api": []
   },
+  "orders.order.create": {
+    "name": "代客下單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/orders/new/"
+    ],
+    "api": [
+      "POST /api/v1/orders"
+    ]
+  },
   "orders.order.ship": {
     "name": "出貨",
     "identity": "console",
@@ -355,7 +366,9 @@
     "pages": [
       "console /console/orders/<str:number>/ship/"
     ],
-    "api": []
+    "api": [
+      "POST /api/v1/orders/{order_id}/ship"
+    ]
   },
   "orders.order.view": {
     "name": "檢視訂單",
@@ -401,6 +414,59 @@
       "portal /me/tickets/new/"
     ],
     "api": []
+  },
+  "pricing.quote.run": {
+    "name": "報價試算",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/orders/new/quote/",
+      "console /console/pricing/rules/simulate/"
+    ],
+    "api": [
+      "POST /api/v1/pricing/quote"
+    ]
+  },
+  "pricing.rule.approve": {
+    "name": "核准價格規則",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/pricing/rules/<str:number>/approve/",
+      "console /console/pricing/rules/<str:number>/reject/"
+    ],
+    "api": [
+      "POST /api/v1/price-rules/{price_rule_id}/approve",
+      "POST /api/v1/price-rules/{price_rule_id}/reject"
+    ]
+  },
+  "pricing.rule.edit": {
+    "name": "建立與修改價格規則",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/pricing/rules/<str:number>/disable/"
+    ],
+    "api": [
+      "PATCH /api/v1/price-rules/{price_rule_id}",
+      "POST /api/v1/price-rules",
+      "POST /api/v1/price-rules/{price_rule_id}/submit"
+    ]
+  },
+  "pricing.rule.view": {
+    "name": "檢視價格與折扣規則",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/pricing/rules/ [選單 價格/價格與折扣規則]",
+      "console /console/pricing/rules/<str:number>/",
+      "console /console/pricing/rules/new/",
+      "console /console/pricing/tiers/ [選單 價格/會員等級]"
+    ],
+    "api": [
+      "GET /api/v1/price-rules",
+      "GET /api/v1/price-rules/{price_rule_id}"
+    ]
   },
   "sysconfig.setting.edit": {
     "name": "修改系統設定",

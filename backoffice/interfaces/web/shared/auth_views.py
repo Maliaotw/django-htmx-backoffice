@@ -37,7 +37,8 @@ DEMO_ACCOUNTS = [
     ("cs_lead", "客服主管", "分派、核准退換貨與大額退款", "cs-lead@demo.test"),
     ("warehouse", "倉管", "北倉的庫存、進貨、退貨驗收、出貨", "warehouse@demo.test"),
     ("purchaser", "採購", "進貨單、各倉庫存、低庫存補貨", "purchaser@demo.test"),
-    ("sales", "業務", "看客戶與訂單（分群、專屬價在後續期）", "sales@demo.test"),
+    ("sales", "業務", "客戶、建立專屬價、代客下單", "sales@demo.test"),
+    ("ops", "營運主管", "核准大折扣、看價格規則", "ops@demo.test"),
     ("manager", "店長", "看全部報表與人員、核准盤點", "manager@demo.test"),
     ("superadmin", "超級管理員", "權限矩陣、稽核、系統設定", "superadmin@demo.test"),
 ]

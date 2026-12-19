@@ -17,3 +17,9 @@ r.permission(
     module=__name__,
     description="把已付款的訂單（含換貨出貨單）標成已出貨，同時扣庫存的保留量",
 )
+r.permission(
+    "orders.order.create",
+    "代客下單",
+    module=__name__,
+    description="電話或企業客戶下單；價格依價格規則自動算，畫面會寫出套用了哪些規則",
+)

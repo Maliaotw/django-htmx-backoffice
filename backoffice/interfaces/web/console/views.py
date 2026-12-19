@@ -20,10 +20,7 @@ RANGES = {"1": ("今天", 1), "7": ("7 天", 7), "30": ("30 天", 30)}
 
 # 示範站：主要工作還在後續期的角色，儀表板直接說清楚，免得以為選單漏做
 COMING_UP = {
-    "sales": (
-        "第 2、3 期",
-        ["客戶專屬折扣與試算（第 2 期）", "代客下單（第 2 期）", "RFM 客戶分群與客戶 360（第 3 期）"],
-    ),
+    "sales": ("第 3 期", ["RFM 客戶分群與客戶 360"]),
 }
 
 
@@ -116,6 +113,15 @@ class DashboardView(RequiredPermMixin, TemplateView):
             }
             ctx["low_levels"] = (
                 inventory.levels(user).filter(inventory.low_condition()).order_by("available_qty")[:5]
+            )
+        if has_perm(user, "pricing.rule.approve"):
+            from backoffice.domain.pricing import selectors as pricing
+
+            ctx["rule_approvals"] = (
+                pricing.rules()
+                .filter(status="pending_approval")
+                .exclude(created_by=user)
+                .order_by("created_at")[:5]
             )
         if has_perm(user, "ai.report.view"):
             acc = tickets.ai_accuracy(user, days=days if days > 1 else 7)

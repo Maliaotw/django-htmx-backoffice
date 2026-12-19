@@ -1,0 +1,61 @@
+{% extends "shell/console.html" %}
+{% block title %}代客下單{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:orders:list' %}">← 訂單</a>
+  <h1 class="text-2xl font-semibold">代客下單</h1>
+</div>
+<form id="order-form" method="post" novalidate class="grid gap-4 lg:grid-cols-[1fr_380px]"
+      hx-post="{% url 'console:orders:quote' %}" hx-trigger="change delay:150ms, quote from:body" hx-target="#quote" hx-swap="innerHTML" hx-sync="this:replace"
+      x-data='{ lines: {{ lines|json_attr }}, add() { this.lines.push({sku: "", quantity: "1"}) }, remove(i) { this.lines.splice(i, 1); if (!this.lines.length) this.add(); this.$nextTick(() => htmx.trigger(document.body, "quote")) } }'>
+  {% csrf_token %}
+  <div class="space-y-4">
+    {% if errors %}<div class="alert alert-error alert-soft" role="alert"><ul class="list-disc pl-4 text-sm">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-cust">
+      <h2 id="h-cust" class="mb-2 font-semibold">客戶</h2>
+      <datalist id="customer-options">{% for c in customers %}<option value="{{ c.number }}">{{ c.name }}（{{ c.get_tier_display }}）</option>{% endfor %}</datalist>
+      <label class="block text-sm" for="customer">客戶編號</label>
+      <input id="customer" name="customer" list="customer-options" autocomplete="off" required class="input w-full font-mono" value="{{ customer.number|default:'' }}" placeholder="輸入客戶編號，例如 C-000015" aria-describedby="customer-help">
+      <p id="customer-help" class="mt-1 text-xs text-base-content/60">清單只列企業與金卡客戶；其他客戶直接輸入編號。價格依這位客戶的等級和專屬價計算。</p>
+    </section>
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-lines">
+      <h2 id="h-lines" class="mb-2 font-semibold">品項</h2>
+      <datalist id="sku-options">{% for s in skus %}<option value="{{ s.code }}">{{ s }}</option>{% endfor %}</datalist>
+      <table class="table">
+        <thead><tr><th scope="col">SKU</th><th scope="col" class="w-28">數量</th><th scope="col" class="w-12"><span class="sr-only">刪除</span></th></tr></thead>
+        <tbody>
+          <template x-for="(line, i) in lines" :key="i">
+            <tr>
+              <td><input class="input input-sm w-full font-mono" name="line_sku" list="sku-options" x-model="line.sku" :aria-label="'第 ' + (i + 1) + ' 列 SKU'" placeholder="輸入或選擇 SKU"></td>
+              <td><input class="input input-sm w-full text-right" name="line_qty" type="number" min="1" inputmode="numeric" x-model="line.quantity" :aria-label="'第 ' + (i + 1) + ' 列數量'"></td>
+              <td><button type="button" class="btn btn-ghost btn-xs" @click="remove(i)" :aria-label="'刪除第 ' + (i + 1) + ' 列'">{% icon "x" %}</button></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <button type="button" class="btn btn-sm mt-2" @click="add()">加一列</button>
+    </section>
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-ship">
+      <h2 id="h-ship" class="mb-2 font-semibold">收件與付款</h2>
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        <label class="block text-sm">收件人<input name="recipient_name" required class="input mt-1 w-full" value="{{ values.recipient_name|default:customer.name|default:'' }}"></label>
+        <label class="block text-sm">收件電話<input name="recipient_phone" required inputmode="tel" class="input mt-1 w-full" value="{{ values.recipient_phone }}"></label>
+        <label class="block text-sm sm:col-span-2">收件地址<input name="shipping_address" required class="input mt-1 w-full" value="{{ values.shipping_address }}"></label>
+        <label class="block text-sm">付款方式
+          <select name="payment_method" class="select mt-1 w-full" required><option value="">請選付款方式</option>{% for m in payment_methods %}<option {% if values.payment_method == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
+        <label class="block text-sm">備註（選填）<input name="note" maxlength="200" class="input mt-1 w-full" value="{{ values.note }}"></label>
+      </div>
+      <p class="mt-2 text-xs text-base-content/60">付款方式都是已確認收款的，訂單建立後直接是「已付款」並在出貨倉預留庫存；月結只開放企業客戶。</p>
+    </section>
+  </div>
+  <aside class="space-y-3 lg:sticky lg:top-4 lg:self-start">
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-quote">
+      <h2 id="h-quote" class="font-semibold">價格明細</h2>
+      <div id="quote" aria-live="polite" hx-post="{% url 'console:orders:quote' %}" hx-include="#order-form" hx-trigger="load" hx-swap="innerHTML">
+        <p class="text-sm text-base-content/60">選客戶、填品項後會算出價格，並寫出為什麼是這個價。</p>
+      </div>
+    </section>
+    <button class="btn btn-primary w-full" type="submit">建立訂單</button>
+  </aside>
+</form>
+{% endblock %}
