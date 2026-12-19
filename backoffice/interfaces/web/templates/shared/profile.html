@@ -13,6 +13,20 @@
     </form>
   </section>
   {% endpartialdef %}
+  {% if shipping_form %}
+  {% partialdef shipping inline %}
+  <section id="shipping-card" class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="font-semibold">手機與收件地址</h2>
+    <p class="mt-1 text-xs text-base-content/60">之後的訂單會寄到這裡；已成立的訂單地址不會跟著改。</p>
+    <form hx-post="{{ request.path }}" hx-target="#shipping-card" hx-swap="outerHTML" novalidate>{% csrf_token %}
+      <input type="hidden" name="section" value="shipping">
+      {% for e in shipping_form.non_field_errors %}<div class="alert alert-error alert-soft mt-2 text-sm" role="alert">{{ e }}</div>{% endfor %}
+      <c-field :field="shipping_form.phone" /><c-field :field="shipping_form.city" /><c-field :field="shipping_form.address" />
+      <button class="btn btn-primary btn-sm mt-3">儲存</button>
+    </form>
+  </section>
+  {% endpartialdef %}
+  {% endif %}
   {% partialdef password inline %}
   <section id="password-card" class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">修改密碼</h2>

@@ -166,3 +166,24 @@ def test_33_api_docs_and_demo_token(page, errors):
     page.goto(f"{BASE_URL}/api/v1/docs")
     expect(page.get_by_text("工單列表（套部門範圍）").first).to_be_visible(timeout=20_000)
     shot(page, "33b-swagger")
+
+
+def test_34_menu_gaps_filled(page, errors):
+    # 前台：手機與收件地址
+    demo_login(page, "顧客")
+    page.get_by_role("link", name="個人資料").click()
+    card = page.locator("#shipping-card")
+    expect(card.get_by_role("heading", name="手機與收件地址")).to_be_visible()
+    card.get_by_label("收件地址").fill("台北市大安區復興南路一段 200 號")
+    card.get_by_role("button", name="儲存").click()
+    _toast(page, "已更新手機與收件地址")
+    # 倉管：儀表板說明主要工作在第 2 期
+    demo_login(page, "倉管")
+    expect(page.get_by_role("heading", name="你這個角色的主要工作在第 2 期上線")).to_be_visible()
+    shot(page, "34a-warehouse-dashboard")
+    # 超管：示範資料頁
+    demo_login(page, "超級管理員")
+    page.get_by_role("link", name="示範資料").click()
+    expect(page.get_by_role("heading", name="上次重灌")).to_be_visible()
+    expect(page.get_by_role("button", name="立即重置示範資料")).to_be_visible()
+    shot(page, "34b-superadmin-demo")

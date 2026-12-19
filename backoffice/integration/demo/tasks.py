@@ -17,8 +17,10 @@ def _customers() -> int:
 
 
 @shared_task(name="demo.reset", ignore_result=True)
-def reset_demo():
-    if getattr(settings, "ENVIRONMENT", "dev") != "demo":
+def reset_demo(manual: bool = False):
+    """每天排程跑（只在示範站註冊排程），或超管在「示範資料」頁手動觸發。正式環境一律不跑。"""
+    env = getattr(settings, "ENVIRONMENT", "dev")
+    if env == "prod" or (not manual and env != "demo"):
         return "略過：不是示範站"
     from . import reset
 

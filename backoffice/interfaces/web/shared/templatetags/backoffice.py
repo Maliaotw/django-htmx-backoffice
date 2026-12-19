@@ -87,6 +87,9 @@ ICONS = {
         'height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" '
         'y="14" width="7" height="7"/>'
     ),
+    "refresh": mark_safe(
+        '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>'
+    ),
     "log": mark_safe('<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'),
     "box": mark_safe('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/>'),
     "x": mark_safe('<path d="M6 6l12 12M18 6L6 18"/>'),

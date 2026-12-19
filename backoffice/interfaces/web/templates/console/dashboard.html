@@ -9,6 +9,14 @@
   </c-slot>
 </c-page-header>
 
+{% for phase, items in coming_up %}
+<section class="mb-4 rounded-box border-2 border-dashed border-base-300 bg-base-100 p-4" aria-labelledby="coming-h-{{ forloop.counter }}">
+  <h2 id="coming-h-{{ forloop.counter }}" class="font-semibold">你這個角色的主要工作在{{ phase }}上線</h2>
+  <p class="mt-1 text-sm text-base-content/70">目前是第 1 期（售後與 AI 分類），左邊選單是你現在就能用的頁面。接下來會加：</p>
+  <ul class="mt-2 list-inside list-disc text-sm">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
+</section>
+{% endfor %}
+
 {% if sales %}
 <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
   <c-stat label="營收（{{ range_label }}）" value="{{ sales.revenue|money }}" hint="{% if sales.revenue_change is not None %}比前期 {% if sales.revenue_change >= 0 %}+{% endif %}{{ sales.revenue_change }}%{% endif %}" />

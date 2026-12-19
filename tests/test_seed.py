@@ -51,4 +51,6 @@ def test_seed_refuses_in_prod(settings):
 def test_daily_reset_task_only_runs_on_demo_site(settings):
     from backoffice.integration.demo.tasks import reset_demo
 
-    assert reset_demo.run() == "略過：不是示範站"
+    assert reset_demo.run() == "略過：不是示範站"  # 排程觸發，但不是示範站
+    settings.ENVIRONMENT = "prod"
+    assert reset_demo.run(manual=True) == "略過：不是示範站"  # 正式環境手動也不跑

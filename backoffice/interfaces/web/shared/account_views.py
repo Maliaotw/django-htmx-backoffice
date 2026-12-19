@@ -88,6 +88,20 @@ class StyledPasswordForm(StyledFormMixin, PasswordChangeForm):
     pass
 
 
+class ShippingForm(StyledFormMixin, forms.Form):
+    """前台顧客的手機與收件地址（客戶資料，不是帳號資料）。"""
+
+    phone = forms.CharField(label="手機", max_length=20, required=False, help_text="例如 0912-345-678")
+    city = forms.CharField(label="縣市", max_length=20, required=False)
+    address = forms.CharField(label="收件地址", max_length=200, required=False)
+
+
+def _customer_of(user):
+    from backoffice.domain.customers.selectors import for_user_account
+
+    return for_user_account(user) if user.kind == user.Kind.CUSTOMER else None
+
+
 class ProfileView(RequiredPermMixin, View):
     """個人資料、主題、修改密碼、通知偏好，以及「我的權限」唯讀清單。"""
 
@@ -104,7 +118,14 @@ class ProfileView(RequiredPermMixin, View):
             (p, scope_labels.get(grants(user).get(p.code), ""))
             for p in Permission.objects.filter(code__in=codes)
         ]
+        customer = _customer_of(user)
+        shipping_form = extra.pop("shipping_form", None)
+        if customer is not None and shipping_form is None:
+            shipping_form = ShippingForm(
+                initial={"phone": customer.phone, "city": customer.city, "address": customer.address}
+            )
         return {
+            "shipping_form": shipping_form,
             "profile_form": ProfileForm(initial={"name": user.name, "theme": user.theme}),
             "password_form": StyledPasswordForm(user),
             "types": types,
@@ -142,6 +163,21 @@ class ProfileView(RequiredPermMixin, View):
                 return done("密碼已更新")
             return render(
                 request, self.template_name + "#password", self.context(password_form=form), status=422
+            )
+        if section == "shipping" and _customer_of(user) is not None:
+            from backoffice.domain.customers import services as customer_services
+            from backoffice.foundation.core.exceptions import DomainError
+
+            form = ShippingForm(request.POST)
+            if form.is_valid():
+                try:
+                    customer_services.update_own_contact(user, **form.cleaned_data)
+                except DomainError as exc:
+                    form.add_error(None, str(exc))
+                else:
+                    return done("已更新手機與收件地址")
+            return render(
+                request, self.template_name + "#shipping", self.context(shipping_form=form), status=422
             )
         if section == "notifications":
             prefs = {k: request.POST.getlist(f"pref_{k}") for k in registry.notification_types()}
