@@ -32,6 +32,8 @@ dev = [
     "ruff>=0.17",
     "import-linter>=2.18",
     "pytest-playwright>=0.10.0",
+    "pyright>=1.1.400",
+    "django-types>=0.25.0",
 ]
 docs = [
     "mkdocs-material>=9.6,<10",
