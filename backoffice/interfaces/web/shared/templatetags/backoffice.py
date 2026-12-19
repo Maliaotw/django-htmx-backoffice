@@ -38,6 +38,14 @@ def aria_sort(context, key: str) -> str:
 
 
 @register.filter
+def num(value):
+    """表格裡的整數加千分位（5662 → 5,662）；其他值原樣顯示。CSV 匯出不經過這裡，仍是原始數字。"""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"{value:,}"
+    return value
+
+
+@register.filter
 def get_item(mapping, key):
     try:
         return mapping.get(key)

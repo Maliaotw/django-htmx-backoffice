@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
-<div x-data="{ nav: false, mini: localStorage.getItem('bo-nav-mini') === '1' }" class="min-h-screen lg:flex">
+<div x-data="{ nav: false, mini: localStorage.getItem('bo-nav-mini') === '1' }" @keydown.escape.window="nav = false" class="min-h-screen lg:flex">
   {% if demo_mode %}<c-demo-banner />{% endif %}
   <aside :class="mini ? 'lg:w-16' : 'lg:w-60'"
          class="fixed inset-y-0 left-0 z-40 w-60 -translate-x-full border-r border-base-300 bg-base-100 transition-transform lg:static lg:translate-x-0"

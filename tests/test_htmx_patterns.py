@@ -153,3 +153,11 @@ def test_web_code_never_returns_204():
     root = Path(__file__).resolve().parent.parent / "backoffice" / "interfaces" / "web"
     offenders = [str(p) for p in root.rglob("*.py") if "status=204" in p.read_text()]
     assert offenders == []
+
+
+def test_report_table_numbers_get_thousands_separators():
+    from backoffice.interfaces.web.shared.templatetags.backoffice import num
+
+    assert num(5662) == "5,662"
+    assert num("10,208,550") == "10,208,550"
+    assert num(True) is True and num(None) is None

@@ -52,6 +52,8 @@ def test_manager_asks_last_month_return_reasons(demo, client):
     info = asks.describe(manager, query)
     assert ("期間", "上個月") in info["chips"] and ("類型", "只看退貨") in info["chips"]
     assert "全部部門" in info["scope_note"]
+    # 理由只列真的詞：「退貨原因」中間的「貨原」不算
+    assert "「退貨」" in query.rationale and "「貨原」" not in query.rationale
     call = AICall.objects.get(pk=query.ai_call_id)
     assert call.purpose == "report_query" and call.status == "ok" and call.target_id == query.number
 
