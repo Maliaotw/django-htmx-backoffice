@@ -81,9 +81,13 @@ class CustomerListView(HtmxListView):
 
     def get_queryset(self):
         return selectors.customers().annotate(
-            order_count=Count("orders", filter=Q(orders__status__in=PAID), distinct=True),
-            spent=Sum("orders__total", filter=Q(orders__status__in=PAID)),
-            last_order=Max("orders__placed_at"),
+            order_count=Count(
+                "orders", filter=Q(orders__status__in=PAID, orders__kind=Order.Kind.SALE), distinct=True
+            ),
+            spent=Sum("orders__total", filter=Q(orders__status__in=PAID, orders__kind=Order.Kind.SALE)),
+            last_order=Max(
+                "orders__placed_at", filter=Q(orders__status__in=PAID, orders__kind=Order.Kind.SALE)
+            ),
             open_tickets=Count("tickets", filter=Q(tickets__status__in=Ticket.OPEN), distinct=True),
         )
 

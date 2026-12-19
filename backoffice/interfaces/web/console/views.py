@@ -18,9 +18,6 @@ from backoffice.platform.tasks.models import TaskRun
 PAID = [Order.Status.PAID, Order.Status.PICKING, Order.Status.SHIPPED, Order.Status.COMPLETED]
 RANGES = {"1": ("今天", 1), "7": ("7 天", 7), "30": ("30 天", 30)}
 
-# 示範站：主要工作還在後續期的角色，儀表板直接說清楚，免得以為選單漏做
-COMING_UP: dict[str, tuple[str, list[str]]] = {}
-
 
 def _greeting() -> str:
     hour = timezone.localtime().hour
@@ -58,10 +55,6 @@ class DashboardView(RequiredPermMixin, TemplateView):
             perm_count=len(effective_codes(user)),
             recent_runs=mine[:5],
         )
-        from django.conf import settings
-
-        if settings.DEMO_MODE:
-            ctx["coming_up"] = [COMING_UP[r.key] for r in user.roles.all() if r.key in COMING_UP]
         if has_perm(user, "aftersales.ticket.view"):
             qs = tickets.tickets_for(user)
             ctx["ticket_cards"] = {

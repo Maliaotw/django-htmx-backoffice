@@ -43,7 +43,7 @@
           </li>
           {% empty %}<li class="px-4 py-6 text-center text-base-content/60">還沒有訂單、工單或互動紀錄</li>{% endfor %}
         </ol>
-        <p class="border-t border-base-300 px-4 py-2 text-xs text-base-content/60">時間軸混排最近的訂單、{% if ov.tickets is not None %}你範圍內的工單、{% endif %}{% if ov.interactions is not None %}互動紀錄，{% endif %}新的在上面。</p>
+        <p class="border-t border-base-300 px-4 py-2 text-xs text-base-content/60">時間軸混排最近的訂單{% if ov.tickets is not None %}、你範圍內的工單{% endif %}{% if ov.interactions is not None %}、互動紀錄{% endif %}，新的在上面。</p>
       {% elif tab == "orders" %}
         <div class="overflow-x-auto"><table class="table table-sm">
           <thead><tr><th scope="col">訂單</th><th scope="col">下單</th><th scope="col" class="text-right">金額</th><th scope="col">狀態</th></tr></thead>

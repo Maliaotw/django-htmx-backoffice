@@ -78,10 +78,11 @@ audience: user
 | 林小晴的工單 | `business.seed_demo_customer_ticket` | 一張待顧客回覆的耳機配送詢問，由張客服處理 |
 | 庫存 | `inventory_seed.seed_inventory` | 見下方 |
 | 退換貨 | `returns_seed.seed_returns` | 見下方「腳本 2」 |
-| 定價 | `pricing_seed.seed_pricing` | 見下方「腳本 3」 |
+| 定價 | `pricing_seed.seed_pricing` | 見下方「腳本 3」，另有分群活動「需喚回客戶回流 9 折」（見「腳本 4」） |
+| 客戶關係 | `crm_seed.seed_crm` | 見下方「腳本 4」 |
 | 權杖 | `tokens.issue_demo_token` | 陳客服與王主管各一把公開權杖 |
 
-`business.py` 直接寫資料表（不走 service），因為要回填過去的時間；`returns_seed.py` 與 `pricing_seed.py` 全部走真的 service
+`business.py` 直接寫資料表（不走 service），因為要回填過去的時間；`returns_seed.py`、`pricing_seed.py` 與 `crm_seed.py` 全部走真的 service
 和流程 handler，所以庫存異動、通知、稽核都和線上操作一樣。
 
 庫存（`inventory_seed.py` 的說明）：
@@ -98,7 +99,7 @@ audience: user
 
 ## 示範腳本
 
-腳本編號沿用規格文件，程式裡出現的是 1、2、3、5。
+腳本編號沿用規格文件，程式裡出現的是 1、2、3、4、5。
 
 ### 腳本 1：前台申請換貨到主管核准
 
@@ -136,6 +137,30 @@ audience: user
 步驟（`README.md` 第 2 期 2c）：「業務」登入，客戶搜尋「鹿角咖啡」，建立 85 折專屬價，先試算再送出；
 「營運主管」登入，在儀表板核准；「客服專員」代客下單，右邊寫出套用了哪幾條規則。
 
+### 腳本 4：客戶分群、客戶 360 與匯出名單
+
+`crm_seed.py` 準備的資料：
+
+- 兩次 RFM 分群：`rfm.recompute(at=現在 - 14 天)` 和 `rfm.recompute(at=現在)`，所以客戶 360 頁看得到「上次分群是「…」。」。
+- 林小晴（`C-000000`）3 筆互動紀錄：陳客服的來電「詢問保溫瓶換貨進度」、吳業務的 Email「寄送金卡會員年度優惠」、陳客服的備註「偏好晚上 7 點後聯絡」。
+- 「需喚回」裡消費最高的 3 位，各有一筆吳業務的去電「回流關懷電話：沒接，留言」，待追蹤日期是 3 天後。
+- `pricing_seed.py` 的分群活動「需喚回客戶回流 9 折」（吳業務建立，9 折沒超過門檻，直接生效）。
+
+第 3 期 3a 調整的示範角色權限碼：
+
+| 角色 | 加上的碼 |
+| --- | --- |
+| 客服專員 | `customers.interaction.view`、`customers.interaction.create` |
+| 客服主管 | `customers.segment.view`、`customers.interaction.view`、`customers.interaction.create` |
+| 業務 | `customers.segment.view`、`customers.segment.recompute`、`customers.interaction.view`、`customers.interaction.create`、`dataio.export.run` |
+| 店長 | `customers.segment.view`、`customers.segment.recompute`、`customers.interaction.view` |
+| 營運主管 | `customers.segment.view` |
+
+步驟（`tests/e2e/test_phase3a_crm.py` 自動走一次，手動步驟見[業務從分群找回流客戶並匯出名單](../manual/scenarios/segment-export.md)）：
+「業務」登入，儀表板看到「即將流失的高價值客戶」；選單「客戶分群」點「需喚回」，打開一位客戶的客戶 360 頁，
+在「互動紀錄」頁籤新增一筆去電；回到名單按「匯出「需喚回」名單」，任務中心看到完成，通知中心按「下載檔案」下載 CSV。
+同一個檔案也在手機寬度（390 px）檢查客戶 360 頁和客戶分群頁沒有左右捲動。
+
 ### 腳本 5：權限邊界
 
 `README.md` 的「3 分鐘看重點」第 5 步與 `tests/e2e/test_phase1_flows.py`：客服一組看不到客服二組的工單（網址直接打也是 404）、
@@ -153,7 +178,7 @@ audience: user
 
 `ENVIRONMENT=prod` 時以上全部拒絕。
 
-`reset.wipe()` 清掉的東西：工單與 AI 審核紀錄、匯入工作、價格規則、已處理事件、退款、庫存的全部資料表、供應商、訂單、
+`reset.wipe()` 清掉的東西：工單與 AI 審核紀錄、匯入工作、客戶互動紀錄、分群計算與快照、價格規則、已處理事件、退款、庫存的全部資料表、供應商、訂單、
 客戶、商品、分類、AI 呼叫紀錄、通知與通知偏好、任務紀錄、稽核紀錄、API 權杖、系統設定（包含功能開關，回到預設值）、編號序列。
 不在 `ACCOUNTS` 裡的帳號、不在 `ROLES` 裡的角色、不在 `DEPARTMENTS` 裡的部門也一起刪掉。
 重灌的最後會 `cache.clear()`。`/superadmin/demo/` 按下重置後的提示寫著：完成後所有人都要重新登入。

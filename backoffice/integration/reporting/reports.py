@@ -509,7 +509,7 @@ def segment_list(user, segment):
 
     run = customer_selectors.latest_run()
     if run is None:
-        note = "還沒有算過分群，到「客戶分群」按重算。"
+        note = "還沒有算過分群：每晚會自動算，有重算權限的人也可以在「客戶分群」按重算。"
         return Result(columns=[("number", "客戶編號")], rows=[], note=note)
     if segment == "all":
         qs = (

@@ -230,6 +230,10 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 | --- | --- | --- | --- |
 | `customers.customer.view` | 檢視客戶 | 後台 | 否 |
 | `customers.pii.view` | 看客戶個資全文 | 後台 | 是 |
+| `customers.segment.view` | 看客戶分群 | 後台 | 否 |
+| `customers.segment.recompute` | 手動重算客戶分群 | 後台 | 否 |
+| `customers.interaction.view` | 看客戶互動紀錄 | 後台 | 否 |
+| `customers.interaction.create` | 新增客戶互動紀錄 | 後台 | 否 |
 
 ### 訂單（`domain/orders/registry.py`）
 
@@ -287,12 +291,12 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 | key | 名稱 | 身分 | 範圍 | 示範帳號（部門） | 權限碼 |
 | --- | --- | --- | --- | --- | --- |
 | `customer` | 顧客 | 前台 | `own_dept` | 林小晴 | `portal.order.view`、`portal.ticket.create` |
-| `agent` | 客服專員 | 後台 | `own_dept` | 陳客服、黃客服（客服一組）、張客服（客服二組） | `TICKET_WORK`、`orders.order.view`、`orders.refund.create`、`orders.order.create`、`pricing.quote.run`、`customers.customer.view`、`CATALOG_VIEW` |
-| `cs-lead` | 客服主管 | 後台 | `dept_tree` | 王主管（客服部） | `TICKET_WORK`、`aftersales.ticket.approve`、`orders.order.view`、`orders.refund.create`、`customers.customer.view`、`customers.pii.view`、`CATALOG_VIEW`、`ai.classify.run`、`ai.report.view`、`tasks.run.manage`、`accounts.user.view`、`dataio.report.view`、`dataio.export.run` |
+| `agent` | 客服專員 | 後台 | `own_dept` | 陳客服、黃客服（客服一組）、張客服（客服二組） | `TICKET_WORK`、`orders.order.view`、`orders.refund.create`、`orders.order.create`、`pricing.quote.run`、`customers.customer.view`、`CATALOG_VIEW`、`customers.interaction.view`、`customers.interaction.create` |
+| `cs-lead` | 客服主管 | 後台 | `dept_tree` | 王主管（客服部） | `TICKET_WORK`、`aftersales.ticket.approve`、`orders.order.view`、`orders.refund.create`、`customers.customer.view`、`customers.pii.view`、`CATALOG_VIEW`、`ai.classify.run`、`ai.report.view`、`tasks.run.manage`、`accounts.user.view`、`dataio.report.view`、`dataio.export.run`、`customers.segment.view`、`customers.interaction.view`、`customers.interaction.create` |
 | `warehouse` | 倉管 | 後台 | `own_dept` | 李倉管（北倉） | `CATALOG_VIEW`、`orders.order.view`、`orders.order.ship`、`STOCK_WORK`、`dataio.report.view`、`dataio.export.run`、`dataio.import.run` |
-| `sales` | 業務 | 後台 | `own_dept` | 吳業務（業務部） | `customers.customer.view`、`customers.pii.view`、`orders.order.view`、`orders.order.create`、`pricing.rule.view`、`pricing.rule.edit`、`pricing.quote.run`、`CATALOG_VIEW`、`dataio.report.view` |
-| `manager` | 店長 | 後台 | `all` | 周店長（總經理室） | 工單的 view、approve、assign；`orders.order.view`；`customers.customer.view`、`customers.pii.view`；`CATALOG_VIEW`、`catalog.sku.create`、`catalog.sku.edit`、`catalog.sku.view_cost`；`ai.report.view`、`ai.classify.run`；`tasks.run.manage`；`accounts.user.view`、`accounts.user.edit`；`sysconfig.setting.view`；`inventory.stock.view`、`inventory.po.view`、`inventory.stocktake.view`、`inventory.stocktake.approve`；`pricing.rule.view`、`pricing.rule.approve`、`pricing.quote.run`；`dataio.report.view`、`dataio.export.run`、`dataio.import.run` |
-| `ops-lead` | 營運主管 | 後台 | `all` | 許營運（營運部） | `pricing.rule.view`、`pricing.rule.edit`、`pricing.rule.approve`、`pricing.quote.run`、`orders.order.view`、`customers.customer.view`、`CATALOG_VIEW`、`catalog.sku.view_cost`、`inventory.stock.view`、`sysconfig.setting.view`、`dataio.report.view`、`dataio.export.run` |
+| `sales` | 業務 | 後台 | `own_dept` | 吳業務（業務部） | `customers.customer.view`、`customers.pii.view`、`orders.order.view`、`orders.order.create`、`pricing.rule.view`、`pricing.rule.edit`、`pricing.quote.run`、`CATALOG_VIEW`、`dataio.report.view`、`customers.segment.view`、`customers.interaction.view`、`customers.interaction.create`、`customers.segment.recompute`、`dataio.export.run` |
+| `manager` | 店長 | 後台 | `all` | 周店長（總經理室） | 工單的 view、approve、assign；`orders.order.view`；`customers.customer.view`、`customers.pii.view`；`CATALOG_VIEW`、`catalog.sku.create`、`catalog.sku.edit`、`catalog.sku.view_cost`；`ai.report.view`、`ai.classify.run`；`tasks.run.manage`；`accounts.user.view`、`accounts.user.edit`；`sysconfig.setting.view`；`inventory.stock.view`、`inventory.po.view`、`inventory.stocktake.view`、`inventory.stocktake.approve`；`pricing.rule.view`、`pricing.rule.approve`、`pricing.quote.run`；`dataio.report.view`、`dataio.export.run`、`dataio.import.run`；`customers.segment.view`、`customers.segment.recompute`、`customers.interaction.view` |
+| `ops-lead` | 營運主管 | 後台 | `all` | 許營運（營運部） | `pricing.rule.view`、`pricing.rule.edit`、`pricing.rule.approve`、`pricing.quote.run`、`orders.order.view`、`customers.customer.view`、`CATALOG_VIEW`、`catalog.sku.view_cost`、`inventory.stock.view`、`sysconfig.setting.view`、`dataio.report.view`、`dataio.export.run`、`customers.segment.view` |
 | `purchaser` | 採購 | 後台 | `all` | 鄭採購（採購部） | `CATALOG_VIEW`、`catalog.sku.create`、`catalog.sku.edit`、`catalog.sku.view_cost`、`inventory.stock.view`、`inventory.po.view`、`inventory.po.edit`、`dataio.report.view`、`dataio.export.run`、`dataio.import.run` |
 
 另有一個超級管理員帳號（系統管理者，`superadmin@demo.test`），不屬於任何角色。部門樹是 `DEPARTMENTS`：總經理室底下有客服部（客服一組、客服二組）、業務部、營運部、物流部（北倉、南倉）、採購部。

@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from backoffice.domain.customers import selectors as customer_selectors
 from backoffice.domain.customers import services as customers
 from backoffice.domain.customers.models import Customer, Interaction
 from backoffice.integration.crm import rfm
@@ -39,9 +40,7 @@ def seed_crm(staff) -> dict:
                 actor, demo, kind=kind, summary=summary, body=body, occurred_at=now - timedelta(days=days)
             )
             made += 1
-    at_risk = (
-        Customer.objects.filter(segment="at_risk").order_by("-segment_snapshots__monetary").distinct()[:3]
-    )
+    at_risk = [s.customer for s in customer_selectors.segment_members(run, "at_risk")[:3]]
     for i, customer in enumerate(at_risk):
         customers.add_interaction(
             sales,

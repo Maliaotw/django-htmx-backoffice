@@ -1,15 +1,7 @@
 {% extends "shell/console.html" %}
 {% block title %}客戶列表{% endblock %}
 {% block content %}
-<c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="{% if can_segment %}分群每晚依 RFM 重算；從「客戶分群」點進來會帶好篩選。{% else %}按姓名看客戶 360 頁。{% endif %}">
-  {% if export_segment %}<c-slot name="actions">
-    <form hx-post="{% url 'console:reports:export' 'customers.segment_list' %}" hx-target="#export-result" hx-swap="innerHTML">
-      <input type="hidden" name="segment" value="{{ export_segment.key }}">
-      <button class="btn btn-sm btn-primary">匯出「{{ export_segment.label }}」名單</button>
-    </form>
-    <span id="export-result" aria-live="polite"></span>
-  </c-slot>{% endif %}
-</c-page-header>
+<c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="{% if can_segment %}分群每晚依 RFM 重算；從「客戶分群」點進來會帶好篩選。{% else %}按姓名看客戶 360 頁。{% endif %}" />
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
   <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
@@ -20,10 +12,21 @@
     </select>
   {% endfor %}
   <input type="hidden" name="sort" value="{{ sort }}">
-  {% if active_filters %}<a class="btn btn-ghost btn-sm" href="{{ list_url }}">清除篩選</a>{% endif %}
 </form>
 {% partialdef table inline %}
 <div id="list-region" class="rounded-box border border-base-300 bg-base-100">
+  {% if export_segment or active_filters %}
+  <div class="flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2">
+    {% if export_segment %}
+    <form hx-post="{% url 'console:reports:export' 'customers.segment_list' %}" hx-target="#export-result" hx-swap="innerHTML" hx-push-url="false">
+      <input type="hidden" name="segment" value="{{ export_segment.key }}">
+      <button class="btn btn-sm btn-primary">匯出「{{ export_segment.label }}」名單</button>
+    </form>
+    <span id="export-result" aria-live="polite" class="text-xs text-base-content/60">匯出整個分群（不套用其他篩選），背景產生。</span>
+    {% endif %}
+    {% if active_filters %}<a class="btn btn-ghost btn-sm sm:ml-auto" href="{{ list_url }}" hx-get="{{ list_url }}">清除篩選</a>{% endif %}
+  </div>
+  {% endif %}
   <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
     {% if rows %}
     <table class="table table-zebra">

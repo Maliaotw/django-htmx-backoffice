@@ -63,11 +63,13 @@ class Overview:
 
 
 def segment_info(customer: Customer) -> SegmentInfo:
-    snaps = customers.snapshots_for(customer, limit=2)
+    """以最近一次計算為準：這次沒有消費（沒被分群）就是「尚未分群」，不拿舊的快照充數。"""
     window = setting("customers.rfm_window_days")
-    if not snaps:
-        return SegmentInfo(segments.get(customer.segment), explanation=segments.explain(None, 0, 0, window))
-    latest = snaps[0]
+    run = customers.latest_run()
+    snaps = customers.snapshots_for(customer, limit=2)
+    latest = snaps[0] if snaps and run is not None and snaps[0].run_id == run.pk else None
+    if latest is None:
+        return SegmentInfo(None, explanation=segments.explain(None, 0, 0, window))
     previous = segments.get(snaps[1].segment) if len(snaps) > 1 else None
     return SegmentInfo(
         current=segments.get(latest.segment),

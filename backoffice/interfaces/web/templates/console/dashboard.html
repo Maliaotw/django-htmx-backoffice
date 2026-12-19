@@ -9,14 +9,6 @@
   </c-slot>
 </c-page-header>
 
-{% for phase, items in coming_up %}
-<section class="mb-4 rounded-box border-2 border-dashed border-base-300 bg-base-100 p-4" aria-labelledby="coming-h-{{ forloop.counter }}">
-  <h2 id="coming-h-{{ forloop.counter }}" class="font-semibold">你這個角色還有工作在{{ phase }}陸續上線</h2>
-  <p class="mt-1 text-sm text-base-content/70">左邊選單是你現在就能用的頁面。接下來會加：</p>
-  <ul class="mt-2 list-inside list-disc text-sm">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
-</section>
-{% endfor %}
-
 {% if rule_approvals is not None %}
 <section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="rule-appr-h">
   <h2 id="rule-appr-h" class="font-semibold">價格規則等你核准</h2>

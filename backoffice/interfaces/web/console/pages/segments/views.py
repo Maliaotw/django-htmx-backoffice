@@ -34,7 +34,7 @@ class SegmentsView(RequiredPermMixin, TemplateView):
         top = max([c["n"] for c in cells] or [0]) or 1
         for c in cells:
             # 0–4 五級深淺，給 template 挑背景色；格子本身是連結
-            c["level"] = 0 if c["n"] == 0 else min(4, 1 + c["n"] * 4 // (top + 1))
+            c["level"] = 0 if c["n"] == 0 else max(1, -(-c["n"] * 4 // top))  # 1–4，最多人的格子最深
         rows = [cells[i * 5 : i * 5 + 5] for i in range(5)]
         ctx.update(
             run=run,
