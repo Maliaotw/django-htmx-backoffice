@@ -76,7 +76,9 @@
       var dark = document.documentElement.dataset.theme === "shop-dark";
       var chart = echarts.init(el, dark ? "dark" : null, { renderer: "svg" });
       option.backgroundColor = "transparent";
-      option.aria = { enabled: true };
+      // ECharts 內建的無障礙說明是簡體字；改用圖表的中文說明，數字請看「以表格檢視」
+      var label = el.getAttribute("aria-label") || "";
+      option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
       if (option.color === undefined) option.color = ["#7c3aed", "#0f766e", "#d97706"];
       chart.setOption(option);
       new ResizeObserver(function () { chart.resize(); }).observe(el);
