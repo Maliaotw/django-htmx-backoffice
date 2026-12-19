@@ -144,8 +144,8 @@ def _items(data):
     }
     items, errors, echo = [], [], []
     for code, qty in zip(codes, qtys, strict=False):
-        if not code and not qty:
-            continue
+        if not code:
+            continue  # 沒填 SKU 的列（例如預設那一列）當作空的
         echo.append({"sku": code, "quantity": qty})
         n = int(qty) if str(qty).isdigit() else 0
         if code not in skus:
