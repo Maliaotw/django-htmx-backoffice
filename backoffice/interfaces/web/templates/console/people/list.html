@@ -27,12 +27,15 @@
      hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML"
      x-data="{ selected: [] }" @batch:clear.window="selected = []">
   {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
-  <form id="batch-form" hx-post="{% url 'console:people:batch' %}" hx-swap="none">
+  <form id="batch-form" onsubmit="return false">
     {% if can_edit %}
     <div x-show="selected.length" x-cloak class="flex items-center gap-2 border-b border-base-300 bg-base-200 px-4 py-2" role="region" aria-label="批次動作">
       <span class="text-sm">已選 <span x-text="selected.length"></span> 筆</span>
-      <button class="btn btn-sm" name="action" value="activate">啟用</button>
-      <button class="btn btn-sm btn-error btn-outline" name="action" value="deactivate"
+      {# hx-confirm 要放在觸發請求的元素上，所以由按鈕自己送出，表單只負責帶上勾選的 ids #}
+      <button type="button" class="btn btn-sm" hx-post="{% url 'console:people:batch' %}" hx-include="#batch-form"
+              hx-vals='{"action": "activate"}' hx-swap="none">啟用</button>
+      <button type="button" class="btn btn-sm btn-error btn-outline" hx-post="{% url 'console:people:batch' %}" hx-include="#batch-form"
+              hx-vals='{"action": "deactivate"}' hx-swap="none"
               :hx-confirm="'確定要停用這 ' + selected.length + ' 位人員嗎？停用後他們無法登入。'">停用</button>
       <button type="button" class="btn btn-ghost btn-sm" @click="selected = []">取消</button>
     </div>

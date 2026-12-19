@@ -68,7 +68,7 @@ jobs:
         env:
           E2E_BASE_URL: http://localhost:8000
           E2E_SCREENSHOT_DIR: e2e-artifacts
-        run: uv run pytest tests/e2e -p no:django -v --tracing retain-on-failure --output e2e-artifacts/traces
+        run: uv run pytest tests/e2e -v --tracing retain-on-failure --output e2e-artifacts/traces
       - name: 服務 log
         if: always()
         run: docker compose logs --no-color > e2e-artifacts/compose.log 2>&1 || true
