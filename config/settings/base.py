@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "backoffice.domain.aftersales",
     # integration
     "backoffice.integration.flows",
+    "backoffice.integration.crm",
     "backoffice.integration.reporting",
     "backoffice.integration.demo",
     # interfaces
@@ -227,5 +228,6 @@ SPECTACULAR_SETTINGS = {
         "ReturnReceiptStatusEnum": "backoffice.domain.inventory.models.ReturnReceipt.Status",
         "PriceRuleStatusEnum": "backoffice.domain.pricing.models.PriceRule.Status",
         "PriceRuleKindEnum": "backoffice.domain.pricing.models.PriceRule.Kind",
+        "InteractionKindEnum": "backoffice.domain.customers.models.Interaction.Kind",
     },
 }

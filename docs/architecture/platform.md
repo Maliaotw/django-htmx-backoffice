@@ -66,7 +66,7 @@ services.submit(
 2. `non_reentrant=True` 時用 `cache.add()` 搶鎖，鍵是 `lock_key()`：任務名稱加 `lock_params` 指定的參數值，`lock_timeout` 預設 30 分鐘。搶不到就把這次標成已取消，錯誤寫「同一個任務正在執行，這次已略過」。
 3. 標成 `running`，把紀錄放在 `self.run_record` 給任務函式用。
 4. 任務丟 `TaskCancelled` 記成已取消，其他例外記成失敗並寫錯誤，成功記結果（不是 dict 的回傳值包成 `{"value": ...}`）。
-5. 結束時呼叫 `services.on_finished()`，有建立者時發 `tasks.finished` 或 `tasks.failed` 通知，連結到 `/console/tasks/?highlight=<id>`。
+5. 結束時呼叫 `services.on_finished()`，有建立者時發 `tasks.finished` 或 `tasks.failed` 通知，連結到 `/console/tasks/?highlight=<id>`。成功而且有結果檔（例如匯出）時，`tasks.finished` 的連結改成 `/console/tasks/<id>/download/`，內容加上「，按這則通知下載檔案」，通知中心把這種連結的文字顯示成「下載檔案」。
 
 `self.progress(percent, note)` 更新進度，同時讀一次狀態，使用者已按取消就丟 `TaskCancelled` 中止。`_finish()` 不會把已取消的紀錄覆寫成完成或失敗。
 
@@ -106,6 +106,7 @@ def flag_overdue(self):
 | `tasks.purge_results`（清理過期結果檔） | `tasks.purge_hour` |
 | `aftersales.flag_overdue` | `aftersales.sla_check_minutes` |
 | `inventory.check_low_stock`（`domain/inventory/tasks.py`） | `inventory.low_stock_hour` |
+| `customers.compute_segments`（`integration/crm/tasks.py`，重算客戶分群） | `customers.rfm_hour` |
 | `integration/demo/tasks.py` 的 `reset_demo` | `demo.reset_hour` |
 
 啟動方式：`docker/entrypoint.sh` 的 `beat` 角色用 `-S backoffice.platform.tasks.schedule:SettingsScheduler`；`Procfile.all-in-one` 讓 worker 用 `-B --scheduler ...SettingsScheduler` 一起跑 beat。
@@ -210,7 +211,7 @@ def daily_revenue(user, days):
     )
 ```
 
-報表中心（`/console/reports/`，`ReportCenterView`）、報表頁（`/console/reports/<key>/`，`ReportView`）、CSV 匯出與 API（`/api/v1/reports`）都讀同一份註冊表，不用另外改。資料範圍沿用各模組的 selectors；例如倉庫參數 `WAREHOUSE` 的選項來自 `inventory.warehouses(user)`。目前宣告了 9 張：`sales.daily_revenue`、`sales.category_ranking`、`sales.assisted_orders`、`aftersales.reasons`、`aftersales.sla`、`aftersales.refunds`、`inventory.low_stock`、`inventory.movements`、`customers.tiers`。AI 分類準確率是另外的 `AIAccuracyView`（要 `ai.report.view`），不在註冊表裡。
+報表中心（`/console/reports/`，`ReportCenterView`）、報表頁（`/console/reports/<key>/`，`ReportView`）、CSV 匯出與 API（`/api/v1/reports`）都讀同一份註冊表，不用另外改。資料範圍沿用各模組的 selectors；例如倉庫參數 `WAREHOUSE` 的選項來自 `inventory.warehouses(user)`。目前宣告了 10 張：`sales.daily_revenue`、`sales.category_ranking`、`sales.assisted_orders`、`aftersales.reasons`、`aftersales.sla`、`aftersales.refunds`、`inventory.low_stock`、`inventory.movements`、`customers.tiers`、`customers.segment_list`。AI 分類準確率是另外的 `AIAccuracyView`（要 `ai.report.view`），不在註冊表裡。
 
 ### 匯出流程
 

@@ -1,54 +1,107 @@
 {% extends "shell/console.html" %}
 {% block title %}{{ customer.name }}{% endblock %}
 {% block content %}
-<div class="mb-4 flex flex-wrap items-center gap-3">
+<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
   <a class="btn btn-ghost btn-sm" href="{% url 'console:customers:list' %}">← 客戶列表</a>
   <h1 class="text-2xl font-semibold">{{ customer.name }}</h1>
   <c-badge tone="primary">{{ customer.get_tier_display }}</c-badge>
+  {% if ov.segment and ov.segment.current %}<c-badge tone="{{ ov.segment.current.tone }}">{{ ov.segment.current.label }}</c-badge>{% endif %}
+  {% for t in customer.tags %}<c-badge>{{ t }}</c-badge>{% endfor %}
   <span class="text-sm text-base-content/60">{{ customer.number }}</span>
-  <div class="ml-auto flex gap-2">
+  <div class="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+    {% if can_add_interaction %}<button class="btn btn-sm btn-primary" hx-get="{% url 'console:customers:interaction-create' customer.number %}" hx-target="#modal-content" hx-swap="innerHTML">新增互動紀錄</button>{% endif %}
     {% if features.pricing %}<c-can perm="orders.order.create"><a class="btn btn-sm" href="{% url 'console:orders:create' %}?customer={{ customer.number }}">代客下單</a></c-can>{% endif %}
     {% if features.pricing %}<c-can perm="pricing.rule.edit"><a class="btn btn-sm" href="{% url 'console:pricing:create' %}?customer={{ customer.number }}">建立專屬價</a></c-can>{% endif %}
   </div>
 </div>
-<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-  <c-stat label="累計消費" value="{{ stats.total|money|default:'—' }}" />
-  <c-stat label="訂單數" :value="stats.n" />
-  <c-stat label="平均客單價" value="{{ avg|money|default:'—' }}" />
-  <c-stat label="最近下單" value="{{ stats.last|date:'Y/m/d'|default:'—' }}" />
-  <c-stat label="退換貨率" value="{% if return_rate is not None %}{{ return_rate|floatformat:1 }}%{% else %}—{% endif %}" />
+<div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+  <c-stat label="累計消費" value="{{ ov.stats.total|money|default:'—' }}" />
+  <c-stat label="訂單數" :value="ov.stats.orders" />
+  <c-stat label="平均客單價" value="{{ ov.stats.avg|money|default:'—' }}" />
+  <c-stat label="最近下單" value="{{ ov.stats.last|date:'Y/m/d'|default:'—' }}" />
+  <c-stat label="退換貨率" value="{% if ov.stats.return_rate is not None %}{{ ov.stats.return_rate|floatformat:1 }}%{% else %}—{% endif %}" />
 </div>
-<div class="grid gap-4 lg:grid-cols-[1fr_320px]">
-  <div class="space-y-4">
-    <section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="ord-h">
-      <h2 id="ord-h" class="border-b border-base-300 px-4 py-2 font-semibold">訂單</h2>
-      <table class="table table-sm"><tbody>
-        {% for o in orders %}<tr><td><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' o.number %}">{{ o.number }}</a></td>
-          <td class="tabular-nums text-sm">{{ o.placed_at|date:"Y/m/d" }}</td><td class="text-right tabular-nums">{{ o.total|money }}</td>
-          <td><c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge></td></tr>
-        {% empty %}<tr><td class="text-base-content/60">沒有訂單</td></tr>{% endfor %}
-      </tbody></table>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+  <div class="min-w-0">
+    {% partialdef panel inline %}
+    <div id="tab-panel" hx-get="?tab={{ tab }}" hx-trigger="customer:changed from:body" hx-target="this" hx-swap="outerHTML">
+    <div role="tablist" class="tabs tabs-border mb-3 overflow-x-auto" aria-label="客戶資料">
+      {% for key, label in tabs %}<a role="tab" class="tab whitespace-nowrap {% if key == tab %}tab-active{% endif %}" aria-selected="{% if key == tab %}true{% else %}false{% endif %}"
+         href="?tab={{ key }}" hx-get="?tab={{ key }}" hx-target="#tab-panel" hx-swap="outerHTML" hx-push-url="true">{{ label }}</a>{% endfor %}
+    </div>
+    <section class="rounded-box border border-base-300 bg-base-100" role="tabpanel" aria-label="{% for key, label in tabs %}{% if key == tab %}{{ label }}{% endif %}{% endfor %}">
+      {% if tab == "overview" %}
+        <ol class="divide-y divide-base-300">
+          {% for item in ov.timeline %}
+          <li class="flex gap-3 px-4 py-3">
+            <span class="mt-1 shrink-0">{% if item.kind == "order" %}<c-badge tone="info">訂單</c-badge>{% elif item.kind == "ticket" %}<c-badge tone="warning">工單</c-badge>{% else %}<c-badge tone="primary">互動</c-badge>{% endif %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{% if item.kind == "order" %}<a class="link link-hover" href="{% url 'console:orders:detail' item.number %}">{{ item.title }}</a>{% elif item.kind == "ticket" %}<a class="link link-hover" href="{% url 'console:tickets:detail' item.number %}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</p>
+              <p class="break-words text-sm text-base-content/70">{{ item.detail }}</p>
+            </div>
+            <time class="shrink-0 text-xs tabular-nums text-base-content/60" datetime="{{ item.at|date:'c' }}">{{ item.at|date:"Y/m/d" }}</time>
+          </li>
+          {% empty %}<li class="px-4 py-6 text-center text-base-content/60">還沒有訂單、工單或互動紀錄</li>{% endfor %}
+        </ol>
+        <p class="border-t border-base-300 px-4 py-2 text-xs text-base-content/60">時間軸混排最近的訂單{% if ov.tickets is not None %}、你範圍內的工單{% endif %}{% if ov.interactions is not None %}、互動紀錄{% endif %}，新的在上面。</p>
+      {% elif tab == "orders" %}
+        <div class="overflow-x-auto"><table class="table table-sm">
+          <thead><tr><th scope="col">訂單</th><th scope="col">下單</th><th scope="col" class="text-right">金額</th><th scope="col">狀態</th></tr></thead>
+          <tbody>{% for o in ov.orders %}<tr><td><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' o.number %}">{{ o.number }}</a>{% if o.kind == "exchange" %} <c-badge>換貨出貨</c-badge>{% endif %}</td>
+            <td class="tabular-nums text-sm">{{ o.placed_at|date:"Y/m/d" }}</td><td class="text-right tabular-nums">{{ o.total|money }}</td>
+            <td><c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge></td></tr>
+          {% empty %}<tr><td colspan="4" class="text-base-content/60">沒有訂單</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <p class="border-t border-base-300 px-4 py-2 text-xs text-base-content/60">列最近 {{ ov.orders|length }} 張；要建工單請進訂單頁按「建立工單」。</p>
+      {% elif tab == "tickets" %}
+        <div class="overflow-x-auto"><table class="table table-sm">
+          <thead><tr><th scope="col">工單</th><th scope="col">主旨</th><th scope="col">類型</th><th scope="col">狀態</th></tr></thead>
+          <tbody>{% for t in ov.tickets %}<tr><td><a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
+            <td>{{ t.subject }}</td><td><c-badge>{{ t.get_type_display }}</c-badge></td><td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge></td></tr>
+          {% empty %}<tr><td colspan="4" class="text-base-content/60">你的範圍內沒有這位客戶的工單</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <p class="border-t border-base-300 px-4 py-2 text-xs text-base-content/60">只列你範圍內的工單。</p>
+      {% elif tab == "interactions" %}
+        <ol class="divide-y divide-base-300">
+          {% for i in ov.interactions %}
+          <li class="px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2"><c-badge tone="primary">{{ i.get_kind_display }}</c-badge><span class="font-medium">{{ i.summary }}</span>
+              {% if i.follow_up_on %}<c-badge tone="warning">待追蹤 {{ i.follow_up_on|date:"m/d" }}</c-badge>{% endif %}
+              <span class="ml-auto text-xs tabular-nums text-base-content/60">{{ i.occurred_at|date:"Y/m/d H:i" }}・{{ i.created_by.name|default:"系統" }}</span></div>
+            {% if i.body %}<p class="mt-1 whitespace-pre-line break-words text-sm text-base-content/80">{{ i.body }}</p>{% endif %}
+          </li>
+          {% empty %}<li class="px-4 py-6 text-center text-base-content/60">還沒有互動紀錄{% if can_add_interaction %}，按右上角「新增互動紀錄」{% endif %}</li>{% endfor %}
+        </ol>
+      {% elif tab == "prices" %}
+        <ul class="divide-y divide-base-300">
+          {% for r in ov.price_rules %}<li class="flex flex-wrap items-center gap-2 px-4 py-3">
+            <a class="link link-hover font-medium" href="{% url 'console:pricing:detail' r.number %}">{{ r.name }}</a>
+            <span class="tabular-nums">{{ r.discount_label }}</span><c-badge>{{ r.get_kind_display }}</c-badge>
+            <span class="w-full text-xs text-base-content/60 sm:ml-auto sm:w-auto">{{ r.target_label }}</span></li>
+          {% empty %}<li class="px-4 py-6 text-center text-base-content/60">目前沒有適用的價格規則</li>{% endfor %}
+        </ul>
+        <p class="border-t border-base-300 px-4 py-2 text-xs text-base-content/60">目前生效、對象符合這位客戶的規則（專屬價、等級、分群、全部客戶的數量級距）。實際打幾折要看商品和件數，可到代客下單試算。</p>
+      {% endif %}
     </section>
-    {% if tickets is not None %}
-    <section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="tk-h">
-      <h2 id="tk-h" class="border-b border-base-300 px-4 py-2 font-semibold">工單 <span class="text-xs font-normal text-base-content/60">（只列你範圍內的）</span></h2>
-      <table class="table table-sm"><tbody>
-        {% for t in tickets %}<tr><td><a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
-          <td>{{ t.subject }}</td><td><c-badge>{{ t.get_type_display }}</c-badge></td><td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge></td></tr>
-        {% empty %}<tr><td class="text-base-content/60">沒有工單</td></tr>{% endfor %}
-      </tbody></table>
-    </section>{% endif %}
+    </div>
+    {% endpartialdef %}
   </div>
-  <aside class="space-y-4">
+  <aside class="min-w-0 space-y-4">
     <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="ct-h">
       <h2 id="ct-h" class="mb-2 font-semibold">聯絡資訊</h2>
       {% include "console/customers/_contact.html" %}
     </section>
-    {% if price_rules is not None %}
-    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="pr-h">
-      <h2 id="pr-h" class="font-semibold">專屬價格</h2>
-      <ul class="mt-2 space-y-1 text-sm">{% for r in price_rules %}<li class="flex flex-wrap items-center gap-2"><a class="link link-hover" href="{% url 'console:pricing:detail' r.number %}">{{ r.name }}</a><span class="tabular-nums">{{ r.discount_label }}</span><c-badge>{{ r.state_label }}</c-badge></li>
-        {% empty %}<li class="text-base-content/60">沒有專屬價，套用等級折扣（{{ customer.get_tier_display }}）</li>{% endfor %}</ul>
+    {% if ov.segment %}
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="seg-h">
+      <h2 id="seg-h" class="font-semibold">分群</h2>
+      {% if ov.segment.current %}
+        <p class="mt-2 flex flex-wrap items-center gap-2"><c-badge tone="{{ ov.segment.current.tone }}">{{ ov.segment.current.label }}</c-badge>
+          {% if ov.segment.r %}<span class="text-sm tabular-nums">R {{ ov.segment.r }}・F {{ ov.segment.f }}・M {{ ov.segment.m }}</span>{% endif %}</p>
+        <p class="mt-2 text-sm">{{ ov.segment.explanation }}</p>
+        <p class="mt-2 text-sm text-base-content/70">{{ ov.segment.current.meaning }}建議：{{ ov.segment.current.action }}</p>
+        {% if ov.segment.previous %}<p class="mt-2 text-xs text-base-content/60">上次分群是「{{ ov.segment.previous.label }}」。</p>{% endif %}
+        {% if ov.segment.scored_at %}<p class="mt-1 text-xs text-base-content/60">分群時間 {{ ov.segment.scored_at|date:"Y/m/d H:i" }}</p>{% endif %}
+      {% else %}<p class="mt-2 text-sm text-base-content/70">{{ ov.segment.explanation }}</p>{% endif %}
     </section>
     {% endif %}
     <section class="rounded-box border border-base-300 bg-base-100 p-4"><h2 class="font-semibold">前台帳號</h2>

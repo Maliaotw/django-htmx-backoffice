@@ -279,3 +279,11 @@ def label_of(value, choices) -> str:
 def split_pairs(value: str):
     """ "7:近 7 天,30:近 30 天" → [("7", "近 7 天"), ("30", "近 30 天")]。模板裡做小型選單用。"""
     return [tuple(part.split(":", 1)) for part in value.split(",")]
+
+
+@register.filter
+def segment_tone(key: str) -> str:
+    from backoffice.domain.customers.segments import get
+
+    seg = get(key or "")
+    return seg.tone if seg else "neutral"

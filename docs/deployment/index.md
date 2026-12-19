@@ -104,7 +104,7 @@ Neon 那邊沒有設定檔；連線字串在 Render 建立服務時手動貼到 
 
 1. 還沒有 `DemoState`，或 `last_reset_at` 是空的。
 2. 資料庫裡沒有任何客戶。
-3. `DemoState.summary["seed_version"]` 不等於 `reset.py` 的 `SEED_VERSION`（目前是 `5`）。
+3. `DemoState.summary["seed_version"]` 不等於 `reset.py` 的 `SEED_VERSION`（目前是 `6`）。
 4. 上次重灌超過 `HOURS` 小時。
 
 都不成立時只跑 `org.seed_org()`：同步部門、角色、帳號與角色的權限碼，不動業務資料。

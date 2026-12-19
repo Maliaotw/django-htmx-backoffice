@@ -101,6 +101,7 @@ nav:
           - manual/scenarios/stocktake.md
           - manual/scenarios/customer-price.md
           - manual/scenarios/assisted-order.md
+          - manual/scenarios/segment-export.md
           - manual/scenarios/export-report.md
           - manual/scenarios/bulk-price-import.md
           - manual/scenarios/feature-flag.md
@@ -125,6 +126,7 @@ nav:
           - manual/console/stock-returns.md
           - manual/console/stocktakes.md
           - manual/console/customers.md
+          - manual/console/segments.md
           - manual/console/pricing.md
           - manual/console/pricing-tiers.md
           - manual/console/reports.md

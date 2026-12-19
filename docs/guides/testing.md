@@ -80,6 +80,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_aftersales.py` | 14 | 售後工單的 service：建立、AI 建議、審核、分派、核准、結案、範圍與版本 |
 | `test_api.py` | 16 | REST API：認證、權限、範圍、ETag、冪等、分頁、限流、個資稽核，以及 OpenAPI 與權限的對照 |
 | `test_architecture.py` | 3 | import-linter 合約在真的程式上成立，而且一次違規 import 會被擋下 |
+| `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
 | `test_core.py` | 6 | uuid7 有序、軟刪除與還原、稽核 diff、事件在提交後派送且單一 handler 失敗不影響其他、request id |
 | `test_docs.py` | 3 | `/docs/` 提供文件站、路徑不能跑出目錄、沒建置時的提示、頁首「說明」依 `manual_map.json` 連到對應文件 |
 | `test_htmx_patterns.py` | 12 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／204、HX-Trigger、批次動作 |
@@ -120,6 +121,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_phase2b_returns.py` | 6 | 腳本 2（倉管驗收一件良品一件瑕疵、客服退款）、大額退款核准、腳本 1 後半（換貨驗收、出貨、結案） |
 | `test_phase2c_pricing.py` | 4 | 腳本 3（業務建 85 折專屬價、營運主管核准、客服代客下單） |
 | `test_phase2d_platform.py` | 4 | 報表與匯出、CSV 批次改售價、超管關掉報表中心、顧客用前台 API |
+| `test_phase3a_crm.py` | 3 | 腳本 4（業務從客戶分群點「需喚回」、在客戶 360 頁新增互動紀錄、匯出名單、從通知下載），以及手機寬度的客戶 360 頁與分群頁 |
 
 測試會改資料，而且同一個檔案裡的順序有意義（函式名稱有編號，例如 `test_01_...`），也有檔案接在前一個檔案的結果後面
 （`test_phase2b_returns.py` 接第 1 期核准的換貨單）。所以每次都要從乾淨的資料開始。

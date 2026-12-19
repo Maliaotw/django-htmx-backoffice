@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from backoffice.domain.catalog.models import SKU, Category
 from backoffice.domain.customers.models import Customer
+from backoffice.domain.customers.segments import CHOICES as SEGMENT_CHOICES
 from backoffice.domain.pricing.models import PriceRule
 from backoffice.interfaces.web.shared.forms import StyledFormMixin
 
@@ -25,6 +26,12 @@ class PriceRuleForm(StyledFormMixin, forms.Form):
     )
     tier = forms.ChoiceField(
         label="適用等級", required=False, choices=[("", "請選擇等級"), *Customer.Tier.choices]
+    )
+    segment = forms.ChoiceField(
+        label="適用分群",
+        required=False,
+        choices=[("", "請選擇分群"), *SEGMENT_CHOICES],
+        help_text="套用在目前屬於這個分群的客戶；分群每晚重算，客戶換群後就不再適用",
     )
     discount = forms.DecimalField(
         label="打幾折",
@@ -88,6 +95,8 @@ class PriceRuleForm(StyledFormMixin, forms.Form):
             self.add_error("customer", "客戶專屬價要填客戶編號")
         if d.get("kind") == PriceRule.Kind.TIER and not d.get("tier"):
             self.add_error("tier", "等級折扣要選等級")
+        if d.get("kind") == PriceRule.Kind.SEGMENT and not d.get("segment"):
+            self.add_error("segment", "分群活動要選分群")
         if d.get("kind") == PriceRule.Kind.QUANTITY and (d.get("min_qty") or 1) < 2:
             self.add_error("min_qty", "數量級距至少 2 件")
         if d.get("ends_at") and d.get("starts_at") and d["ends_at"] < d["starts_at"]:
@@ -110,6 +119,7 @@ class PriceRuleForm(StyledFormMixin, forms.Form):
             "percent_off": Decimal("100") - d["discount"],
             "customer": d["customer"],
             "tier": d["tier"] or "",
+            "segment": d["segment"] or "",
             "category": d["category"],
             "sku": d["sku"],
             "min_qty": d["min_qty"],
@@ -129,6 +139,7 @@ class PriceRuleForm(StyledFormMixin, forms.Form):
             "kind": rule.kind,
             "customer": rule.customer.number if rule.customer_id else "",
             "tier": rule.tier,
+            "segment": rule.segment,
             "discount": _plain(Decimal("100") - rule.percent_off),
             "category": rule.category_id,
             "sku": rule.sku.code if rule.sku_id else "",

@@ -219,7 +219,28 @@
     ],
     "api": [
       "GET /api/v1/customers",
-      "GET /api/v1/customers/{customer_id}"
+      "GET /api/v1/customers/{customer_id}",
+      "GET /api/v1/customers/{customer_id}/overview"
+    ]
+  },
+  "customers.interaction.create": {
+    "name": "新增客戶互動紀錄",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/customers/<str:number>/interactions/new/"
+    ],
+    "api": [
+      "POST /api/v1/customers/{customer_id}/interactions"
+    ]
+  },
+  "customers.interaction.view": {
+    "name": "看客戶互動紀錄",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [],
+    "api": [
+      "GET /api/v1/customers/{customer_id}/interactions"
     ]
   },
   "customers.pii.view": {
@@ -230,6 +251,27 @@
       "console /console/customers/<str:number>/reveal/"
     ],
     "api": []
+  },
+  "customers.segment.recompute": {
+    "name": "手動重算客戶分群",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/segments/recompute/"
+    ],
+    "api": []
+  },
+  "customers.segment.view": {
+    "name": "看客戶分群",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/segments/ [選單 客戶/客戶分群]"
+    ],
+    "api": [
+      "GET /api/v1/segments",
+      "GET /api/v1/segments/{key}/customers"
+    ]
   },
   "dataio.export.run": {
     "name": "匯出報表",

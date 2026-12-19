@@ -17,7 +17,7 @@ audience: developer
 ```mermaid
 flowchart TB
   interfaces["interfaces<br>web/portal、web/console、web/superadmin、web/shared、api"]
-  integration["integration<br>flows、reporting、demo"]
+  integration["integration<br>flows、crm、reporting、demo"]
   domain["domain<br>aftersales、orders、inventory、pricing、catalog、customers"]
   platform["platform<br>tasks、notifications、sysconfig、dataio、ai"]
   foundation["foundation<br>accounts、core"]
@@ -82,6 +82,7 @@ flowchart TB
 | app | 內容 |
 | --- | --- |
 | `integration/flows` | 跨模組流程。`handlers.py` 訂閱事件後分別呼叫售後、庫存、訂單的 service；`services.py` 有要在同一個交易裡完成的 `ship_order()`、`place_order()`、`quote_with_stock()`；`ProcessedEvent` 記錄已處理的事件 |
+| `integration/crm` | 客戶關係：從訂單算 RFM 分數交給客戶模組分群（`rfm.py`）、每晚重算的任務（`tasks.py`）、組客戶 360 頁跨模組資料的 `overview.build()`。自己不存資料 |
 | `integration/reporting` | 報表（`reports.py`，用 `@report` 宣告）與匯入格式（`imports.py`，用 `@import_format` 宣告），因為要跨模組查資料、呼叫各模組 service |
 | `integration/demo` | 示範組織與帳號（`org.py`）、示範資料、`seed_demo` 指令、示範站每日重置任務 |
 
@@ -123,7 +124,7 @@ flowchart TB
 | `platform/dataio/registry.py` | 3 | `dataio.import_max_rows` | | `dataio.importjob`（擁有者 `uploaded_by`） |
 | `platform/ai/registry.py` | 2 | `ai.enabled`、`ai.provider`、`ai.daily_cost_cap_usd`、`ai.min_confidence` | `ai.budget_exceeded` | |
 | `domain/catalog/registry.py` | 5 | | | |
-| `domain/customers/registry.py` | 2 | | | |
+| `domain/customers/registry.py` | 6 | `customers.rfm_hour`、`customers.rfm_window_days`、`customers.rfm_keep_runs` | | |
 | `domain/orders/registry.py` | 5 | | | |
 | `domain/inventory/registry.py` | 10 | `inventory.low_stock_hour`、`inventory.reorder_cover_days`、`inventory.adjust_limit` | 4 種 | `inventory.stocklevel` 等 5 個走 `warehouse__department`，`inventory.warehouse` 走 `department` |
 | `domain/pricing/registry.py` | 4 | `pricing.approval_percent`、`pricing.shipping_fee`、`pricing.free_shipping_over` | `pricing.rule_approval`、`pricing.rule_decided` | |

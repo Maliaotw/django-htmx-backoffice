@@ -23,7 +23,7 @@ API 寫在 `backoffice/interfaces/api/`，用 Django REST framework 與 drf-spec
 | 文件頁的權限 | `ENVIRONMENT=prod` 時要登入（`LOGIN`），其他環境公開（`PUBLIC`） |
 | 後台說明頁 | `/console/api/`（`console/pages/api_docs/views.py`），建立與撤銷權杖、示範站的公開權杖 |
 
-`docs/openapi.json` 目前有 70 個操作；`tests/test_api.py` 的 `test_schema_operations_all_have_permissions` 斷言這個數字。
+`docs/openapi.json` 目前有 75 個操作；`tests/test_api.py` 的 `test_schema_operations_all_have_permissions` 斷言這個數字。
 
 ## 認證
 
@@ -217,6 +217,18 @@ diff -u docs/openapi.json /tmp/openapi.json
 有任何 drf-spectacular 警告，或檔案和程式不一致，CI 就失敗。enum 名稱固定在 `SPECTACULAR_SETTINGS["ENUM_NAME_OVERRIDES"]`，
 避免 drf-spectacular 自動命名造成 diff 抖動。
 
+## 客戶 360 與分群
+
+`backoffice/interfaces/api/v1/customers.py`：
+
+- `GET /customers/{customer_id}/overview` 和後台客戶 360 頁共用 `integration/crm/overview.build()`。`segment` 沒有 `customers.segment.view` 時是 `null`，
+  `price_rules` 沒有 `pricing.rule.view` 時是 `null`；`timeline` 只放你有權限的工單與互動紀錄。個資一律遮罩。
+- `GET /customers/{customer_id}/interactions` 用 `Page` 分頁；`POST` 收 `kind`、`summary`（120 字）、`body`（4000 字）、`occurred_at`、`follow_up_on`，回 201。
+  `occurred_at` 晚於現在回 422「發生時間不能晚於現在」。
+- `GET /segments` 回最近一次計算的 7 個分群：`key`、`label`、`rule`、`meaning`、`action`、`count`、`share`、`avg_monetary`。
+- `GET /segments/{key}/customers` 用 `Page` 分頁，`email`、`phone` 遮罩。`key` 不是分群代碼（例如 `at_risk`）時，先檢查權限，再回 404「沒有這個分群」。
+- 價格規則的 `kind` 多了 `segment`（分群活動），`POST`／`PATCH /price-rules` 要同時給 `segment`（分群代碼），沒給回 422「分群活動要選分群」。
+
 ## 端點一覽
 
 下表由 `docs/openapi.json` 產生；路徑相對於 `/api/v1`。
@@ -227,6 +239,9 @@ diff -u docs/openapi.json /tmp/openapi.json
 | GET | `/categories` | 樹狀分類 | `catalog.category.view` |
 | GET | `/customers` | 客戶列表（個資遮罩） | `customers.customer.view` |
 | GET | `/customers/{customer_id}` | 單一客戶 | `customers.customer.view` |
+| GET | `/customers/{customer_id}/interactions` | 客戶的互動紀錄（新的在前） | `customers.interaction.view` |
+| POST | `/customers/{customer_id}/interactions` | 新增互動紀錄 | `customers.interaction.create` |
+| GET | `/customers/{customer_id}/overview` | 客戶 360：訂單、工單、互動、分群、適用價格規則 | `customers.customer.view` |
 | GET | `/exports` | 我發起的報表匯出（最新的在前） | `dataio.export.run` |
 | GET | `/import-formats` | 我能用的匯入格式與欄位 | `dataio.import.run` |
 | GET | `/imports` | 我上傳的匯入 | `dataio.import.run` |
@@ -267,6 +282,8 @@ diff -u docs/openapi.json /tmp/openapi.json
 | GET | `/return-receipts` | 退貨入庫單列表（售後核准退換貨後自動建立；只列你負責的倉） | `inventory.return.inspect` |
 | GET | `/return-receipts/{return_receipt_id}` | 單一退貨入庫單 | `inventory.return.inspect` |
 | POST | `/return-receipts/{return_receipt_id}/inspect` | 驗收：每個品項的良品與瑕疵數（良品回收貨倉、瑕疵進瑕疵倉，並通知售後） | `inventory.return.inspect` |
+| GET | `/segments` | 各分群人數（最近一次計算） | `customers.segment.view` |
+| GET | `/segments/{key}/customers` | 某一分群的客戶（依消費分數高到低） | `customers.segment.view` |
 | GET | `/skus` | SKU 列表 | `catalog.sku.view` |
 | GET | `/skus/{sku_id}` | 單一 SKU | `catalog.sku.view` |
 | POST | `/stock-adjustments` | 手動調整庫存（原因必填，產生一筆異動） | `inventory.stock.adjust` |

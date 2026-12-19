@@ -1,0 +1,50 @@
+{% extends "shell/console.html" %}
+{% block title %}客戶分群{% endblock %}
+{% block content %}
+<c-page-header title="客戶分群" subtitle="每晚依最近購買（R）、購買次數（F）、消費金額（M）替每位客戶打 1–5 分再分群。點卡片或熱度圖的格子，看那群客戶。">
+  <c-slot name="actions">
+    {% if can_recompute %}<button class="btn btn-sm" hx-post="{% url 'console:segments:recompute' %}" hx-swap="none">重算分群</button>{% endif %}
+  </c-slot>
+</c-page-header>
+{% if not run %}
+<div class="rounded-box border border-base-300 bg-base-100"><c-empty title="還沒有算過分群">每晚會自動算一次{% if can_recompute %}，也可以按右上角「重算分群」{% endif %}。</c-empty></div>
+{% else %}
+<p class="mb-3 text-sm text-base-content/70">最近一次：{{ run.computed_at|date:"Y/m/d H:i" }}，看近 {{ run.window_days }} 天的已付款訂單，有消費的客戶 {{ run.customers }} 位。</p>
+<ul class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="各分群人數">
+  {% for c in cards %}
+  <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{{ customers_url }}?segment={{ c.segment.key }}" aria-label="{{ c.segment.label }} {{ c.count }} 位，看名單">
+    <div class="flex items-center justify-between gap-2"><c-badge tone="{{ c.segment.tone }}">{{ c.segment.label }}</c-badge><span class="text-xs text-base-content/60">{{ c.share }}%</span></div>
+    <p class="mt-2 text-2xl font-semibold tabular-nums">{{ c.count }} <span class="text-sm font-normal">位</span></p>
+    <p class="mt-1 text-xs text-base-content/70">平均消費 {{ c.avg_monetary|money|default:"—" }}{% if c.avg_recency is not None %}・平均 {{ c.avg_recency }} 天前下單・{{ c.avg_frequency }} 次{% endif %}</p>
+    <p class="mt-2 text-sm">{{ c.segment.meaning }}</p>
+  </a></li>
+  {% endfor %}
+</ul>
+<div class="grid gap-4 lg:grid-cols-[minmax(0,420px)_1fr]">
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="heat-h">
+    <h2 id="heat-h" class="font-semibold">R × F 熱度圖</h2>
+    <p class="mb-3 text-xs text-base-content/60">上面是最近才買（R 高）、右邊是買得多次（F 高）；格子裡是人數，點了看那些客戶。</p>
+    <table class="w-full table-fixed border-separate border-spacing-1 text-center text-sm">
+      <caption class="sr-only">R 分數（列）與 F 分數（欄）的客戶人數</caption>
+      <thead><tr><th scope="col" class="w-10 text-xs font-normal text-base-content/60">R＼F</th>{% for f in "12345" %}<th scope="col" class="text-xs font-normal text-base-content/60">{{ f }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in heat_rows %}<tr><th scope="row" class="text-xs font-normal text-base-content/60">{{ row.0.r }}</th>
+          {% for c in row %}<td><a href="{{ c.url }}" class="flex h-11 items-center justify-center rounded tabular-nums
+            {% if c.level == 0 %}bg-base-200 text-base-content/50{% elif c.level == 1 %}bg-primary/20{% elif c.level == 2 %}bg-primary/40{% elif c.level == 3 %}bg-primary/60 text-primary-content{% else %}bg-primary text-primary-content{% endif %}"
+            aria-label="R {{ c.r }}、F {{ c.f }}：{{ c.n }} 位">{{ c.n }}</a></td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="def-h">
+    <h2 id="def-h" class="border-b border-base-300 px-4 py-2 font-semibold">分群規則</h2>
+    <p class="px-4 pt-2 text-xs text-base-content/60">由上往下比對，符合第一條就是那一群。分數是跟其他有消費的客戶比的排名，5 分最好。</p>
+    <div class="overflow-x-auto">
+    <table class="table table-sm">
+      <thead><tr><th scope="col">分群</th><th scope="col">條件</th><th scope="col">建議怎麼做</th></tr></thead>
+      <tbody>{% for s in definitions %}<tr><td><c-badge tone="{{ s.tone }}">{{ s.label }}</c-badge></td><td class="whitespace-nowrap text-sm">{{ s.rule }}</td><td class="text-sm">{{ s.action }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
