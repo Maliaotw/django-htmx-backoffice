@@ -1,4 +1,4 @@
-# Render Blueprint：免費網站服務（web + Celery worker + beat 同一個容器）＋ 免費 Key Value（Redis）。
+# Render Blueprint：免費網站服務（web + Celery worker + beat + ai-svc 同一個容器）＋ 免費 Key Value（Redis）。
 # 資料庫用 Neon 免費方案（Render 的免費 Postgres 30 天後會刪除）：DATABASE_URL 在建立時由你貼上。
 services:
   - type: web

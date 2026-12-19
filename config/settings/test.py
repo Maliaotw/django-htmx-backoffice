@@ -12,6 +12,7 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_BROKER_URL = "memory://"
+AI_SVC_URL = ""  # 預設在同一個程序裡跑假模型；ai-svc 的測試自己接上 ASGI 應用
 MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 MEDIA_ROOT = os.environ.get("TEST_MEDIA_ROOT", "/tmp/backoffice-test-media")
 STORAGES = {

@@ -83,6 +83,11 @@ jobs:
           E2E_BASE_URL: http://localhost:8000
           E2E_SCREENSHOT_DIR: e2e-artifacts
         run: uv run pytest tests/e2e -v --tracing retain-on-failure --output e2e-artifacts/traces
+      - name: ai-svc 是獨立服務：web 透過 JWT 呼叫它，/metrics 只回應內部網路
+        run: |
+          docker compose exec -T web python -c "import urllib.request,json; print(json.load(urllib.request.urlopen('http://ai-svc:8100/readyz')))"
+          docker compose exec -T web python -c "import urllib.request; print(urllib.request.urlopen('http://ai-svc:8100/metrics').read().decode())" | grep ai_svc_requests_total
+          docker compose exec -T web python manage.py shell -c "from backoffice.platform.ai.models import AICall; c = AICall.objects.filter(provider='ai-svc', status='ok').count(); print('ai-svc 呼叫', c); assert c > 0"
       - name: Render 用的單一容器模式（web + worker + beat 一起）也要能起來並撐 30 秒
         run: |
           docker run -d --name all-in-one --network django-htmx-backoffice_default -p 8001:8001 \
@@ -97,12 +102,14 @@ jobs:
           test "$(docker inspect -f '{{.State.Running}}' all-in-one)" = true
           curl -fsS -o /dev/null http://localhost:8001/accounts/login/
           docker logs all-in-one 2>&1 | grep -q "celery@.* ready" || docker logs all-in-one 2>&1 | grep -q "beat: Starting"
+          docker exec all-in-one python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8100/healthz').read())"
+          docker exec all-in-one python scripts/process_memory.py
       - name: 服務 log
         if: always()
         run: |
           mkdir -p e2e-artifacts
           docker compose ps
-          docker compose logs --no-color --tail 200 web worker beat 2>&1 | tee e2e-artifacts/compose.log || true
+          docker compose logs --no-color --tail 200 web worker beat ai-svc 2>&1 | tee e2e-artifacts/compose.log || true
       - name: 截圖存到 e2e-evidence 分支（每次覆蓋，方便不下載 artifact 也能看）
         if: always() && github.event_name == 'pull_request'
         run: |

@@ -22,6 +22,10 @@ dependencies = [
     "pyyaml>=6.0.5",
     "faker>=40.83.0",
     "drf-spectacular-sidecar>=2026.10.1",
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+    "pyjwt>=2.10",
+    "httpx>=0.28",
 ]
 
 [dependency-groups]
@@ -61,8 +65,20 @@ ignore = ["RUF001", "RUF002", "RUF003", "RUF012", "DJ001"]
 known-first-party = ["backoffice", "config", "tests"]
 
 [tool.importlinter]
-root_packages = ["backoffice"]
+root_packages = ["backoffice", "ai_svc", "ai_contracts"]
 include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "ai_contracts 只放 schema：不 import ai-svc、Django 或後台"
+type = "forbidden"
+source_modules = ["ai_contracts"]
+forbidden_modules = ["ai_svc", "backoffice", "django", "fastapi"]
+
+[[tool.importlinter.contracts]]
+name = "ai-svc 獨立：不 import Django 或後台"
+type = "forbidden"
+source_modules = ["ai_svc"]
+forbidden_modules = ["backoffice", "django"]
 
 [[tool.importlinter.contracts]]
 name = "分層：foundation → platform → domain → integration → interfaces 只能往下依賴"

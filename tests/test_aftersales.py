@@ -331,7 +331,14 @@ def test_invalid_model_output_marks_failed(demo, shop, run_on_commit, monkeypatc
     from backoffice.platform.ai import clients
 
     def broken(self, data):
-        return clients.Completion({"type": "refund-me"}, 10, 5, 0.0, self.model, self.provider)
+        return clients.Completion(
+            data={"type": "refund-me"},
+            input_tokens=10,
+            output_tokens=5,
+            cost_usd=0.0,
+            model=self.model,
+            provider=self.provider,
+        )
 
     monkeypatch.setattr(clients.FakeLLMClient, "classify_ticket", broken)
     t = _portal_ticket(demo, shop, run_on_commit)

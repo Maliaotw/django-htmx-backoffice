@@ -47,6 +47,9 @@ uv run celery -A config worker -l info   # 另一個終端機：任務中心需�
 
 補充：
 
+- AI 預設在網站程序裡直接跑假模型。要和示範站一樣走 ai-svc，另開一個終端機
+  `uv run uvicorn ai_svc.main:app --port 8100`，再用 `AI_SVC_URL=http://127.0.0.1:8100` 啟動 runserver 與 worker（兩邊的 `SECRET_KEY` 要一樣）。
+  `docker compose up` 已經包含 ai-svc。
 - `manage.py` 與 `config/celery.py` 預設 `DJANGO_SETTINGS_MODULE=config.settings.dev`，所以 `DEBUG` 與 `DEMO_MODE` 預設開著。
 - 週期任務（SLA 逾時檢查、低庫存檢查、結果檔清除、示範站重置）要另外起 beat，排程從系統設定組出來：
   `uv run celery -A config beat -l info -S backoffice.platform.tasks.schedule:SettingsScheduler`。

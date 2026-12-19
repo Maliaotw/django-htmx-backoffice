@@ -1,4 +1,4 @@
-# docker compose up：Postgres、Redis、web、worker、beat 一次起來，web 啟動時自動 migrate 並建示範帳號。
+# docker compose up：Postgres、Redis、ai-svc、web、worker、beat 一次起來，web 啟動時自動 migrate 並建示範帳號。
 # 打開 http://localhost:8000/console/login/ 用示範帳號一鍵登入。
 
 x-app: &app
@@ -16,6 +16,7 @@ x-app: &app
     ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
     CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
     SECURE_COOKIES: ${SECURE_COOKIES:-0}
+    AI_SVC_URL: http://ai-svc:8100
   volumes:
     - media:/app/media
   depends_on:
@@ -23,8 +24,23 @@ x-app: &app
       condition: service_healthy
     redis:
       condition: service_healthy
+    ai-svc:
+      condition: service_healthy
 
 services:
+  # AI 呼叫的獨立服務（FastAPI）。不開對外的埠：只有 web 與 worker 連得到，/metrics 也只回應內部網路
+  ai-svc:
+    build: .
+    image: django-htmx-backoffice
+    command: ["ai"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-local-demo-secret-change-me}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/readyz', timeout=3)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   db:
     image: postgres:17-alpine
     environment:

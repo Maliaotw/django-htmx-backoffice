@@ -27,7 +27,7 @@ r.setting(
     group="AI",
     choices=(("fake", "假模型（規則，免費）"),),
     module=__name__,
-    help="公開示範站只用假模型；真模型的介面已定，第 3 期由 ai-svc 提供。",
+    help="公開示範站只用假模型。有設 AI_SVC_URL 時由 ai-svc 呼叫供應商，否則在同一個程序裡跑。",
 )
 r.setting(
     "ai.daily_cost_cap_usd",
@@ -46,5 +46,26 @@ r.setting(
     group="AI",
     min_value=0,
     max_value=100,
+    module=__name__,
+)
+r.setting(
+    "ai.remote_failures_to_pause",
+    "ai-svc 連續失敗幾次就暫停呼叫",
+    type="int",
+    default=3,
+    group="AI",
+    min_value=1,
+    max_value=20,
+    module=__name__,
+    help="連不上、逾時或 5xx 才算失敗。暫停期間工單照常由人處理。",
+)
+r.setting(
+    "ai.remote_pause_seconds",
+    "暫停呼叫 ai-svc 幾秒",
+    type="int",
+    default=60,
+    group="AI",
+    min_value=10,
+    max_value=3600,
     module=__name__,
 )

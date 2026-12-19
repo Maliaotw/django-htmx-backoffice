@@ -17,12 +17,18 @@ case "${1:-web}" in
       --access-logfile - --forwarded-allow-ips "*"
     ;;
   all-in-one)
-    # 免費方案只有一個網站服務：web、worker、beat 跑在同一個容器（網站休眠時背景任務也會停）
+    # 免費方案只有一個網站服務：web、worker、beat、ai-svc 跑在同一個容器（網站休眠時背景任務也會停）
+    # ai-svc 只綁 127.0.0.1，外面連不到；AI_SVC_URL 沒設就指向它
+    export AI_SVC_URL="${AI_SVC_URL-http://127.0.0.1:${AI_SVC_PORT:-8100}}"
     prepare
     exec honcho -f Procfile.all-in-one start
     ;;
   worker)
     exec celery -A config worker -l info --concurrency "${WORKER_CONCURRENCY:-2}"
+    ;;
+  ai)
+    # ai-svc（FastAPI）：不碰資料庫，不用跑 prepare
+    exec uvicorn ai_svc.main:app --host 0.0.0.0 --port "${AI_SVC_PORT:-8100}" --workers 1 --no-access-log
     ;;
   beat)
     exec celery -A config beat -l info -S backoffice.platform.tasks.schedule:SettingsScheduler \
