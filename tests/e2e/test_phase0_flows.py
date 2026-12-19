@@ -228,7 +228,8 @@ def test_11_realms_are_separate(page, errors):
 
 def test_12_customer_portal_and_dark_mode(page, errors):
     demo_login(page, "顧客")
-    expect(page).to_have_url(f"{BASE_URL}/me/orders/")
+    expect(page).to_have_url(f"{BASE_URL}/me/")
+    page.get_by_role("navigation", name="會員選單").get_by_role("link", name="我的訂單").click()
     expect(page.get_by_role("heading", name="我的訂單")).to_be_visible()
     expect(page.get_by_role("link", name="申請售後").first).to_be_visible()
     shot(page, "12a-portal")

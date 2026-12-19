@@ -30,7 +30,8 @@ def _password_login(page, email):
 
 def test_21_customer_applies_for_exchange(page, errors):
     demo_login(page, "顧客")
-    expect(page).to_have_url(f"{BASE_URL}/me/orders/")
+    expect(page).to_have_url(f"{BASE_URL}/me/")
+    page.get_by_role("navigation", name="會員選單").get_by_role("link", name="我的訂單").click()
     order = page.locator("article").filter(has=page.get_by_role("link", name="申請售後")).first
     order.get_by_role("link", name="申請售後").click()
     expect(page.get_by_role("heading", name="申請售後")).to_be_visible()
