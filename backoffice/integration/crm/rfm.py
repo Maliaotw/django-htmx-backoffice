@@ -25,6 +25,7 @@ def metrics(*, at=None, window_days: int | None = None) -> list[Metrics]:
     today = timezone.localtime(at).date()
     rows = (
         Order.objects.filter(kind=Order.Kind.SALE, status__in=PAID, placed_at__gte=since, placed_at__lte=at)
+        .filter(customer__deleted_at__isnull=True)  # 已刪除的客戶不分群
         .values("customer_id")
         .annotate(last=Max("placed_at"), n=Count("pk"), total=Sum("total"))
     )

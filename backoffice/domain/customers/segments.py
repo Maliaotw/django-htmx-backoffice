@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 
 
@@ -108,15 +108,19 @@ def classify(r: int, f: int, m: int) -> str:
 
 
 def quantile_scorer(values: list[float]):
-    """回傳 score(v)：v 在 values 裡排前百分之幾，換成 1–5 分。同值同分；越大分數越高。"""
+    """回傳 score(v)：v 在 values 裡的百分位（同值取中間名次），換成 1–5 分。越大分數越高。
+
+    用中間名次，所以同值同分、而且大家都一樣（或只有一位客戶）時是中間的 3 分，不會全部掉到 1 分。
+    """
     ordered = sorted(values)
     n = len(ordered)
 
     def score(v: float) -> int:
         if n == 0:
-            return 1
+            return 3
         below = bisect_left(ordered, v)  # 嚴格小於 v 的個數
-        return min(5, 1 + below * 5 // n)
+        same = bisect_right(ordered, v) - below
+        return min(5, 1 + int((below + same / 2) * 5 // n))
 
     return score
 

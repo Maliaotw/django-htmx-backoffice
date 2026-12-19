@@ -6,7 +6,8 @@
 from functools import cached_property
 
 from django import forms
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Count, Max, OuterRef, Q, Subquery, Sum
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import render
 from django.views import View
@@ -80,15 +81,19 @@ class CustomerListView(HtmxListView):
         return tuple(found)
 
     def get_queryset(self):
+        # 每個數字各用一個子查詢：同時 join 訂單和工單會互相放大（3 張工單就把消費算成 3 倍）
+        paid = Order.objects.filter(customer=OuterRef("pk"), status__in=PAID, kind=Order.Kind.SALE)
+        per_customer = paid.order_by().values("customer")
+        tickets = (
+            Ticket.objects.filter(customer=OuterRef("pk"), status__in=Ticket.OPEN)
+            .order_by()
+            .values("customer")
+        )
         return selectors.customers().annotate(
-            order_count=Count(
-                "orders", filter=Q(orders__status__in=PAID, orders__kind=Order.Kind.SALE), distinct=True
-            ),
-            spent=Sum("orders__total", filter=Q(orders__status__in=PAID, orders__kind=Order.Kind.SALE)),
-            last_order=Max(
-                "orders__placed_at", filter=Q(orders__status__in=PAID, orders__kind=Order.Kind.SALE)
-            ),
-            open_tickets=Count("tickets", filter=Q(tickets__status__in=Ticket.OPEN), distinct=True),
+            order_count=Coalesce(Subquery(per_customer.annotate(n=Count("pk")).values("n")), 0),
+            spent=Subquery(per_customer.annotate(s=Sum("total")).values("s")),
+            last_order=Subquery(per_customer.annotate(m=Max("placed_at")).values("m")),
+            open_tickets=Coalesce(Subquery(tickets.annotate(n=Count("pk")).values("n")), 0),
         )
 
     def get_context_data(self, **kwargs):

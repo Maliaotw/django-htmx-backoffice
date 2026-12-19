@@ -103,7 +103,7 @@ def segment_members(run: SegmentRun | None, key: str) -> QuerySet[SegmentSnapsho
     if run is None:
         return SegmentSnapshot.objects.none()
     return (
-        SegmentSnapshot.objects.filter(run=run, segment=key)
+        SegmentSnapshot.objects.filter(run=run, segment=key, customer__deleted_at__isnull=True)
         .select_related("customer")
         .order_by("-m_score", "-monetary", "customer__number")
     )

@@ -11,7 +11,6 @@ from decimal import Decimal
 
 from django.db.models import Count, Max, Sum
 
-from backoffice.domain.aftersales.models import Ticket
 from backoffice.domain.aftersales.selectors import tickets_for
 from backoffice.domain.customers import segments
 from backoffice.domain.customers import selectors as customers
@@ -91,18 +90,24 @@ def build(user, customer: Customer, *, limit: int = 20) -> Overview:
     orders = customer.orders.all().order_by("-placed_at")
     paid = orders.filter(status__in=PAID, kind=Order.Kind.SALE)
     agg = paid.aggregate(total=Sum("total"), n=Count("pk"), last=Max("placed_at"))
-    returns = Ticket.objects.filter(customer=customer, type__in=["return", "exchange"]).count()
+    can_tickets = has_perm(user, "aftersales.ticket.view")
+    # 退換貨率也只算看的人範圍內的工單，否則數字會透露別組的工單
+    returns = (
+        tickets_for(user).filter(customer=customer, type__in=["return", "exchange"]).count()
+        if can_tickets
+        else None
+    )
     stats = {
         "total": agg["total"],
         "orders": agg["n"],
         "last": agg["last"],
         "avg": (agg["total"] / agg["n"]) if agg["n"] else None,
-        "return_rate": round(returns / agg["n"] * 100, 1) if agg["n"] else None,
+        "return_rate": round(returns / agg["n"] * 100, 1) if agg["n"] and returns is not None else None,
     }
     order_rows = list(orders[:limit])
     ticket_rows = (
         list(tickets_for(user).filter(customer=customer).order_by("-created_at")[:limit])
-        if has_perm(user, "aftersales.ticket.view")
+        if can_tickets
         else None
     )
     interaction_rows = (

@@ -2472,7 +2472,7 @@
                         "name": "key",
                         "schema": {
                             "type": "string",
-                            "pattern": "^[a-z_]+$"
+                            "pattern": "^[^/]+$"
                         },
                         "required": true
                     },

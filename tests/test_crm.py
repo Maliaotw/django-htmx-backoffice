@@ -30,8 +30,10 @@ HX = {"HTTP_HX_REQUEST": "true"}
 
 def test_quantile_scores_are_1_to_5_and_ties_share_a_score():
     score = segments.quantile_scorer([1, 1, 1, 1, 2, 3, 4, 5, 6, 7])
-    assert score(1) == 1  # 4 個並列最低，同分
+    assert score(1) == 2  # 4 個並列最低：同分，取中間名次
     assert [score(v) for v in (2, 4, 7)] == [3, 4, 5]
+    assert segments.quantile_scorer([5, 5, 5])(5) == 3  # 大家都一樣：中間分
+    assert segments.quantile_scorer([9])(9) == 3  # 只有一位客戶
     assert all(1 <= score(v) <= 5 for v in range(-5, 20))
 
 
@@ -284,3 +286,79 @@ def test_api_overview_interactions_and_segments(demo, shop, crowd):
     assert agent.get("/api/v1/segments").status_code == 403
     overview = agent.get(f"/api/v1/customers/{me.pk}/overview").json()
     assert overview["segment"] is None and overview["price_rules"] is None
+
+
+# ── 對手審查找到的問題（先寫成失敗的測試，再修）────────
+
+
+def test_soft_deleted_customers_are_not_scored_listed_or_exported(demo, crowd, run_on_commit):
+    people, _ = crowd
+    gone = people[-1]
+    Customer.all_objects.filter(pk=gone.pk).update(deleted_at=timezone.now())
+    run = rfm.recompute()
+    assert run.customers == 9 and not SegmentSnapshot.objects.filter(run=run, customer_id=gone.pk).exists()
+    seg = Customer.objects.exclude(segment="").first().segment
+    numbers = [
+        m["number"] for m in api(demo["sales"]).get(f"/api/v1/segments/{seg}/customers").json()["items"]
+    ]
+    assert gone.number not in numbers
+    run_on_commit(
+        login_as(Client(), demo["sales"]).post,
+        "/console/reports/customers.segment_list/export/",
+        {"segment": "all"},
+        **HX,
+    )
+    content = TaskRun.objects.get(task_name="dataio.export_report").result_file.read().decode()
+    assert gone.number not in content
+
+
+def test_spend_filter_and_sort_are_not_multiplied_by_tickets(demo, shop):
+    from backoffice.domain.aftersales.models import Ticket
+
+    me = shop["me"]
+    real = sum(o.total for o in Order.objects.filter(customer=me, status__in=rfm.PAID, kind="sale"))
+    for i in range(3):
+        Ticket.objects.create(number=f"T-X-{i}", customer=me, type="inquiry", subject="問題", description="x")
+    c = login_as(Client(), demo["sales"])
+    html = c.get(f"/console/customers/?q={me.number}").content.decode()
+    assert f"{real:,.0f}" in html
+    low, high = (0, 1000) if real < 1000 else (1000, 20000) if real < 20000 else (20000, None)
+    bracket = f"{low}-{high or ''}"
+    assert me.name in c.get(f"/console/customers/?spent={bracket}").content.decode()
+
+
+def test_single_or_tied_buyers_who_bought_today_are_not_hibernating(demo):
+    solo = Customer.objects.create(number="C-800000", name="今天才買")
+    _orders(solo, days_ago=0, totals=[50000, 50000, 50000])
+    rfm.recompute()
+    solo.refresh_from_db()
+    assert solo.segment != "hibernating" and solo.r_score >= 3
+
+
+def test_overview_return_rate_only_counts_tickets_the_viewer_can_see(demo, shop):
+    from backoffice.domain.aftersales.models import Ticket
+    from backoffice.foundation.accounts.models import Department
+    from backoffice.integration.crm import overview
+
+    Ticket.objects.create(
+        number="T-SCOPE-1",
+        customer=shop["me"],
+        type="return",
+        subject="退貨",
+        description="x",
+        department=Department.objects.get(code="cs-1"),
+    )
+    assert overview.build(demo["agent2"], shop["me"]).stats["return_rate"] in (None, 0)  # 二組看不到一組的單
+    assert overview.build(demo["sales"], shop["me"]).stats["return_rate"] is None  # 沒有工單權限
+    assert overview.build(demo["agent"], shop["me"]).stats["return_rate"] > 0
+
+
+def test_interaction_rejects_dates_too_far_in_the_past(demo, shop):
+    with pytest.raises(DomainError):
+        customers.add_interaction(
+            demo["sales"],
+            shop["me"],
+            kind="note",
+            summary="很久以前",
+            occurred_at=timezone.now() - timedelta(days=3700),
+        )

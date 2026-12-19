@@ -75,6 +75,8 @@ def add_interaction(
     occurred_at = occurred_at or now
     if occurred_at > now + timedelta(minutes=5):
         raise DomainError("發生時間不能晚於現在")
+    if occurred_at < now - timedelta(days=365 * 5):
+        raise DomainError("發生時間太早了，只能記 5 年內的互動")
     item = Interaction.objects.create(
         customer=customer,
         kind=kind,

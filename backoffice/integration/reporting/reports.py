@@ -513,7 +513,7 @@ def segment_list(user, segment):
         return Result(columns=[("number", "客戶編號")], rows=[], note=note)
     if segment == "all":
         qs = (
-            SegmentSnapshot.objects.filter(run=run)
+            SegmentSnapshot.objects.filter(run=run, customer__deleted_at__isnull=True)
             .select_related("customer")
             .order_by("-m_score", "-monetary")
         )
