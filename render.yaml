@@ -1,4 +1,5 @@
 # Render Blueprint：免費網站服務（web + Celery worker + beat + ai-svc 同一個容器）＋ 免費 Key Value（Redis）。
+# 背景任務的佇列預設用 Redis，可以改接 CloudAMQP 免費 RabbitMQ（見 docs/deployment/index.md）。
 # 資料庫用 Neon 免費方案（Render 的免費 Postgres 30 天後會刪除）：DATABASE_URL 在建立時由你貼上。
 services:
   - type: web
@@ -16,6 +17,9 @@ services:
           type: keyvalue
           name: backoffice-redis
           property: connectionString
+      # 選填：貼上 CloudAMQP 的 amqps:// 網址，背景任務就改走 RabbitMQ；留空就用上面的 Redis
+      - key: CELERY_BROKER_URL
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: ENVIRONMENT

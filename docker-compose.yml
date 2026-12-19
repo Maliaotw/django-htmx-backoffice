@@ -1,4 +1,4 @@
-# docker compose up：Postgres、Redis、ai-svc、web、worker、beat 一次起來，web 啟動時自動 migrate 並建示範帳號。
+# docker compose up：Postgres、Redis、RabbitMQ、ai-svc、web、worker、beat 一次起來，web 啟動時自動 migrate 並建示範帳號。
 # 打開 http://localhost:8000/console/login/ 用示範帳號一鍵登入。
 
 x-app: &app
@@ -10,6 +10,8 @@ x-app: &app
   environment: &app-env
     DATABASE_URL: postgres://backoffice:backoffice@db:5432/backoffice
     REDIS_URL: redis://redis:6379/0
+    # Celery 的佇列走 RabbitMQ；Redis 留給快取和 non_reentrant 鎖。拿掉這行就回到用 Redis 當佇列
+    CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://backoffice:backoffice@rabbitmq:5672/backoffice}
     SECRET_KEY: ${SECRET_KEY:-local-demo-secret-change-me}
     ENVIRONMENT: ${ENVIRONMENT:-demo}
     DEMO_MODE: ${DEMO_MODE:-1}
@@ -23,6 +25,8 @@ x-app: &app
     db:
       condition: service_healthy
     redis:
+      condition: service_healthy
+    rabbitmq:
       condition: service_healthy
     ai-svc:
       condition: service_healthy
@@ -61,6 +65,20 @@ services:
       interval: 3s
       retries: 20
 
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: backoffice
+      RABBITMQ_DEFAULT_PASS: backoffice
+      RABBITMQ_DEFAULT_VHOST: backoffice
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
   web:
     <<: *app
     command: ["web"]
@@ -85,3 +103,4 @@ services:
 volumes:
   pgdata:
   media:
+  rabbitmq:

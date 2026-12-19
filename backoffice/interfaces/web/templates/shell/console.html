@@ -4,7 +4,7 @@
   {% if demo_mode %}<c-demo-banner />{% endif %}
   <aside :class="mini ? 'lg:w-16' : 'lg:w-60'"
          class="fixed inset-y-0 left-0 z-40 w-60 -translate-x-full border-r border-base-300 bg-base-100 transition-transform lg:static lg:translate-x-0"
-         :style="nav ? 'transform: translateX(0)' : ''" aria-label="主選單">
+         :style="nav ? 'translate: 0 0' : ''" aria-label="主選單">
     <div class="flex h-14 items-center gap-2 border-b border-base-300 px-4">
       <span class="grid size-8 place-items-center rounded-box bg-primary font-bold text-primary-content">晴</span>
       <span x-show="!mini" class="font-semibold">{{ shop_name }}</span>

@@ -114,3 +114,32 @@ def result_expires_at(run: TaskRun):
 def result_available(run: TaskRun) -> bool:
     expires = result_expires_at(run)
     return bool(run.result_file) and expires is not None and expires > timezone.now()
+
+
+QUEUED_LOST = "服務重新啟動或佇列被清空，這個任務排隊後一直沒有開始；請按重試。"
+RUNNING_LOST = "背景程式中途被重新啟動，這個任務沒有跑完；請按重試。"
+
+
+def recover_stale(now=None) -> dict:
+    """把遺失的任務標成失敗並通知建立者：排隊太久沒開始的、執行太久沒結束的。
+
+    Redis 免費版重啟會清空佇列；免費方案休眠時 worker 也會被停掉，這些任務不會自己恢復。
+    同一筆只會被標一次（條件含狀態），所以開機和週期檢查重疊也沒關係。
+    """
+    now = now or timezone.now()
+    queued_before = now - datetime.timedelta(minutes=setting("tasks.stale_queued_minutes"))
+    running_before = now - datetime.timedelta(minutes=setting("tasks.stale_running_minutes"))
+    counts = {"queued": 0, "running": 0}
+    for status, field, before, message in (
+        (TaskRun.Status.QUEUED, "created_at", queued_before, QUEUED_LOST),
+        (TaskRun.Status.RUNNING, "started_at", running_before, RUNNING_LOST),
+    ):
+        for run in TaskRun.objects.filter(status=status, **{f"{field}__lt": before}):
+            updated = TaskRun.objects.filter(pk=run.pk, status=status).update(
+                status=TaskRun.Status.FAILED, finished_at=now, error=message
+            )
+            if updated:
+                run.refresh_from_db()
+                on_finished(run)
+                counts[status] += 1
+    return counts
