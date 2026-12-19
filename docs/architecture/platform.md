@@ -80,6 +80,11 @@ services.submit(
 - `visible_runs(user, department=)`：預設只看自己的；切到部門且有 `tasks.run.manage` 時用 `scoped()` 看部門內的。
 - `result_available(run)`：有結果檔，且還沒超過 `finished_at + tasks.result_retention_days` 天。下載頁（`TaskDownloadView`）每次都重新檢查。
 
+- `recover_stale(now=None)`：把遺失的任務標成失敗並通知建立者。排隊中超過 `tasks.stale_queued_minutes`（預設 15 分鐘，從 `created_at` 算）
+  或執行中超過 `tasks.stale_running_minutes`（預設 60 分鐘，從 `started_at` 算）的紀錄，錯誤訊息會請人按重試。
+  佇列被清空（Redis 免費版重啟、換 broker）或 worker 做到一半被停掉時，這些紀錄不會自己結束，所以開機時 `docker/entrypoint.sh` 跑一次
+  `manage.py recover_tasks`，之後由週期任務 `tasks.recover_stale` 每 `tasks.recover_every_minutes` 分鐘檢查。
+
 畫面在 `/console/tasks/`：執行中的列每 2 秒輪詢 `TaskRowView`，結束時回 286 讓 htmx 停止輪詢，並觸發 `tasks:changed`。API 是 `/api/v1/tasks`（`interfaces/api/v1/platform.py` 的 `TaskViewSet`）。
 
 ### 週期任務
@@ -104,9 +109,17 @@ def flag_overdue(self):
 | 任務 | 設定 |
 | --- | --- |
 | `tasks.purge_results`（清理過期結果檔） | `tasks.purge_hour` |
+| `tasks.recover_stale`（把遺失的任務標成失敗） | `tasks.recover_every_minutes` |
 | `aftersales.flag_overdue` | `aftersales.sla_check_minutes` |
 | `inventory.check_low_stock`（`domain/inventory/tasks.py`） | `inventory.low_stock_hour` |
 | `integration/demo/tasks.py` 的 `reset_demo` | `demo.reset_hour` |
+
+### 佇列（broker）
+
+`CELERY_BROKER_URL` 沒設就用 `REDIS_URL`；設成 `amqp://` 或 `amqps://` 就改走 RabbitMQ（`config/settings/base.py`）。
+走 RabbitMQ 時連線池只開 1 條（`CELERY_BROKER_POOL_LIMIT`）、heartbeat 60 秒、不送任務事件，worker 另外帶
+`--without-gossip --without-mingle --without-heartbeat`，以免用掉免費方案的連線數和訊息數。Redis 不管 broker 是誰都要留著：
+快取、`non_reentrant` 的鎖和有效權限快取都用它。本機與 CI 的 compose 用 RabbitMQ；為什麼這樣選見[決策 0008](../adr/0008-rabbitmq-broker.md)。
 
 啟動方式：`docker/entrypoint.sh` 的 `beat` 角色用 `-S backoffice.platform.tasks.schedule:SettingsScheduler`；`Procfile.all-in-one` 讓 worker 用 `-B --scheduler ...SettingsScheduler` 一起跑 beat。
 

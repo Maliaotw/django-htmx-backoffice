@@ -71,7 +71,8 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 | 變數 | 值 | 說明 |
 | --- | --- | --- |
 | `DATABASE_URL` | `sync: false` | 建立 Blueprint 時自己貼上 Neon 的連線字串 |
-| `REDIS_URL` | `fromService` 取 `backoffice-redis` 的 `connectionString` | cache 與 Celery broker |
+| `REDIS_URL` | `fromService` 取 `backoffice-redis` 的 `connectionString` | 快取、鎖；沒設 `CELERY_BROKER_URL` 時也當 Celery broker |
+| `CELERY_BROKER_URL` | `sync: false`，可留空 | 貼上 CloudAMQP 的 `amqps://` 網址後，背景任務改走 RabbitMQ；留空就用 Redis |
 | `SECRET_KEY` | `generateValue: true` | Render 產生 |
 | `ENVIRONMENT` | `demo` | 公開示範站；註冊每日重置排程 |
 | `DEMO_MODE` | `"1"` | 一鍵登入，開機時灌示範資料 |
@@ -88,6 +89,19 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 
 `render.yaml` 開頭的註解說明為什麼不用 Render 的資料庫：Render 的免費 Postgres 30 天後會刪除，所以資料庫用 Neon 免費方案。
 Neon 那邊沒有設定檔；連線字串在 Render 建立服務時手動貼到 `DATABASE_URL`。
+
+### 改用 RabbitMQ（CloudAMQP 免費方案）
+
+背景任務的佇列可以從 Redis 換成 RabbitMQ。示範站要換的話，有兩步要由帳號擁有者自己做：
+
+1. 到 [CloudAMQP](https://www.cloudamqp.com/) 註冊，建立免費的 Little Lemur 方案，地區選 Singapore 或 Tokyo（離 Render 的 `singapore` 近）。
+2. 在實例的 Details 頁複製 AMQP URL（`amqps://` 開頭），貼到 Render 網站服務的環境變數 `CELERY_BROKER_URL`，儲存後 Render 會重新部署。
+
+部署完成後，Render 的 log 裡 worker 會印出 `Connected to amqps://...`。要換回 Redis，把 `CELERY_BROKER_URL` 清空再部署一次。
+換 broker 的當下還在佇列裡的任務會遺失：開機時的 `recover_tasks` 和每 15 分鐘的 `tasks.recover_stale` 會把它們標成失敗，任務中心可以按重試。
+
+免費方案的限制以 CloudAMQP 網站上的說明為準（連線數與每月訊息數有上限），所以設定上只開 1 條連線、不送任務事件，
+worker 關掉 gossip、mingle、heartbeat（見[任務中心的佇列](../architecture/platform.md#broker)）。
 
 ## 示範站的資料
 
@@ -136,7 +150,7 @@ Neon 那邊沒有設定檔；連線字串在 Render 建立服務時手動貼到 
 
 | job | 內容 |
 | --- | --- |
-| `test` | 起 `postgres:17-alpine` 與 `redis:7-alpine` service；`uv sync --frozen`；ruff、lint-imports、`check --fail-level WARNING`、`makemigrations --check --dry-run`、`permissions_lock --check`、`docs/openapi.json` 比對、`docs_catalog --check`、文件站嚴格建置、`pytest` |
+| `test` | 起 `postgres:17-alpine` 與 `redis:7-alpine` service（broker 用 Redis）；`uv sync --frozen`；ruff、lint-imports、`check --fail-level WARNING`、`makemigrations --check --dry-run`、`permissions_lock --check`、`docs/openapi.json` 比對、`docs_catalog --check`、文件站嚴格建置、`pytest` |
 | `image` | `docker build -t django-htmx-backoffice:ci .`（含 CSS 編譯與 collectstatic） |
 | `e2e` | docker compose 起整套服務跑 Playwright；再用 `all-in-one` 模式起一個容器撐 30 秒；上傳截圖與 log（細節見 [testing.md](../guides/testing.md)） |
 
