@@ -1,2 +1,2 @@
 web: gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-2} --access-logfile - --forwarded-allow-ips "*"
-worker: celery -A config worker -B -S backoffice.platform.tasks.schedule:SettingsScheduler --schedule /tmp/celerybeat-schedule -l info --concurrency ${WORKER_CONCURRENCY:-1} --without-gossip --without-mingle --without-heartbeat
+worker: celery -A config worker -B --scheduler backoffice.platform.tasks.schedule:SettingsScheduler --schedule /tmp/celerybeat-schedule -l info --concurrency ${WORKER_CONCURRENCY:-1} --without-gossip --without-mingle --without-heartbeat

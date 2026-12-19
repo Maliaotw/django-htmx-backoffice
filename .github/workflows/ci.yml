@@ -71,6 +71,20 @@ jobs:
           E2E_BASE_URL: http://localhost:8000
           E2E_SCREENSHOT_DIR: e2e-artifacts
         run: uv run pytest tests/e2e -v --tracing retain-on-failure --output e2e-artifacts/traces
+      - name: Render 用的單一容器模式（web + worker + beat 一起）也要能起來並撐 30 秒
+        run: |
+          docker run -d --name all-in-one --network django-htmx-backoffice_default -p 8001:8001 \
+            -e PORT=8001 -e DATABASE_URL=postgres://backoffice:backoffice@db:5432/backoffice \
+            -e REDIS_URL=redis://redis:6379/5 -e SECRET_KEY=ci-all-in-one-secret-key-not-for-production \
+            -e ENVIRONMENT=demo -e DEMO_MODE=1 -e ALLOWED_HOSTS=localhost -e SECURE_COOKIES=0 \
+            -e DB_CONN_MAX_AGE=0 -e DB_DISABLE_SERVER_SIDE_CURSORS=1 \
+            django-htmx-backoffice all-in-one
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8001/accounts/login/ && break; sleep 2; done
+          sleep 30
+          docker logs all-in-one 2>&1 | tail -40
+          test "$(docker inspect -f '{{.State.Running}}' all-in-one)" = true
+          curl -fsS -o /dev/null http://localhost:8001/accounts/login/
+          docker logs all-in-one 2>&1 | grep -q "celery@.* ready" || docker logs all-in-one 2>&1 | grep -q "beat: Starting"
       - name: 服務 log
         if: always()
         run: |
