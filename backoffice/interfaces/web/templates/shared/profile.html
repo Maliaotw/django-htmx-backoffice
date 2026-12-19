@@ -22,7 +22,7 @@
       <input type="hidden" name="section" value="shipping">
       {% for e in shipping_form.non_field_errors %}<div class="alert alert-error alert-soft mt-2 text-sm" role="alert">{{ e }}</div>{% endfor %}
       <c-field :field="shipping_form.phone" /><c-field :field="shipping_form.city" /><c-field :field="shipping_form.address" />
-      <button class="btn btn-primary btn-sm mt-3">儲存</button>
+      <button class="btn btn-primary btn-sm mt-3">儲存收件資料</button>
     </form>
   </section>
   {% endpartialdef %}
