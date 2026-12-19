@@ -1,0 +1,27 @@
+{% extends "shell/superadmin.html" %}
+{% block title %}錯誤紀錄{% endblock %}
+{% block content %}
+<c-page-header title="錯誤紀錄" :count="rows|length" subtitle="最近 50 筆伺服器錯誤（網頁回 500，或背景程式記了錯誤）。只記網址與例外，不記送出的內容。" />
+<div id="errors" hx-get="{% url 'superadmin:errors' %}" hx-trigger="errors:changed from:body" hx-select="#errors" hx-swap="outerHTML">
+  {% if rows %}
+    <div class="mb-3 flex justify-end">
+      <button type="button" class="btn btn-ghost btn-sm" hx-post="{% url 'superadmin:errors' %}" hx-confirm="清除全部錯誤紀錄？">清除</button>
+    </div>
+    <ul class="space-y-3">
+      {% for e in rows %}
+        <li class="rounded-box border border-base-300 bg-base-100 p-3">
+          <p class="text-sm"><span class="tabular-nums text-base-content/60">{{ e.at|date:"Y/m/d H:i:s" }}</span>
+            {% if e.method %}<code class="ml-1">{{ e.method }} {{ e.path }}</code>{% endif %}
+            {% if e.status %}<span class="badge badge-error badge-sm ml-1">{{ e.status }}</span>{% endif %}</p>
+          <p class="mt-1 break-words font-medium">{{ e.exception|default:e.message }}</p>
+          <p class="mt-1 text-xs text-base-content/60">來源 {{ e.logger }}{% if e.request_id %} · 請求編號 {{ e.request_id }}{% endif %}</p>
+          {% if e.trace %}<details class="mt-2"><summary class="cursor-pointer text-xs">完整錯誤訊息</summary>
+            <pre class="mt-1 max-h-80 overflow-auto whitespace-pre-wrap break-all rounded bg-base-200 p-2 text-xs">{{ e.trace }}</pre></details>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <c-empty title="最近沒有伺服器錯誤" />
+  {% endif %}
+</div>
+{% endblock %}

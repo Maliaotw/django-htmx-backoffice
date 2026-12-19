@@ -141,6 +141,7 @@ nav:
           - manual/superadmin/overview.md
           - manual/superadmin/permissions.md
           - manual/superadmin/audit.md
+          - manual/superadmin/errors.md
           - manual/superadmin/features.md
           - manual/superadmin/settings.md
           - manual/superadmin/demo.md
