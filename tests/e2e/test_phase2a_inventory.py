@@ -98,8 +98,9 @@ def test_34_stocktake_count_submit_and_manager_approves(page, errors):
     demo_login(page, "倉管")
     page.goto(f"{BASE_URL}/console/stocktakes/")
     page.get_by_role("button", name="建立盤點單").click()
-    page.get_by_label("倉庫").select_option("WH-N")
-    page.get_by_label("分類").select_option(index=2)  # 第一個大類底下的第一個子分類
+    modal = page.locator("#modal-content")
+    modal.get_by_label("倉庫").select_option("WH-N")
+    modal.get_by_label("分類").select_option(index=2)  # 第一個大類底下的第一個子分類
     page.get_by_role("button", name="建立並開始盤點").click()
     page.wait_for_url(re.compile(r"/console/stocktakes/SC-\d{8}-\d{4}/$"))
     STATE["count"] = page.get_by_role("heading", level=1).inner_text().strip()
@@ -140,7 +141,7 @@ def test_35_permission_boundaries(page, errors):
     demo_login(page, "客服專員")
     response = page.goto(f"{BASE_URL}/console/stock/")
     assert response.status == 403
-    expect(page.get_by_text("inventory.stock.view")).to_be_visible()
+    expect(page.get_by_text("inventory.stock.view", exact=True)).to_be_visible()
     demo_login(page, "採購")
     page.goto(f"{BASE_URL}/console/stock/")
     expect(page.locator("#list-region")).to_contain_text("南倉")

@@ -177,10 +177,10 @@ def test_34_menu_gaps_filled(page, browser, errors):
     card.get_by_label("收件地址").fill("台北市大安區復興南路一段 200 號")
     card.get_by_role("button", name="儲存收件資料").click()
     _toast(page, "已更新手機與收件地址")
-    # 倉管：儀表板說明主要工作在第 2 期（另開一個瀏覽器，前台登入著時登入頁會直接轉走）
+    # 倉管：儀表板直接看到自己的工作（另開一個瀏覽器，前台登入著時登入頁會直接轉走）
     wh = browser.new_context().new_page()
     demo_login(wh, "倉管")
-    expect(wh.get_by_role("heading", name="你這個角色的主要工作在第 2 期上線")).to_be_visible()
+    expect(wh.get_by_text("低於安全庫存").first).to_be_visible()
     shot(wh, "34a-warehouse-dashboard")
     wh.close()
     # 超管：示範資料頁

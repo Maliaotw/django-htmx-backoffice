@@ -48,9 +48,9 @@
           <td class="text-right tabular-nums">{{ lv.safety_stock }}</td>
           {% if can_adjust or can_transfer %}
           <td class="whitespace-nowrap text-right">
-            {% if can_adjust %}<button class="btn btn-ghost btn-xs" hx-get="{% url 'console:stock:adjust' lv.pk %}" hx-target="#modal-content" hx-push-url="false" aria-label="調整 {{ lv.sku.code }} 在{{ lv.warehouse.name }}的庫存">調整</button>
-            <button class="btn btn-ghost btn-xs" hx-get="{% url 'console:stock:safety' lv.pk %}" hx-target="#modal-content" hx-push-url="false" aria-label="設定 {{ lv.sku.code }} 的安全庫存">安全庫存</button>{% endif %}
-            {% if can_transfer and lv.warehouse.kind == "normal" %}<button class="btn btn-ghost btn-xs" hx-get="{% url 'console:stock:transfer' lv.pk %}" hx-target="#modal-content" hx-push-url="false" aria-label="調撥 {{ lv.sku.code }}">調撥</button>{% endif %}
+            {% if can_adjust %}<button class="btn btn-ghost btn-xs" hx-get="{% url 'console:stock:adjust' lv.pk %}" hx-target="#modal-content" hx-swap="innerHTML" hx-push-url="false" aria-label="調整 {{ lv.sku.code }} 在{{ lv.warehouse.name }}的庫存">調整</button>
+            <button class="btn btn-ghost btn-xs" hx-get="{% url 'console:stock:safety' lv.pk %}" hx-target="#modal-content" hx-swap="innerHTML" hx-push-url="false" aria-label="設定 {{ lv.sku.code }} 的安全庫存">安全庫存</button>{% endif %}
+            {% if can_transfer and lv.warehouse.kind == "normal" %}<button class="btn btn-ghost btn-xs" hx-get="{% url 'console:stock:transfer' lv.pk %}" hx-target="#modal-content" hx-swap="innerHTML" hx-push-url="false" aria-label="調撥 {{ lv.sku.code }}">調撥</button>{% endif %}
           </td>
           {% endif %}
         </tr>
