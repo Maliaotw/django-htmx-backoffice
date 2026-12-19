@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.bin/
+.env
+staticfiles/
+media/
+backoffice/interfaces/web/static_src/vendor/
+backoffice/interfaces/web/static/css/app.css
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+celerybeat-schedule*
+.DS_Store
