@@ -100,7 +100,7 @@ Neon 那邊沒有設定檔；連線字串在 Render 建立服務時手動貼到 
 部署完成後，Render 的 log 裡 worker 會印出 `Connected to amqps://...`。要換回 Redis，把 `CELERY_BROKER_URL` 清空再部署一次。
 換 broker 的當下還在佇列裡的任務會遺失：開機時的 `recover_tasks` 和每 15 分鐘的 `tasks.recover_stale` 會把它們標成失敗，任務中心可以按重試。
 
-免費方案的限制以 CloudAMQP 網站上的說明為準（連線數與每月訊息數有上限），所以設定上只開 1 條連線、不送任務事件，
+免費方案的限制以 CloudAMQP 網站上的說明為準（連線數與每月訊息數有上限），所以設定上每個程序最多開 2 條連線、不送任務事件，
 worker 關掉 gossip、mingle、heartbeat（見[任務中心的佇列](../architecture/platform.md#broker)）。
 
 ## 示範站的資料

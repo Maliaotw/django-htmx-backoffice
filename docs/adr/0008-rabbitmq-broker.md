@@ -33,6 +33,6 @@ audience: operator
 ## 後果
 
 - 好處：任務改放在有持久化的佇列，服務重啟不再丟任務；本機和 CI 跑的是和正式環境同一種架構。
-- 代價：多一個外部服務要管。CloudAMQP 免費方案的連線數與每月訊息數有上限，所以只開 1 條連線、不送任務事件，
+- 代價：多一個外部服務要管。CloudAMQP 免費方案的連線數與每月訊息數有上限，所以每個程序最多開 2 條連線、不送任務事件，
   worker 關掉 gossip、mingle、heartbeat；Flower 之類需要任務事件的監控工具在這個設定下看不到即時事件。
 - 設定步驟見[部署](../deployment/index.md#rabbitmqcloudamqp)。

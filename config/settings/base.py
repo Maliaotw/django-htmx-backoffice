@@ -164,9 +164,10 @@ CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL") or REDIS_URL
 CELERY_RESULT_BACKEND = None
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 if CELERY_BROKER_URL.startswith(("amqp://", "amqps://")):
-    # 免費方案限連線數與每月訊息數：連線池只開 1 條、不送任務事件。
+    # 免費方案限連線數與每月訊息數：每個程序的連線池最多 2 條、不送任務事件。
+    # 只開 1 條會卡死：送任務的 producer 會一直佔著那條，取消任務（revoke 廣播）再要一條時就永遠等不到。
     # worker 啟動時另外關 gossip、mingle、heartbeat（見 docker/entrypoint.sh）。
-    CELERY_BROKER_POOL_LIMIT = int(os.environ.get("CELERY_BROKER_POOL_LIMIT", "1"))
+    CELERY_BROKER_POOL_LIMIT = int(os.environ.get("CELERY_BROKER_POOL_LIMIT", "2"))
     CELERY_BROKER_HEARTBEAT = int(os.environ.get("CELERY_BROKER_HEARTBEAT", "60"))
     CELERY_WORKER_SEND_TASK_EVENTS = False
     CELERY_TASK_SEND_SENT_EVENT = False

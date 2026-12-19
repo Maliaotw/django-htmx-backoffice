@@ -118,7 +118,7 @@ def flag_overdue(self):
 ### 佇列（broker）
 
 `CELERY_BROKER_URL` 沒設就用 `REDIS_URL`；設成 `amqp://` 或 `amqps://` 就改走 RabbitMQ（`config/settings/base.py`）。
-走 RabbitMQ 時連線池只開 1 條（`CELERY_BROKER_POOL_LIMIT`）、heartbeat 60 秒、不送任務事件，worker 另外帶
+走 RabbitMQ 時每個程序的連線池最多 2 條（`CELERY_BROKER_POOL_LIMIT`；設成 1 會讓取消任務卡住，因為送任務的 producer 一直佔著那條）、heartbeat 60 秒、不送任務事件，worker 另外帶
 `--without-gossip --without-mingle --without-heartbeat`，以免用掉免費方案的連線數和訊息數。Redis 不管 broker 是誰都要留著：
 快取、`non_reentrant` 的鎖和有效權限快取都用它。本機與 CI 的 compose 用 RabbitMQ；為什麼這樣選見[決策 0008](../adr/0008-rabbitmq-broker.md)。
 
