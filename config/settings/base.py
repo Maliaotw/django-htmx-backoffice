@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "backoffice.interfaces.web.portal",
     "backoffice.interfaces.web.console",
     "backoffice.interfaces.web.superadmin",
+    "backoffice.interfaces.api",
 ]
 
 MIDDLEWARE = [
@@ -165,4 +166,51 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+}
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "backoffice.interfaces.api.auth.PATAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["backoffice.interfaces.api.permissions.HasPerm"],
+    "DEFAULT_PAGINATION_CLASS": "backoffice.interfaces.api.pagination.Page",
+    "DEFAULT_THROTTLE_CLASSES": [
+        "backoffice.interfaces.api.throttling.AnonThrottle",
+        "backoffice.interfaces.api.throttling.UserThrottle",
+        "backoffice.interfaces.api.throttling.WriteThrottle",
+        "backoffice.interfaces.api.throttling.HeavyThrottle",
+    ],
+    "DEFAULT_SCHEMA_CLASS": "backoffice.interfaces.api.schema.BackofficeAutoSchema",
+    "EXCEPTION_HANDLER": "backoffice.interfaces.api.exceptions.handler",
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ],
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+    "UNICODE_JSON": True,
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "晴木選物 後台 API",
+    "DESCRIPTION": (
+        "Django + htmx 後台模板的 REST API（第 1 期）。"
+        "認證：同站 session，或 `Authorization: Bearer bo_pat_…`。"
+        "每個操作的 `x-permission` 寫出需要的權限碼；有效權限 = 角色的碼 ∩ 權杖 scope。"
+        "錯誤一律 application/problem+json。"
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+    "SERVERS": [{"url": "/api/v1"}],
+    "SCHEMA_PATH_PREFIX_TRIM": True,
+    "ENUM_NAME_OVERRIDES": {
+        "TicketTypeEnum": "backoffice.domain.aftersales.models.Ticket.Type",
+        "TicketSubReasonEnum": "backoffice.domain.aftersales.models.Ticket.SubReason",
+        "TicketStatusEnum": "backoffice.domain.aftersales.models.Ticket.Status",
+        "OrderStatusEnum": "backoffice.domain.orders.models.Order.Status",
+        "SkuStatusEnum": "backoffice.domain.catalog.models.SKU.Status",
+    },
 }

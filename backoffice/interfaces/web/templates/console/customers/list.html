@@ -1,0 +1,47 @@
+{% extends "shell/console.html" %}
+{% block title %}客戶列表{% endblock %}
+{% block content %}
+<c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="RFM 分群與完整的客戶 360 頁在第 3 期。" />
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100">
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">客戶列表，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr><c-th key="name" label="姓名" /><th scope="col">等級</th><th scope="col">縣市</th><th scope="col">手機</th>
+        <c-th key="orders" label="訂單數" /><c-th key="spent" label="累計消費" /><c-th key="last" label="最近下單" /><th scope="col" class="text-right">未結工單</th></tr></thead>
+      <tbody>
+        {% for c in rows %}{% with contact=contacts|get_item:c.pk %}
+        <tr>
+          <td><a class="link link-hover font-medium" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><div class="text-xs text-base-content/60">{{ c.number }}</div></td>
+          <td><c-badge tone="{% if c.tier == 'gold' or c.tier == 'business' %}primary{% endif %}">{{ c.get_tier_display }}</c-badge></td>
+          <td class="text-sm">{{ c.city }}</td>
+          <td class="font-mono text-xs">{{ contact.phone }}</td>
+          <td class="text-right tabular-nums">{{ c.order_count }}</td>
+          <td class="text-right tabular-nums">{{ c.spent|money|default:"—" }}</td>
+          <td class="tabular-nums text-sm">{{ c.last_order|date:"Y/m/d"|default:"—" }}</td>
+          <td class="text-right tabular-nums">{{ c.open_tickets }}</td>
+        </tr>{% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters %}<c-no-results />
+    {% else %}<c-empty title="還沒有客戶">顧客在前台註冊或下單後就會出現在這裡。</c-empty>{% endif %}
+  </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "shell/console.html" %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:customers:list' %}">← 客戶列表</a>
+  <h1 class="text-2xl font-semibold">{{ customer.name }}</h1>
+  <c-badge tone="primary">{{ customer.get_tier_display }}</c-badge>
+  <span class="text-sm text-base-content/60">{{ customer.number }}</span>
+</div>
+<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+  <c-stat label="累計消費" value="{{ stats.total|money|default:'—' }}" />
+  <c-stat label="訂單數" :value="stats.n" />
+  <c-stat label="平均客單價" value="{{ avg|money|default:'—' }}" />
+  <c-stat label="最近下單" value="{{ stats.last|date:'Y/m/d'|default:'—' }}" />
+  <c-stat label="退換貨率" value="{% if return_rate is not None %}{{ return_rate|floatformat:1 }}%{% else %}—{% endif %}" />
+</div>
+<div class="grid gap-4 lg:grid-cols-[1fr_320px]">
+  <div class="space-y-4">
+    <section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="ord-h">
+      <h2 id="ord-h" class="border-b border-base-300 px-4 py-2 font-semibold">訂單</h2>
+      <table class="table table-sm"><tbody>
+        {% for o in orders %}<tr><td><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' o.number %}">{{ o.number }}</a></td>
+          <td class="tabular-nums text-sm">{{ o.placed_at|date:"Y/m/d" }}</td><td class="text-right tabular-nums">{{ o.total|money }}</td>
+          <td><c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge></td></tr>
+        {% empty %}<tr><td class="text-base-content/60">沒有訂單</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    {% if tickets is not None %}
+    <section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="tk-h">
+      <h2 id="tk-h" class="border-b border-base-300 px-4 py-2 font-semibold">工單 <span class="text-xs font-normal text-base-content/60">（只列你範圍內的）</span></h2>
+      <table class="table table-sm"><tbody>
+        {% for t in tickets %}<tr><td><a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
+          <td>{{ t.subject }}</td><td><c-badge>{{ t.get_type_display }}</c-badge></td><td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge></td></tr>
+        {% empty %}<tr><td class="text-base-content/60">沒有工單</td></tr>{% endfor %}
+      </tbody></table>
+    </section>{% endif %}
+  </div>
+  <aside class="space-y-4">
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="ct-h">
+      <h2 id="ct-h" class="mb-2 font-semibold">聯絡資訊</h2>
+      {% include "console/customers/_contact.html" %}
+    </section>
+    <section class="rounded-box border border-base-300 bg-base-100 p-4"><h2 class="font-semibold">前台帳號</h2>
+      <p class="mt-1 text-sm">{% if customer.user_id %}已綁定（可以在前台查訂單、申請售後）{% else %}沒有綁定前台帳號{% endif %}</p></section>
+  </aside>
+</div>
+{% endblock %}

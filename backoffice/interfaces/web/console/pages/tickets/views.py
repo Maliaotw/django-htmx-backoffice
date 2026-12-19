@@ -1,0 +1,521 @@
+"""售後工單：收件匣與工單處理頁（整個作品集最重要的一頁）。
+
+view 只呼叫 aftersales 的 selectors 和 services；權限、部門範圍、狀態規則都在 service。
+處理頁的每個動作都只換 #workbench 這一塊，並用 HX-Trigger 跳 Toast。
+"""
+
+from __future__ import annotations
+
+from django.db import transaction
+from django.http import FileResponse, Http404, HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.views import View
+from django.views.generic import TemplateView
+
+from backoffice.domain.aftersales import selectors, services
+from backoffice.domain.aftersales.models import AISuggestion, Ticket, TicketAttachment
+from backoffice.domain.customers.selectors import masked_contact
+from backoffice.domain.orders.models import Order
+from backoffice.domain.orders.selectors import orders as order_qs
+from backoffice.foundation.accounts.access import RequiredPermMixin
+from backoffice.foundation.accounts.models import Department, User
+from backoffice.foundation.accounts.permissions import has_perm, scope_for
+from backoffice.foundation.core.exceptions import DomainError, StaleVersion
+from backoffice.foundation.core.registry import MenuItem
+from backoffice.interfaces.web.shared.htmx import (
+    BatchActionView,
+    Filter,
+    HtmxListView,
+    ModalFormView,
+    done,
+    toast,
+    trigger,
+)
+from backoffice.platform.sysconfig.services import get as setting
+
+from .forms import ReasonForm, TicketCreateForm
+
+SCOPE_LABELS = {"own_dept": "本部門", "dept_tree": "本部門與下層", "all": "全部"}
+PRIORITIES = [(str(k), v) for k, v in Ticket.PRIORITY_LABELS.items()]
+
+
+def _scope_label(user) -> str:
+    label = SCOPE_LABELS.get(scope_for(user, "aftersales.ticket.view"), "")
+    if user.department and label != "全部":
+        return f"{user.department.name}（{label}）"
+    return label
+
+
+class TicketInboxView(HtmxListView):
+    required_perm = "aftersales.ticket.view"
+    menu = MenuItem("售後", "工單收件匣", icon="inbox", order=10)
+    template_name = "console/tickets/list.html"
+    search_fields = ("number", "subject", "description", "customer__name")
+    sort_fields = {
+        "created_at": "created_at",
+        "priority": "priority",
+        "resolve_due": "resolve_due",
+        "updated_at": "updated_at",
+    }
+    default_sort = "-created_at"
+    changed_event = "tickets:changed"
+    filters = (
+        Filter("type", "類型", Ticket.Type.choices),
+        Filter("priority", "急迫度", PRIORITIES, coerce=int),
+        Filter(
+            "status",
+            "狀態",
+            [
+                c
+                for c in Ticket.Status.choices
+                if c[0] not in ("awaiting_receipt", "inspected", "awaiting_refund")
+            ],
+        ),
+    )
+
+    def current_tab(self) -> str:
+        tabs = selectors.inbox_tabs(self.request.user)
+        tab = self.request.GET.get("tab")
+        if tab in tabs:
+            return tab
+        return "mine" if not has_perm(self.request.user, "aftersales.ticket.approve") else "all"
+
+    def get_queryset(self):
+        user = self.request.user
+        cond = selectors.INBOX_TABS[self.current_tab()][1](user)
+        return selectors.tickets_for(user).filter(cond)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        user = self.request.user
+        counts = selectors.tab_counts(user)
+        ctx.update(
+            tab=self.current_tab(),
+            tabs=[(k, selectors.INBOX_TABS[k][0], counts[k]) for k in selectors.inbox_tabs(user)],
+            scope_label=_scope_label(user),
+            can_assign=has_perm(user, "aftersales.ticket.assign"),
+            can_edit=has_perm(user, "aftersales.ticket.edit"),
+            assignees=selectors.assignable_users(user) if has_perm(user, "aftersales.ticket.assign") else [],
+            min_confidence=int(setting("ai.min_confidence")) / 100,
+            types=Ticket.Type.choices,
+            priorities_map=list(Ticket.PRIORITY_LABELS.items()),
+        )
+        return ctx
+
+
+class TicketBatchView(BatchActionView):
+    """批次：指派給某人、採用所選工單的 AI 建議。每張各自走 service，失敗的列出原因。"""
+
+    required_perm = "aftersales.ticket.view"
+    actions = {"assign": "指派", "adopt_ai": "採用 AI 建議"}
+    changed_events = ("tickets:changed",)
+
+    def get_queryset(self, ids):
+        return selectors.tickets_for(self.request.user).filter(pk__in=ids)
+
+    def perform(self, action, objects):
+        user = self.request.user
+        if action == "assign":
+            assignee = User.objects.filter(pk=self.request.POST.get("assignee"), kind=User.Kind.STAFF).first()
+            if assignee is None:
+                return {"ok": 0, "failed": [("全部", "請先選要指派給誰")]}
+            return services.batch_assign(user, objects, assignee)
+        ok, failed = 0, []
+        for ticket in objects:
+            try:
+                services.review_suggestion(user, ticket, decision="accept")
+                ok += 1
+            except DomainError as exc:
+                failed.append((ticket.number, str(exc)))
+        return {"ok": ok, "failed": failed}
+
+
+def _ticket_or_404(user, number) -> Ticket:
+    ticket = selectors.tickets_for(user).filter(number=number).first()
+    if ticket is None:
+        raise Http404
+    return ticket
+
+
+def workbench_context(request, ticket: Ticket) -> dict:
+    user = request.user
+    ticket = selectors.tickets_for(user).prefetch_related("lines__order_line").get(pk=ticket.pk)
+    suggestion = AISuggestion.objects.filter(ticket=ticket).select_related("department").first()
+    depts = list(Department.objects.filter(code__in=["cs-1", "cs-2"]))
+    if ticket.department and ticket.department not in depts:
+        depts.insert(0, ticket.department)
+    customer = ticket.customer
+    recent_orders = order_qs().filter(customer=customer)[:5]
+    min_conf = int(setting("ai.min_confidence")) / 100
+    show_ai = suggestion is not None and (
+        suggestion.status != AISuggestion.Status.READY or (suggestion.confidence or 0) >= min_conf
+    )
+    can = {
+        code.split(".")[-1]: has_perm(user, code)
+        for code in (
+            "aftersales.ticket.edit",
+            "aftersales.ticket.assign",
+            "aftersales.ticket.approve",
+            "aftersales.ticket.close",
+            "aftersales.ticket.reply",
+            "ai.classify.run",
+        )
+    }
+    can["rerun"] = can.pop("run")
+    S = Ticket.Status
+    return {
+        "ticket": ticket,
+        "ai": suggestion if show_ai else None,
+        "ai_hidden": suggestion is not None and not show_ai,
+        "ai_fields": _ai_fields(ticket, suggestion, depts) if suggestion else [],
+        "timeline": selectors.timeline(ticket),
+        "types": Ticket.Type.choices,
+        "statuses": Ticket.Status.choices,
+        "sub_reasons": Ticket.SubReason.choices,
+        "priorities": PRIORITIES,
+        "departments": depts,
+        "assignees": selectors.assignable_users(user, ticket) if can["assign"] else [],
+        "customer": customer,
+        "contact": masked_contact(customer),
+        "recent_orders": recent_orders,
+        "past_tickets": Ticket.objects.filter(customer=customer).exclude(pk=ticket.pk).count(),
+        "can": can,
+        "can_request_info": can["edit"] and ticket.status == S.IN_PROGRESS,
+        "can_request_approval": can["edit"]
+        and ticket.needs_decision
+        and ticket.status in (S.IN_PROGRESS, S.AWAITING_CUSTOMER)
+        and not ticket.approval_requested_at,
+        "can_decide": can["approve"]
+        and ticket.needs_decision
+        and ticket.status in (S.IN_PROGRESS, S.AWAITING_CUSTOMER),
+        "can_close": can["close"]
+        and (
+            ticket.status in (S.APPROVED, S.REJECTED)
+            or (
+                not ticket.needs_decision
+                and ticket.status in (S.PENDING_ASSIGN, S.IN_PROGRESS, S.AWAITING_CUSTOMER)
+            )
+        ),
+        "refund_amount": ticket.refund_amount,
+        "approval_threshold": int(setting("aftersales.approval_threshold")),
+    }
+
+
+def _ai_fields(ticket, suggestion, depts):
+    labels = {
+        "type": dict(Ticket.Type.choices),
+        "sub_reason": dict(Ticket.SubReason.choices),
+        "priority": Ticket.PRIORITY_LABELS,
+        "department": {str(d.pk): d.name for d in depts},
+    }
+    current = {
+        "type": ticket.type,
+        "sub_reason": ticket.sub_reason,
+        "priority": ticket.priority,
+        "department": str(ticket.department_id) if ticket.department_id else None,
+    }
+    out = []
+    for field, label in (
+        ("type", "類型"),
+        ("sub_reason", "子原因"),
+        ("priority", "急迫度"),
+        ("department", "負責部門"),
+    ):
+        value = suggestion.values()[field]
+        out.append(
+            {
+                "name": field,
+                "label": label,
+                "value": value,
+                "display": labels[field].get(value, value) if value not in (None, "") else "—",
+                "current": current[field],
+                "same": str(value) == str(current[field]),
+            }
+        )
+    return out
+
+
+def render_workbench(request, ticket, message: str = "", level: str = "success", status: int = 200):
+    response = render(
+        request, "console/tickets/_workbench.html", workbench_context(request, ticket), status=status
+    )
+    events = {"tickets:changed": {}}
+    if message:
+        events["toast"] = toast(message, level)
+    return trigger(response, events)
+
+
+class TicketDetailView(RequiredPermMixin, TemplateView):
+    required_perm = "aftersales.ticket.view"
+    template_name = "console/tickets/detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(workbench_context(self.request, _ticket_or_404(self.request.user, self.kwargs["number"])))
+        return ctx
+
+
+class WorkbenchPartView(RequiredPermMixin, View):
+    """GET：重抓工作台（AI 建議產生中時每 2 秒輪詢）。"""
+
+    required_perm = "aftersales.ticket.view"
+
+    def get(self, request, number):
+        ticket = _ticket_or_404(request.user, number)
+        response = render_workbench(request, ticket)
+        suggestion = AISuggestion.objects.filter(ticket=ticket).first()
+        if request.GET.get("poll") and not (suggestion and suggestion.status == AISuggestion.Status.PENDING):
+            response.status_code = 286 if request.headers.get("HX-Target") == "ai-poll" else 200
+        return response
+
+
+class _ActionView(RequiredPermMixin, View):
+    """處理頁上的一個動作：成功回新的工作台加 Toast；版本過期就重新載入工作台並提示。"""
+
+    success = "已更新"
+
+    def act(self, request, ticket, version):
+        raise NotImplementedError
+
+    def post(self, request, number):
+        ticket = _ticket_or_404(request.user, number)
+        raw = request.POST.get("version", "")
+        version = int(raw) if raw.isdigit() else None
+        try:
+            message = self.act(request, ticket, version) or self.success
+        except StaleVersion as exc:
+            return render_workbench(request, ticket, f"{exc}（已重新載入最新內容）", "warning")
+        return render_workbench(request, ticket, message)
+
+
+class ClassifyView(_ActionView):
+    required_perm = "aftersales.ticket.edit"
+
+    def act(self, request, ticket, version):
+        values = {
+            k: request.POST[k] for k in ("type", "sub_reason", "priority", "department") if k in request.POST
+        }
+        services.update_classification(request.user, ticket, expected_version=version, **values)
+        return "已儲存分類"
+
+
+class AssignView(_ActionView):
+    required_perm = "aftersales.ticket.assign"
+
+    def act(self, request, ticket, version):
+        assignee = get_object_or_404(User, pk=request.POST.get("assignee"), kind=User.Kind.STAFF)
+        services.assign(request.user, ticket, assignee, expected_version=version)
+        return f"已指派給 {assignee.name}"
+
+
+class AIReviewView(_ActionView):
+    required_perm = "aftersales.ticket.edit"
+
+    def act(self, request, ticket, version):
+        decision = request.POST.get("decision", "")
+        if decision == "pick":
+            suggestion = AISuggestion.objects.get(ticket=ticket)
+            final = {}
+            for field, value in suggestion.values().items():
+                final[field] = value if request.POST.get(f"take_{field}") else request.POST.get(field) or None
+            decision = (
+                "accept" if all(request.POST.get(f"take_{f}") for f in suggestion.values()) else "modify"
+            )
+            services.review_suggestion(
+                request.user, ticket, decision=decision, final=final, expected_version=version
+            )
+        else:
+            services.review_suggestion(request.user, ticket, decision=decision, expected_version=version)
+        return {"accept": "已採用 AI 建議", "modify": "已依你的修改採用", "ignore": "已忽略 AI 建議"}[
+            decision
+        ]
+
+
+class AIRerunView(_ActionView):
+    required_perm = "ai.classify.run"
+
+    def act(self, request, ticket, version):
+        services.request_rerun(request.user, ticket)
+        return "已排入 AI 重新分類，完成後會自動更新"
+
+
+class RequestApprovalView(_ActionView):
+    required_perm = "aftersales.ticket.edit"
+
+    def act(self, request, ticket, version):
+        services.request_approval(
+            request.user, ticket, note=request.POST.get("note", ""), expected_version=version
+        )
+        return "已送主管核准"
+
+
+class ApproveView(_ActionView):
+    required_perm = "aftersales.ticket.approve"
+
+    def act(self, request, ticket, version):
+        services.approve(request.user, ticket, expected_version=version)
+        return "已核准，已通知顧客"
+
+
+class CloseView(_ActionView):
+    required_perm = "aftersales.ticket.close"
+
+    def act(self, request, ticket, version):
+        services.close(request.user, ticket, expected_version=version)
+        return "已結案"
+
+
+class ReplyView(_ActionView):
+    required_perm = "aftersales.ticket.reply"
+
+    def act(self, request, ticket, version):
+        visibility = request.POST.get("visibility", "public")
+        with transaction.atomic():
+            attachments = [
+                services.add_attachment(request.user, ticket, f) for f in request.FILES.getlist("files")[:5]
+            ]
+            services.add_message(
+                request.user,
+                ticket,
+                body=request.POST.get("body", ""),
+                visibility=visibility,
+                attachments=attachments,
+            )
+        return "已送出回覆" if visibility == "public" else "已加內部備註"
+
+
+class _ReasonModalView(RequiredPermMixin, View):
+    """要寫原因的動作（駁回、請顧客補資料）：先開 Modal，送出後關 Modal 並換掉工作台。"""
+
+    title = ""
+    submit_label = "送出"
+    required = True
+    label = "原因"
+    help_text = ""
+
+    def form(self, data=None):
+        return ReasonForm(data, required=self.required, label=self.label, help_text=self.help_text)
+
+    def get(self, request, number):
+        ticket = _ticket_or_404(request.user, number)
+        return render(
+            request,
+            "console/tickets/_reason_modal.html",
+            {
+                "form": self.form(),
+                "title": self.title,
+                "submit_label": self.submit_label,
+                "ticket": ticket,
+                "action": request.path,
+            },
+        )
+
+    def post(self, request, number):
+        ticket = _ticket_or_404(request.user, number)
+        form = self.form(request.POST)
+        if not form.is_valid():
+            return render(
+                request,
+                "console/tickets/_reason_modal.html",
+                {
+                    "form": form,
+                    "title": self.title,
+                    "submit_label": self.submit_label,
+                    "ticket": ticket,
+                    "action": request.path,
+                },
+                status=422,
+            )
+        message = self.act(request, ticket, form.cleaned_data["reason"])
+        response = render_workbench(request, ticket, message)
+        response["HX-Retarget"] = "#workbench"
+        response["HX-Reswap"] = "outerHTML"
+        return trigger(response, {"modal:close": {}})
+
+
+class RejectView(_ReasonModalView):
+    required_perm = "aftersales.ticket.approve"
+    title = "駁回退換貨"
+    submit_label = "駁回"
+    label = "駁回理由（會讓顧客看到）"
+
+    def act(self, request, ticket, reason):
+        services.reject(request.user, ticket, reason=reason)
+        return "已駁回，已通知顧客"
+
+
+class RequestInfoView(_ReasonModalView):
+    required_perm = "aftersales.ticket.edit"
+    title = "請顧客補充資料"
+    submit_label = "送出並轉待顧客回覆"
+    label = "要請顧客提供什麼（會寄給顧客）"
+
+    def act(self, request, ticket, reason):
+        services.request_info(request.user, ticket, reason=reason)
+        return "已請顧客補充資料"
+
+
+class TicketCreateView(ModalFormView):
+    """客服代建工單（電話客訴等）。從訂單頁開啟。"""
+
+    required_perm = "aftersales.ticket.create"
+    form_class = TicketCreateForm
+    title = "建立工單"
+    submit_label = "建立"
+
+    def get_object(self):
+        number = self.request.GET.get("order") or self.request.POST.get("order")
+        return get_object_or_404(
+            Order.objects.select_related("customer").prefetch_related("lines"), number=number
+        )
+
+    def get_form_kwargs(self):
+        return {"order": self.object}
+
+    def render_form(self, form, status=200):
+        response = super().render_form(form, status)
+        return response
+
+    def form_valid(self, form):
+        d = form.cleaned_data
+        lines = [services.LineIn(line, 1) for line in self.object.lines.filter(pk__in=d["lines"])]
+        self.created = services.create_ticket(
+            self.request.user,
+            customer=self.object.customer,
+            order=self.object,
+            type=d["type"],
+            subject=d["subject"],
+            description=d["description"],
+            lines=lines,
+        )
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        form = self.get_form(request.POST)
+        if form.is_valid():
+            try:
+                self.form_valid(form)
+            except DomainError as exc:
+                form.add_error(None, str(exc))
+            else:
+                response = HttpResponse(status=204)
+                response["HX-Redirect"] = f"/console/tickets/{self.created.number}/"
+                return response
+        return self.render_form(form, status=422)
+
+
+class AttachmentView(RequiredPermMixin, View):
+    """附件下載：要能看這張工單（部門範圍）才拿得到，不走公開的 media 網址。"""
+
+    required_perm = "aftersales.ticket.view"
+
+    def get(self, request, pk):
+        att = get_object_or_404(TicketAttachment, pk=pk)
+        if not selectors.tickets_for(request.user).filter(pk=att.ticket_id).exists():
+            raise Http404
+        return FileResponse(
+            att.file.open("rb"), as_attachment=False, filename=att.filename, content_type=att.content_type
+        )
+
+
+__all__ = ["done", "toast"]

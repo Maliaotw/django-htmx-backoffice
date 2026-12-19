@@ -58,6 +58,12 @@ def grants(user) -> dict[str, str]:
     if data is None:
         data = _compute(user)
         cache.set(key, data, CACHE_TTL)
+    scopes = getattr(user, "_bo_token_scopes", None)
+    if scopes is not None:
+        # 用權杖呼叫 API：有效權限 = 角色的碼 ∩ 權杖 scope，權杖永遠不會比人大
+        from fnmatch import fnmatchcase
+
+        data = {c: s for c, s in data.items() if any(fnmatchcase(c, p) for p in scopes)}
     user._bo_grants = data
     return data
 

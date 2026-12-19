@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.urls import include, path
 
 urlpatterns = [
+    path("api/v1/", include("backoffice.interfaces.api.urls")),
     path("console/", include("backoffice.interfaces.web.console.urls")),
     path("superadmin/", include("backoffice.interfaces.web.superadmin.urls")),
     path("", include("backoffice.interfaces.web.portal.urls")),

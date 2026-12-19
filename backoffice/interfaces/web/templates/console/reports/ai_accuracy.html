@@ -1,0 +1,43 @@
+{% extends "shell/console.html" %}
+{% load static %}
+{% block title %}AI 分類準確率{% endblock %}
+{% block content %}
+<script src="{% static 'js/vendor/echarts.min.js' %}"></script>
+<c-page-header title="AI 分類準確率" subtitle="依客服採納或修改 AI 建議的紀錄計算；忽略的建議不算。只算你範圍內的工單。">
+  <c-slot name="actions">
+    <div class="join">{% for d, label in "7:近 7 天,30:近 30 天,0:全部"|split_pairs %}<a class="btn btn-sm join-item {% if days|stringformat:'s' == d %}btn-active{% endif %}" href="?days={{ d }}">{{ label }}</a>{% endfor %}</div>
+  </c-slot>
+</c-page-header>
+{% if not data.reviewed_count %}
+  <div class="rounded-box border border-base-300 bg-base-100"><c-empty title="這段期間還沒有審核紀錄">客服在工單處理頁採用或修改 AI 建議後，這裡就會有數字。</c-empty></div>
+{% else %}
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+  <c-stat label="審核筆數" :value="data.reviewed_count" />
+  <c-stat label="全部採納" value="{% widthratio data.fully_accepted_rate 1 100 %}%" hint="四個欄位都沒改" />
+  {% for f in data.fields %}{% if forloop.counter <= 3 %}<c-stat label="{{ f.label }}採納率" value="{% widthratio f.accept_rate 1 100 %}%" />{% endif %}{% endfor %}
+</div>
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="fields-h">
+    <h2 id="fields-h" class="font-semibold">各欄位採納率與最常被改的組合</h2>
+    {% for f in data.fields %}
+      <div class="mt-3">
+        <div class="flex items-center gap-2 text-sm"><span class="w-20">{{ f.label }}</span>
+          <progress class="progress progress-secondary flex-1" value="{% widthratio f.accept_rate 1 100 %}" max="100" aria-label="{{ f.label }}採納率"></progress>
+          <span class="w-12 text-right tabular-nums">{% widthratio f.accept_rate 1 100 %}%</span></div>
+        {% if f.most_corrected %}<ul class="ml-20 mt-1 text-xs text-base-content/70">{% for c in f.most_corrected|slice:":3" %}<li>AI 說「{{ c.from_label|default:"（空）" }}」→ 改成「{{ c.to_label|default:"（空）" }}」{{ c.count }} 次</li>{% endfor %}</ul>{% endif %}
+      </div>
+    {% endfor %}
+  </section>
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="conf-h">
+    <h2 id="conf-h" class="font-semibold">信心分數與正確率</h2>
+    <p class="text-xs text-base-content/60">「正確」指類型和子原因都被採納。看信心高的建議是不是真的比較準，決定要不要調高顯示門檻。</p>
+    <c-chart id="conf-chart" :option="chart_json" caption="依 AI 信心分數分組的正確率與筆數">
+      <table class="table table-sm"><thead><tr><th scope="col">信心分數</th><th scope="col" class="text-right">筆數</th><th scope="col" class="text-right">正確率</th></tr></thead>
+        <tbody>{% for b in data.confidence_buckets %}<tr><td>{% widthratio b.min 1 100 %}–{% widthratio b.max 1 100 %}%</td><td class="text-right tabular-nums">{{ b.count }}</td>
+          <td class="text-right tabular-nums">{% if b.accuracy is not None %}{% widthratio b.accuracy 1 100 %}%{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table>
+    </c-chart>
+  </section>
+</div>
+<p class="mt-4 text-sm text-base-content/70">示範站用的是「假模型」（關鍵字規則，不花錢）。它的規則是對照 300 則標好答案的工單寫的，所以這裡的數字偏樂觀；換成真模型後，同一頁就能比較兩者。</p>
+{% endif %}
+{% endblock %}

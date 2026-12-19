@@ -97,6 +97,22 @@ ICONS = {
         'M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'
     ),
     "logout": mark_safe('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
+    "cart": mark_safe(
+        '<path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>'
+        '<circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'
+    ),
+    "inbox": mark_safe('<path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'),
+    "tag": mark_safe('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
+    "chart": mark_safe('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    "user": mark_safe('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    "code": mark_safe('<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>'),
+    "sparkles": mark_safe(
+        '<path d="M12 3l1.8 4.7L18 9.5l-4.2 1.8L12 16l-1.8-4.7L6 9.5l4.2-1.8z"/>'
+        '<path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'
+    ),
+    "clip": mark_safe(
+        '<path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>'
+    ),
     "building": mark_safe(
         '<path d="M4 21V5l8-2v18M12 9h8v12"/><path d="M8 8v0M8 12v0M8 16v0M16 13v0M16 17v0"/>'
     ),
@@ -115,3 +131,95 @@ TASK_TONES = {
 @register.filter
 def task_tone(status: str) -> str:
     return TASK_TONES.get(status, "neutral")
+
+
+@register.filter
+def money(value) -> str:
+    """NT$1,280（台灣習慣，整數元）。"""
+    if value in (None, ""):
+        return ""
+    try:
+        from decimal import Decimal
+
+        return f"NT${Decimal(value):,.0f}"
+    except (ValueError, ArithmeticError):
+        return str(value)
+
+
+ORDER_TONES = {
+    "pending_payment": "warning",
+    "paid": "info",
+    "picking": "info",
+    "shipped": "primary",
+    "completed": "success",
+    "cancelled": "neutral",
+}
+TICKET_TONES = {
+    "new": "info",
+    "pending_assign": "warning",
+    "in_progress": "primary",
+    "awaiting_customer": "neutral",
+    "approved": "success",
+    "rejected": "error",
+    "closed": "neutral",
+}
+PRIORITY_TONES = {4: "error", 3: "error", 2: "warning", 1: "neutral"}
+
+
+@register.filter
+def order_tone(status: str) -> str:
+    return ORDER_TONES.get(status, "neutral")
+
+
+@register.filter
+def ticket_tone(status: str) -> str:
+    return TICKET_TONES.get(status, "neutral")
+
+
+@register.filter
+def priority_tone(priority) -> str:
+    return PRIORITY_TONES.get(priority or 0, "neutral")
+
+
+def _duration(seconds: float) -> str:
+    minutes = int(abs(seconds) // 60)
+    if minutes < 60:
+        return f"{max(minutes, 1)} 分"
+    hours, minutes = divmod(minutes, 60)
+    if hours < 48:
+        return f"{hours} 小時" + (f" {minutes} 分" if minutes and hours < 10 else "")
+    return f"{hours // 24} 天"
+
+
+@register.simple_tag
+def sla(ticket):
+    """SLA 文字與顏色：剩 2 小時內黃色、逾時紅色，顏色之外一定有文字。"""
+    from django.utils import timezone
+
+    due = ticket.due_at
+    if due is None:
+        return format_html('<span class="text-base-content/50">—</span>')
+    left = (due - timezone.now()).total_seconds()
+    if left < 0:
+        return format_html(
+            '<span class="badge badge-sm badge-error whitespace-nowrap">逾時 {}</span>', _duration(left)
+        )
+    if left < 2 * 3600:
+        return format_html(
+            '<span class="badge badge-sm badge-warning whitespace-nowrap">剩 {}</span>', _duration(left)
+        )
+    return format_html(
+        '<span class="text-sm tabular-nums text-base-content/70 whitespace-nowrap">剩 {}</span>',
+        _duration(left),
+    )
+
+
+@register.filter
+def label_of(value, choices) -> str:
+    return dict(choices).get(value, value or "")
+
+
+@register.filter
+def split_pairs(value: str):
+    """ "7:近 7 天,30:近 30 天" → [("7", "近 7 天"), ("30", "近 30 天")]。模板裡做小型選單用。"""
+    return [tuple(part.split(":", 1)) for part in value.split(",")]

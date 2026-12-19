@@ -32,6 +32,7 @@ from backoffice.interfaces.web.shared.htmx import (
     toast,
     trigger,
 )
+from backoffice.platform.ai import gateway as ai_gateway
 from backoffice.platform.sysconfig import services as sysconfig
 from backoffice.platform.tasks.models import TaskRun
 
@@ -51,6 +52,7 @@ class OverviewView(RequiredPermMixin, TemplateView):
             check_messages=checks.run_checks(tags=["backoffice"]),
             user_counts=dict(User.objects.values_list("kind").annotate(n=Count("pk"))),
             recent_audit=AuditLog.objects.all()[:8],
+            ai=ai_gateway.usage_summary(30),
         )
         return ctx
 
@@ -166,6 +168,7 @@ class PermissionImpactView(RequiredPermMixin, View):
                 "perm": perm,
                 "code": code,
                 "pages": catalog.pages_for_perm(code),
+                "endpoints": [e for e in catalog.api_endpoints() if e.required_perm == code],
                 "roles": roles,
             },
         )

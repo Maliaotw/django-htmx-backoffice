@@ -1,8 +1,24 @@
 {% extends "shell/portal.html" %}
 {% block title %}我的訂單{% endblock %}
 {% block content %}
-<c-page-header title="我的訂單" />
-<div class="rounded-box border border-base-300 bg-base-100">
-  <c-empty title="還沒有訂單">訂單與售後申請會在下一期加入。</c-empty>
+<c-page-header title="我的訂單" subtitle="送達後 7 天內可以申請退換貨；其他問題可以到「客服工單」聯絡我們。" />
+<div class="space-y-3">
+  {% for row in orders %}{% with o=row.order %}
+  <article class="rounded-box border border-base-300 bg-base-100 p-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <a class="link link-hover font-semibold tabular-nums" href="{% url 'portal:order-detail' o.number %}">{{ o.number }}</a>
+      <span class="text-sm text-base-content/60">{{ o.placed_at|date:"Y/m/d" }}</span>
+      <c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge>
+      <span class="ml-auto font-semibold tabular-nums">{{ o.total|money }}</span>
+    </div>
+    <p class="mt-1 text-sm text-base-content/70">{% for l in o.lines.all %}{{ l.product_name }}{% if l.options %}（{{ l.options_label }}）{% endif %} × {{ l.quantity }}{% if not forloop.last %}、{% endif %}{% endfor %}</p>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      {% if row.ticket %}<a class="badge badge-info badge-sm" href="{% url 'portal:ticket-detail' row.ticket.number %}">售後進度：{{ row.ticket.get_status_display }}</a>{% endif %}
+      {% if row.can_apply %}<a class="btn btn-sm btn-primary ml-auto" href="{% url 'portal:apply' o.number %}">申請售後</a>{% endif %}
+    </div>
+  </article>{% endwith %}
+  {% empty %}
+  <div class="rounded-box border border-base-300 bg-base-100"><c-empty title="還沒有訂單">下單後就會出現在這裡。</c-empty></div>
+  {% endfor %}
 </div>
 {% endblock %}

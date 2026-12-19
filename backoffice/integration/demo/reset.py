@@ -13,7 +13,7 @@ from backoffice.domain.aftersales.models import AISuggestionReview, Ticket, Tick
 from backoffice.domain.catalog.models import SKU, Category, Product
 from backoffice.domain.customers.models import Customer
 from backoffice.domain.orders.models import Order
-from backoffice.foundation.accounts.models import Department, Role, User
+from backoffice.foundation.accounts.models import Department, PersonalAccessToken, Role, User
 from backoffice.foundation.core.models import AuditLog, Sequence
 from backoffice.platform.ai.models import AICall
 from backoffice.platform.notifications.models import Notification, NotificationPreference
@@ -57,6 +57,7 @@ def wipe() -> None:
     NotificationPreference.objects.all().delete()
     TaskRun.objects.all().delete()
     AuditLog.objects.all().delete()
+    PersonalAccessToken.objects.all().delete()
     Setting.objects.all().delete()
     Sequence.objects.all().delete()
     # 示範期間別人建立的帳號、角色、部門也一起還原
@@ -86,8 +87,13 @@ def seed_all(
         log(f"工單 {stats['tickets'] + 1}")
         from django.core.cache import cache
 
+        from backoffice.foundation.accounts.services.tokens import issue_demo_token
+
+        now = timezone.now()
+        for key in ("agent", "cs-lead"):
+            issue_demo_token(o["users"][key], now)
         cache.clear()
         DemoState.objects.update_or_create(
-            key="default", defaults={"last_reset_at": timezone.now(), "summary": {**stats, "skus": len(skus)}}
+            key="default", defaults={"last_reset_at": now, "summary": {**stats, "skus": len(skus)}}
         )
     return stats

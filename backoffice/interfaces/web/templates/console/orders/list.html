@@ -1,0 +1,53 @@
+{% extends "shell/console.html" %}
+{% block title %}訂單列表{% endblock %}
+{% block content %}
+<c-page-header title="訂單" :count="page_obj.paginator.count" subtitle="第 1 期只讀；出貨、取消、退款和手動建單在第 2 期加入。" />
+<nav class="tabs tabs-border mb-3" aria-label="訂單狀態">
+  {% for value, label in tabs %}<a role="tab" class="tab {% if value == tab %}tab-active{% endif %}" href="?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋訂單編號、客戶姓名或 Email"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">訂單列表，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr>
+        <c-th key="number" label="訂單編號" /><c-th key="placed_at" label="下單時間" /><th scope="col">客戶</th>
+        <th scope="col" class="text-right">品項</th><c-th key="total" label="金額" /><th scope="col">狀態</th><th scope="col">付款</th>
+      </tr></thead>
+      <tbody>
+        {% for o in rows %}
+        <tr>
+          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:orders:detail' o.number %}" hx-boost="false">{{ o.number }}</a></td>
+          <td class="tabular-nums">{{ o.placed_at|date:"Y/m/d H:i" }}</td>
+          <td>{{ o.customer.name }} {% if o.customer.tier != "regular" %}<c-badge>{{ o.customer.get_tier_display }}</c-badge>{% endif %}</td>
+          <td class="text-right tabular-nums">{{ o.line_count }}</td>
+          <td class="text-right tabular-nums">{{ o.total|money }}</td>
+          <td><c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge></td>
+          <td class="text-sm">{{ o.get_payment_status_display }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters or tab %}<c-no-results />
+    {% else %}<c-empty title="還沒有訂單">訂單來自前台下單與示範資料；手動建單在第 2 期。</c-empty>{% endif %}
+  </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

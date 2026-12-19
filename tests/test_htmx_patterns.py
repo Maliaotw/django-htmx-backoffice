@@ -42,7 +42,7 @@ def test_active_filter(client, demo):
 def test_scope_limits_list(client, demo):
     login_as(client, demo["cs-lead"])  # 客服部與下層
     emails = {u.email for u in client.get("/console/settings/people/", **HX).context["rows"]}
-    assert emails == {"agent@demo.test", "agent2@demo.test", "cs-lead@demo.test"}
+    assert emails == {"agent@demo.test", "agent2@demo.test", "agent3@demo.test", "cs-lead@demo.test"}
 
 
 def test_modal_form_validation_and_success(client, demo):
