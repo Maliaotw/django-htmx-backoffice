@@ -229,7 +229,7 @@ def test_superadmin_demo_page_and_manual_reset(demo, monkeypatch):
     page = c.get("/superadmin/demo/").content.decode()
     assert "立即重置示範資料" in page
     assert c.post("/superadmin/demo/", **HX).status_code == 204
-    assert calls == [{"manual": True}]
+    assert calls == [{"manual": True, "requested_by": demo["superadmin"].name}]
     r = c.post("/superadmin/demo/", **HX)  # 10 分鐘內第二次
     assert "稍後再試" in toast(r) and len(calls) == 1
     assert AuditLog.objects.filter(action="示範資料.手動重置").exists()
