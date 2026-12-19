@@ -15,6 +15,13 @@ dependencies = [
     "whitenoise>=6.12,<7",
     "gunicorn>=27,<28",
     "honcho>=2.0.0",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+    "django-filter>=26.2",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "faker>=40.83.0",
+    "drf-spectacular-sidecar>=2026.10.1",
 ]
 
 [dependency-groups]
@@ -79,6 +86,35 @@ layers = [
     "backoffice.foundation.accounts",
     "backoffice.foundation.core",
 ]
+
+[[tool.importlinter.contracts]]
+name = "domain 內：主檔 → 訂單 → 售後，只能往下依賴"
+type = "layers"
+layers = [
+    "backoffice.domain.aftersales",
+    "backoffice.domain.orders",
+    "backoffice.domain.catalog | backoffice.domain.customers",
+]
+
+[[tool.importlinter.contracts]]
+name = "畫面與 API 互不 import"
+type = "independence"
+modules = [
+    "backoffice.interfaces.web",
+    "backoffice.interfaces.api",
+]
+
+[[tool.importlinter.contracts]]
+name = "只有 interfaces.api 可以 import DRF"
+type = "forbidden"
+source_modules = [
+    "backoffice.foundation",
+    "backoffice.platform",
+    "backoffice.domain",
+    "backoffice.integration",
+    "backoffice.interfaces.web",
+]
+forbidden_modules = ["rest_framework", "drf_spectacular", "django_filters"]
 
 [[tool.importlinter.contracts]]
 name = "只有 interfaces 可以 import 網頁層套件（cotton）"

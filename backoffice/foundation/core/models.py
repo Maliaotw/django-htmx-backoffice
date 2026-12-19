@@ -93,3 +93,16 @@ class AuditLog(UUIDModel):
 
     def __str__(self):
         return f"{self.actor_label} {self.action} {self.target_repr}"
+
+
+class Sequence(models.Model):
+    """給人看的流水編號（例如 T-20261219-0007）：每個鍵一列，取號時鎖住這一列。"""
+
+    key = models.CharField(max_length=50, primary_key=True)
+    value = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "流水號"
+
+    def __str__(self):
+        return f"{self.key}={self.value}"

@@ -27,6 +27,10 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django_cotton",
+    "rest_framework",
+    "django_filters",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",
     # foundation
     "backoffice.foundation.core",
     "backoffice.foundation.accounts",
@@ -34,6 +38,14 @@ INSTALLED_APPS = [
     "backoffice.platform.sysconfig",
     "backoffice.platform.notifications",
     "backoffice.platform.tasks",
+    "backoffice.platform.ai",
+    # domain
+    "backoffice.domain.catalog",
+    "backoffice.domain.customers",
+    "backoffice.domain.orders",
+    "backoffice.domain.aftersales",
+    # integration
+    "backoffice.integration.demo",
     # interfaces
     "backoffice.interfaces.web.shared",
     "backoffice.interfaces.web.portal",

@@ -1,0 +1,93 @@
+"""清空並重灌示範資料。只在 demo／dev／test 環境可以跑。"""
+
+from __future__ import annotations
+
+import random
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from backoffice.domain.aftersales.models import AISuggestionReview, Ticket, TicketEvent
+from backoffice.domain.catalog.models import SKU, Category, Product
+from backoffice.domain.customers.models import Customer
+from backoffice.domain.orders.models import Order
+from backoffice.foundation.accounts.models import Department, Role, User
+from backoffice.foundation.core.models import AuditLog, Sequence
+from backoffice.platform.ai.models import AICall
+from backoffice.platform.notifications.models import Notification, NotificationPreference
+from backoffice.platform.sysconfig.models import Setting
+from backoffice.platform.tasks.models import TaskRun
+
+from . import business, org
+from .models import DemoState
+
+
+class NotAllowed(RuntimeError):
+    pass
+
+
+def _check_env() -> None:
+    if getattr(settings, "ENVIRONMENT", "dev") == "prod":
+        raise NotAllowed("正式環境不能建立或重灌示範資料")
+
+
+def is_stale(hours: float) -> bool:
+    state = DemoState.objects.filter(key="default").first()
+    if state is None or state.last_reset_at is None or not Customer.all_objects.exists():
+        return True
+    return timezone.now() - state.last_reset_at > timedelta(hours=hours)
+
+
+@transaction.atomic
+def wipe() -> None:
+    _check_env()
+    AISuggestionReview.objects.all().delete()
+    TicketEvent.objects.all().delete()
+    Ticket.objects.all().delete()
+    Order.objects.all().delete()
+    Customer.all_objects.all().delete()
+    SKU.all_objects.all().delete()
+    Product.all_objects.all().delete()
+    for cat in Category.objects.order_by("-path"):
+        cat.delete()
+    AICall.objects.all().delete()
+    Notification.objects.all().delete()
+    NotificationPreference.objects.all().delete()
+    TaskRun.objects.all().delete()
+    AuditLog.objects.all().delete()
+    Setting.objects.all().delete()
+    Sequence.objects.all().delete()
+    # 示範期間別人建立的帳號、角色、部門也一起還原
+    User.objects.exclude(email__in=org.DEMO_EMAILS).delete()
+    Role.objects.exclude(key__in=[r[0] for r in org.ROLES]).delete()
+    keep = {d[0] for d in org.DEPARTMENTS}
+    for dept in Department.objects.exclude(code__in=keep).order_by("-path"):
+        dept.delete()
+
+
+def seed_all(
+    *, customers: int = 2000, seed: int = 42, password: str = "demo-password-2026", log=print
+) -> dict:
+    _check_env()
+    rng = random.Random(seed)
+    with transaction.atomic():
+        wipe()
+        o = org.seed_org(password)
+        skus = business.seed_catalog()
+        log(f"商品：{len(skus)} 個 SKU")
+        stats = business.seed_customers_and_orders(
+            rng, skus, customers=customers, demo_user=o["users"]["customer"]
+        )
+        log(f"客戶 {stats['customers']}、訂單 {stats['orders']}（購買行為來源：{stats['source']}）")
+        stats.update(business.seed_tickets(rng, staff=o["users"]))
+        business.seed_demo_customer_ticket(o["users"])
+        log(f"工單 {stats['tickets'] + 1}")
+        from django.core.cache import cache
+
+        cache.clear()
+        DemoState.objects.update_or_create(
+            key="default", defaults={"last_reset_at": timezone.now(), "summary": {**stats, "skus": len(skus)}}
+        )
+    return stats
