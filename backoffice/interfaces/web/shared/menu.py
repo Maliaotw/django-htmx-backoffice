@@ -48,5 +48,19 @@ def build(request, realm: str) -> list[Group]:
                 active=current == page.url_name,
             )
         )
+    # 子頁（例如編輯、匯出）也要亮起所屬選單：沒有完全相同的 view 時，取網址前綴最長的那一項
+    if not any(e.active for g in groups.values() for e in g.entries):
+        candidates = [e for g in groups.values() for e in g.entries if request.path.startswith(e.url)]
+        if candidates:
+            max(candidates, key=lambda e: len(e.url)).active = True
     order = {g: i for i, g in enumerate(MENU_GROUP_ORDER)}
     return sorted(groups.values(), key=lambda g: order.get(g.label, len(order)))
+
+
+def breadcrumb(realm_label: str, groups: list[Group]) -> list[str]:
+    """頂列顯示的位置：入口名稱 › 選單分組 › 目前頁面。"""
+    for group in groups:
+        for entry in group.entries:
+            if entry.active:
+                return [realm_label, group.label, entry.label]
+    return [realm_label]

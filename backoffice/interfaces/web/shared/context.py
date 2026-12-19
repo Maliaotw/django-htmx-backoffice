@@ -17,5 +17,6 @@ def shell(request):
     }
     if realm and user is not None and user.is_authenticated and user.identity == realm.key:
         ctx["menu_groups"] = menu.build(request, realm.key)
+        ctx["breadcrumb"] = menu.breadcrumb(realm.label, ctx["menu_groups"])
         ctx["user_theme"] = user.theme
     return ctx

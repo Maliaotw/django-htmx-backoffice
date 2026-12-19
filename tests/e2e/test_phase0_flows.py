@@ -51,6 +51,7 @@ def test_04_people_list_htmx_patterns(page, errors):
     demo_login(page, "店長")
     _menu(page).get_by_role("link", name="部門、人員與角色").click()
     page.wait_for_url("**/console/settings/people/")
+    expect(page.get_by_label("目前位置")).to_have_text(re.compile(r"後台\s*›\s*設定\s*›\s*部門、人員與角色"))
     page.evaluate("window.__noReload = 1")
 
     # 搜尋只換片段，網址同步

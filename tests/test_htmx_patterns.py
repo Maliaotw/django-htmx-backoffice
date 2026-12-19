@@ -127,3 +127,12 @@ def test_readonly_settings_page_for_console(client, demo):
     login_as(client, demo["manager"])
     html = client.get("/console/settings/").content.decode()
     assert "唯讀" in html and "晴木選物" in html
+
+
+def test_topbar_shows_readable_location(client, demo):
+    login_as(client, demo["manager"])
+    r = client.get("/console/settings/people/")
+    assert r.context["breadcrumb"] == ["後台", "設定", "部門、人員與角色"]
+    html = r.content.decode()
+    assert 'aria-current="page">部門、人員與角色<' in html
+    assert "console:people" not in html
