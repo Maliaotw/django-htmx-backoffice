@@ -119,8 +119,7 @@ def test_m10_customer_portal_on_a_phone(phone):
     ).click()
     expect(page.get_by_role("heading", name="申請售後")).to_be_visible()
     fits(page, "申請售後")
-    page.get_by_label("類型").select_option("complaint")
-    page.locator("select[name^=qty_]").first.select_option("1")
+    page.get_by_label("類型").select_option("complaint")  # 客訴不用選品項，品項表會收起來
     page.get_by_role("button", name="下一步").first.click()
     page.get_by_label("主旨").fill("手機上申請：包裝破損")
     page.get_by_label("說明").fill("外盒壓扁了，裡面的杯子還好，想反映一下。")

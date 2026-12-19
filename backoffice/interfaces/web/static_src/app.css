@@ -83,4 +83,7 @@ body { line-height: 1.6; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-@view-transition { navigation: auto; }
+/* 換頁淡入只在桌面寬度開：手機換頁時網址列或鍵盤會改變視窗大小，瀏覽器會中止轉場並丟錯 */
+@media (min-width: 1024px) {
+  @view-transition { navigation: auto; }
+}
