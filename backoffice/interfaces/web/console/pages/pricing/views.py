@@ -10,6 +10,7 @@ from django.views.generic import TemplateView
 
 from backoffice.domain.catalog import selectors as catalog
 from backoffice.domain.catalog.models import SKU
+from backoffice.domain.customers import tiers as tier_rules
 from backoffice.domain.customers.models import Customer
 from backoffice.domain.pricing import selectors, services
 from backoffice.domain.pricing.models import PriceRule
@@ -278,6 +279,6 @@ class TierView(RequiredPermMixin, TemplateView):
             rows.append({"value": value, "label": label, "count": counts.get(value, 0), "rules": rules})
         ctx.update(
             rows=rows,
-            upgrade=[("一般 → 銀卡", "近一年消費滿 NT$10,000"), ("銀卡 → 金卡", "近一年消費滿 NT$30,000")],
+            upgrade=tier_rules.rules_text(),
         )
         return ctx

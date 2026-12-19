@@ -11,6 +11,13 @@
   </div>
   <span class="badge badge-primary badge-lg" data-testid="tier">{{ customer.get_tier_display }}會員</span>
 </div>
+{% if upgrade %}
+<section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="upgrade" data-testid="upgrade">
+  <h2 id="upgrade" class="font-semibold">升級{{ upgrade.label }}</h2>
+  <progress class="progress progress-primary mt-2 w-full" value="{{ upgrade.percent }}" max="100" aria-label="升級進度 {{ upgrade.percent }}%"></progress>
+  <p class="mt-1 text-sm">近一年消費 {{ upgrade.spent|money }}，{% if upgrade.remaining %}再 {{ upgrade.remaining|money }} 就達到{{ upgrade.label }}門檻（{{ upgrade.threshold|money }}）。{% else %}已經達到{{ upgrade.label }}門檻，店家調整等級後就會生效。{% endif %}</p>
+</section>
+{% endif %}
 
 <div class="mt-6 grid gap-4 lg:grid-cols-2">
   <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="offers">
