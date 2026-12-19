@@ -2,8 +2,8 @@ from backoffice.foundation.core import registry as r
 
 r.permission("tasks.run.manage", "管理部門的任務", description="看部門內所有人的任務，並可取消、重試")
 r.scope_rule("tasks.taskrun", department_field="department")
-r.notification_type("tasks.finished", "任務完成")
-r.notification_type("tasks.failed", "任務失敗")
+r.notification_type("tasks.finished", "任務完成", audiences=(r.CONSOLE, r.SUPERADMIN))
+r.notification_type("tasks.failed", "任務失敗", audiences=(r.CONSOLE, r.SUPERADMIN))
 
 r.setting(
     "tasks.result_retention_days",

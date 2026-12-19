@@ -22,11 +22,31 @@
       <span class="mr-auto self-center text-sm text-warning" x-show="dirty" x-cloak>有尚未儲存的變更</span>
       <button class="btn btn-primary">儲存</button></div>{% endif %}
   </form>
-  <aside class="rounded-box border border-base-300 bg-base-100 p-4">
+  <aside class="space-y-4">
+  {% if stock_levels is not None %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="stock-h"
+           hx-get="{{ request.path }}" hx-trigger="stock:changed from:body" hx-select="#stock-card" hx-target="#stock-card" hx-swap="outerHTML" hx-disinherit="*">
+    <div id="stock-card">
+    <h2 id="stock-h" class="font-semibold">各倉庫存</h2>
+    <table class="table table-sm mt-2">
+      <thead><tr><th scope="col">倉庫</th><th scope="col" class="text-right">可用</th><th scope="col" class="text-right">在庫</th><th scope="col" class="text-right">安全</th></tr></thead>
+      <tbody>{% for lv in stock_levels %}
+        <tr><td>{{ lv.warehouse.name }}</td><td class="text-right tabular-nums {% if lv.is_low %}font-semibold text-error{% endif %}">{{ lv.available }}{% if lv.is_low %}<span class="sr-only">（低於安全庫存）</span>{% endif %}</td>
+          <td class="text-right tabular-nums">{{ lv.on_hand }}</td>
+          <td class="text-right tabular-nums">{% if request.user|can:"inventory.stock.adjust" %}<button class="link link-hover tabular-nums" hx-get="{% url 'console:stock:safety' lv.pk %}" hx-target="#modal-content" aria-label="設定{{ lv.warehouse.name }}的安全庫存，目前 {{ lv.safety_stock }}">{{ lv.safety_stock }}</button>{% else %}{{ lv.safety_stock }}{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-base-content/60">你看得到的倉庫都還沒有這個 SKU。</td></tr>{% endfor %}</tbody>
+    </table>
+    <a class="link mt-1 inline-block text-sm" href="{% url 'console:stock:movements' %}?sku={{ sku.code }}">看這個 SKU 的異動紀錄</a>
+    {% if request.user|can:"inventory.po.edit" %} · <a class="link text-sm" href="{% url 'console:purchases:create' %}?sku={{ sku.code }}">建進貨單</a>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">同商品的其他規格</h2>
     <ul class="mt-2 space-y-1 text-sm">{% for s in siblings %}<li>{% if s.pk == sku.pk %}<strong>{{ s.options_label|default:"單一規格" }}</strong>{% else %}<a class="link link-hover" href="{% url 'console:products:edit' s.code %}">{{ s.options_label|default:"單一規格" }}</a>{% endif %} <span class="font-mono text-xs text-base-content/60">{{ s.code }}</span></li>{% endfor %}</ul>
     <p class="mt-3 text-sm text-base-content/70">品牌：{{ sku.product.brand|default:"—" }}</p>
     <p class="mt-1 text-sm text-base-content/70">{{ sku.product.description }}</p>
+  </section>
   </aside>
 </div>
 </div>

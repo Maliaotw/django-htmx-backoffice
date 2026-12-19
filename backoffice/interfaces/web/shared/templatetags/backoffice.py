@@ -116,6 +116,12 @@ ICONS = {
     "clip": mark_safe(
         '<path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>'
     ),
+    "warehouse": mark_safe('<path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/>'),
+    "truck": mark_safe(
+        '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/>'
+        '<circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'
+    ),
+    "clipboard": mark_safe('<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 12h6M9 16h4"/>'),
     "building": mark_safe(
         '<path d="M4 21V5l8-2v18M12 9h8v12"/><path d="M8 8v0M8 12v0M8 16v0M16 13v0M16 17v0"/>'
     ),
@@ -167,6 +173,30 @@ TICKET_TONES = {
     "closed": "neutral",
 }
 PRIORITY_TONES = {4: "error", 3: "error", 2: "warning", 1: "neutral"}
+
+
+PO_TONES = {"draft": "warning", "ordered": "info", "partial": "primary", "received": "success"}
+COUNT_TONES = {"counting": "info", "review": "warning", "approved": "success"}
+
+
+@register.filter
+def po_tone(status: str) -> str:
+    return PO_TONES.get(status, "neutral")
+
+
+@register.filter
+def count_tone(status: str) -> str:
+    return COUNT_TONES.get(status, "neutral")
+
+
+@register.filter
+def signed(value) -> str:
+    """+3、−2、0：數量的正負號一定寫出來，不只靠顏色。"""
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return ""
+    return f"+{n}" if n > 0 else (f"−{-n}" if n < 0 else "0")
 
 
 @register.filter

@@ -11,11 +11,28 @@
 
 {% for phase, items in coming_up %}
 <section class="mb-4 rounded-box border-2 border-dashed border-base-300 bg-base-100 p-4" aria-labelledby="coming-h-{{ forloop.counter }}">
-  <h2 id="coming-h-{{ forloop.counter }}" class="font-semibold">你這個角色的主要工作在{{ phase }}上線</h2>
-  <p class="mt-1 text-sm text-base-content/70">目前是第 1 期（售後與 AI 分類），左邊選單是你現在就能用的頁面。接下來會加：</p>
+  <h2 id="coming-h-{{ forloop.counter }}" class="font-semibold">你這個角色還有工作在{{ phase }}陸續上線</h2>
+  <p class="mt-1 text-sm text-base-content/70">左邊選單是你現在就能用的頁面。接下來會加：</p>
   <ul class="mt-2 list-inside list-disc text-sm">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
 </section>
 {% endfor %}
+
+{% if stock_cards %}
+<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <a href="{% url 'console:stock:list' %}?low=1" class="block"><c-stat label="低於安全庫存" :value="stock_cards.low" hint="每天早上通知倉管與採購" /></a>
+  {% if stock_cards.to_receive is not None %}<a href="{% url 'console:purchases:list' %}?tab=ordered,partial" class="block"><c-stat label="待入庫進貨單" :value="stock_cards.to_receive" hint="{% if stock_cards.late %}其中 {{ stock_cards.late }} 張過了預計到貨日{% endif %}" /></a>{% endif %}
+  {% if stock_cards.review is not None %}<a href="{% url 'console:stocktakes:list' %}?status=review" class="block"><c-stat label="盤點待審核" :value="stock_cards.review" /></a>{% endif %}
+</div>
+{% if low_levels %}
+<section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="low-h">
+  <h2 id="low-h" class="font-semibold">最缺的 5 個</h2>
+  <ul class="mt-2 divide-y divide-base-300 text-sm">{% for lv in low_levels %}
+    <li class="flex items-center gap-2 py-1.5"><span class="font-mono text-xs">{{ lv.sku.code }}</span><span class="flex-1 truncate">{{ lv.sku.product.name }}</span><span class="text-base-content/60">{{ lv.warehouse.name }}</span>
+      <span class="tabular-nums text-error">可用 {{ lv.available }}</span><span class="tabular-nums text-base-content/60">／安全 {{ lv.safety_stock }}</span>
+      {% if request.user|can:"inventory.po.edit" %}<a class="btn btn-ghost btn-xs" href="{% url 'console:purchases:create' %}?sku={{ lv.sku.code }}">補貨</a>{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endif %}
 
 {% if sales %}
 <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

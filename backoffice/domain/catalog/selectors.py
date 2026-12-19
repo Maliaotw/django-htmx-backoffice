@@ -25,3 +25,9 @@ def category_tree() -> list[dict]:
 
 def can_view_cost(user) -> bool:
     return has_perm(user, "catalog.sku.view_cost")
+
+
+def suppliers():
+    from .models import Supplier
+
+    return Supplier.objects.filter(is_active=True)

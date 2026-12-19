@@ -3,7 +3,7 @@
 Django + htmx 的後台模板，示範情境是一家虛構的台灣網路商店「晴木選物」的電商售後。
 這是作品集：重點在分層、權限設計、可重複使用的 htmx 互動模式，以及把耗時工作安全地丟到背景。
 
-目前是**第 1 期：售後**。示範站：<https://django-htmx-backoffice.onrender.com/accounts/login/>
+目前做到**第 2 期（庫存，定價與退換貨流程進行中）**。示範站：<https://django-htmx-backoffice.onrender.com/accounts/login/>
 （免費主機，閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右）。
 
 ## 3 分鐘看重點
@@ -50,6 +50,23 @@ uv run python manage.py seed_demo
 uv run python manage.py runserver
 uv run celery -A config worker -l info   # 另一個終端機：任務中心需要
 ```
+
+## 第 2 期 2a：庫存
+
+| 項目 | 內容 |
+| --- | --- |
+| 倉庫 | 北倉、北倉瑕疵倉（不可售）、南倉；資料範圍跟著倉庫的負責部門走，北倉的倉管只看得到北倉 |
+| 流水帳 | 數量只能經過 service 改：每筆異動寫一列 `StockMovement`（在庫變動、保留變動、異動後結存、來源單據、操作者），同一個交易裡 `select_for_update` 更新結存；異動紀錄頁唯讀 |
+| 庫存總覽 | 每 SKU 每倉的在庫、已保留、可用、在途（已下單未入庫）、安全庫存；篩低庫存、有在途；調整（原因必填、單次上限）、安全庫存、調撥都是 Modal |
+| 進貨單 | 草稿 → 下單 → 分批收貨入庫（收超過未收量會被擋）→ 已入庫；收貨通知建單人；版本號防兩人同時收 |
+| 盤點 | 建單時凍結系統數 → 盤點表（大輸入框、掃條碼跳到該列、Enter 跳下一列、離開就存）→ 送審 → 店長核准才調整；差異 = 實盤 − 建單時系統數，盤點期間的出貨不會被蓋掉；可退回重盤 |
+| 補貨提醒 | 每天早上檢查可用低於安全庫存的 SKU，每倉一則通知給該倉倉管與採購，附建議採購量（近 30 天日均出貨 × 天數 + 安全庫存 − 可用 − 在途）；同一筆 24 小時內不重複 |
+| 分層 | 庫存只認得商品主檔；庫存和訂單、售後互不 import（import-linter 擋），下單扣庫存、退貨入庫這類流程之後由 integration 層訂閱事件串起來 |
+| API | `/warehouses`、`/stock-levels`、`/stock-movements`（游標分頁）、`/stock-adjustments`（冪等）、`/purchase-orders`（建立、收貨，ETag） |
+| 示範資料 | 由近 30 天的訂單反推預留與出貨，加上進貨入庫與盤點；期初 = 結存 − 窗口內異動，所以每一列的結存都是真的累計；刻意讓 5 個 SKU 低於安全庫存 |
+
+試試看：用「採購」登入 → 儀表板「最缺的 5 個」按補貨 → 建進貨單、下單；換「倉管」登入收貨入庫（可以先收一部分）→
+庫存總覽和異動紀錄看得到；倉管建盤點單、填數量送審，換「店長」核准，差異會寫進異動紀錄。
 
 ## 第 1 期做了什麼
 
@@ -141,7 +158,8 @@ flowchart TB
   subgraph domain
     aftersales[aftersales 售後工單、AI 建議與審核]
     orders[orders 訂單與出貨]
-    catalog[catalog 商品]
+    inventory[inventory 倉庫、庫存流水帳、進貨、盤點]
+    catalog[catalog 商品、供應商]
     customers[customers 客戶]
   end
   subgraph platform
@@ -157,6 +175,7 @@ flowchart TB
   interfaces --> integration --> domain --> platform --> foundation
   api --> domain
   aftersales --> orders --> catalog
+  inventory --> catalog
   orders --> customers
   accounts --> core
 ```
@@ -180,7 +199,7 @@ uv run pytest                                        # 需要 PostgreSQL（DATAB
 ```
 
 CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔，再用 docker compose 起整套服務，
-以 Playwright 在真的瀏覽器裡走第 0 期與第 1 期的驗收流程（截圖存成 artifact）。
+以 Playwright 在真的瀏覽器裡走第 0、1、2 期的驗收流程（截圖存成 artifact）。
 
 `permissions.lock` 記每個權限碼開啟哪些頁面與選單；PR 改到權限時，審閱者在 diff 裡就看得到。
 
@@ -189,8 +208,8 @@ CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔，再�
 | 期 | 內容 |
 | --- | --- |
 | 0 骨架 | core、accounts、RBAC、三入口、htmx 模式、CRUD 基底、Celery 基底、任務中心、通知中心、系統設定、權限矩陣基本版、compose、CI |
-| **1 售後（這一版）** | 商品、基本客戶、訂單（狀態與查詢）、售後工單、AI 分類與準確率報表、seed_demo 完整資料、DRF 最小版 API、公開 demo 站 |
-| 2 庫存與定價 | 庫存、跨模組流程、客戶專屬折扣、代客下單、報表註冊表、匯入匯出、前台 API、工單的待收貨／驗收／退款 |
+| 1 售後 | 商品、基本客戶、訂單（狀態與查詢）、售後工單、AI 分類與準確率報表、seed_demo 完整資料、DRF 最小版 API、公開 demo 站 |
+| **2 庫存與定價（進行中）** | 庫存、跨模組流程、客戶專屬折扣、代客下單、報表註冊表、匯入匯出、前台 API、工單的待收貨／驗收／退款 |
 | 3 客戶關係與 AI 查詢 | RFM 分群、客戶 360、自然語言問報表、Playwright 端到端測試、AI 服務拆成 FastAPI |
 
 ## 資料來源與授權

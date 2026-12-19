@@ -18,6 +18,16 @@ DEPARTMENTS = [
 ]
 
 CATALOG_VIEW = ["catalog.category.view", "catalog.sku.view"]
+STOCK_WORK = [
+    "inventory.stock.view",
+    "inventory.stock.adjust",
+    "inventory.stock.transfer",
+    "inventory.po.view",
+    "inventory.po.receive",
+    "inventory.return.inspect",
+    "inventory.stocktake.view",
+    "inventory.stocktake.edit",
+]
 TICKET_WORK = [
     "aftersales.ticket.view",
     "aftersales.ticket.create",
@@ -62,8 +72,8 @@ ROLES = [
         "倉管",
         "console",
         "own_dept",
-        "商品與出貨（庫存在第 2 期）",
-        [*CATALOG_VIEW, "orders.order.view"],
+        "本倉的庫存、收貨入庫、調撥、盤點",
+        [*CATALOG_VIEW, "orders.order.view", *STOCK_WORK],
     ),
     (
         "sales",
@@ -96,15 +106,27 @@ ROLES = [
             "accounts.user.view",
             "accounts.user.edit",
             "sysconfig.setting.view",
+            "inventory.stock.view",
+            "inventory.po.view",
+            "inventory.stocktake.view",
+            "inventory.stocktake.approve",
         ],
     ),
     (
         "purchaser",
         "採購",
         "console",
-        "own_dept",
-        "商品主檔與成本",
-        [*CATALOG_VIEW, "catalog.sku.create", "catalog.sku.edit", "catalog.sku.view_cost"],
+        "all",
+        "商品主檔與成本、進貨單、各倉庫存",
+        [
+            *CATALOG_VIEW,
+            "catalog.sku.create",
+            "catalog.sku.edit",
+            "catalog.sku.view_cost",
+            "inventory.stock.view",
+            "inventory.po.view",
+            "inventory.po.edit",
+        ],
     ),
 ]
 

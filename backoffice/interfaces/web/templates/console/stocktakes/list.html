@@ -1,0 +1,48 @@
+{% extends "shell/console.html" %}
+{% block title %}盤點{% endblock %}
+{% block content %}
+<c-page-header title="盤點" :count="page_obj.paginator.count" subtitle="建單時凍結系統數 → 填實盤數 → 送審 → 主管核准後依差異調整庫存。盤點期間的其他異動不會被蓋掉。">
+  <c-slot name="actions"><c-can perm="inventory.stocktake.edit"><button class="btn btn-primary" hx-get="{% url 'console:stocktakes:create' %}" hx-target="#modal-content">建立盤點單</button></c-can></c-slot>
+</c-page-header>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <label class="input input-sm w-64"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋單號或備註"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">盤點單，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr><c-th key="number" label="盤點單號" /><th scope="col">倉庫</th><th scope="col">範圍</th><th scope="col" class="text-right">已盤</th><th scope="col" class="text-right">有差異</th><th scope="col">狀態</th><c-th key="created_at" label="建立" /></tr></thead>
+      <tbody>
+        {% for c in rows %}
+        <tr>
+          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:stocktakes:detail' c.number %}">{{ c.number }}</a></td>
+          <td class="text-sm">{{ c.warehouse.name }}</td>
+          <td class="text-sm">{{ c.category.name|default:"整個倉庫" }}</td>
+          <td class="text-right tabular-nums">{{ c.counted_lines }} / {{ c.total_lines }}</td>
+          <td class="text-right tabular-nums">{{ c.diff_lines }}</td>
+          <td><c-badge tone="{{ c.status|count_tone }}">{{ c.get_status_display }}</c-badge></td>
+          <td class="text-sm"><span class="tabular-nums">{{ c.created_at|date:"Y/m/d" }}</span> {{ c.created_by.name|default:"" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters %}<c-no-results />
+    {% else %}<c-empty title="還沒有盤點單">按「建立盤點單」選倉庫和分類。</c-empty>{% endif %}
+  </div>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

@@ -20,11 +20,7 @@ RANGES = {"1": ("今天", 1), "7": ("7 天", 7), "30": ("30 天", 30)}
 
 # 示範站：主要工作還在後續期的角色，儀表板直接說清楚，免得以為選單漏做
 COMING_UP = {
-    "warehouse": (
-        "第 2 期",
-        ["庫存總覽與異動紀錄", "退貨驗收（良品回庫、瑕疵入瑕疵倉）", "進貨單與入庫", "盤點"],
-    ),
-    "purchaser": ("第 2 期", ["進貨單與入庫", "低庫存提醒"]),
+    "warehouse": ("第 2 期", ["退貨驗收（良品回庫、瑕疵入瑕疵倉）"]),
     "sales": (
         "第 2、3 期",
         ["客戶專屬折扣與試算（第 2 期）", "代客下單（第 2 期）", "RFM 客戶分群與客戶 360（第 3 期）"],
@@ -97,6 +93,25 @@ class DashboardView(RequiredPermMixin, TemplateView):
                 avg=Avg(F("first_responded_at") - F("created_at"))
             )["avg"]
             ctx["avg_first_response"] = round(responded.total_seconds() / 3600, 1) if responded else None
+        if has_perm(user, "inventory.stock.view"):
+            from backoffice.domain.inventory import selectors as inventory
+            from backoffice.domain.inventory.models import PurchaseOrder, StockCount
+
+            today = timezone.localdate()
+            pos = inventory.purchase_orders(user).filter(status__in=PurchaseOrder.OPEN)
+            ctx["stock_cards"] = {
+                "low": inventory.levels(user).filter(inventory.low_condition()).count(),
+                "to_receive": pos.count() if has_perm(user, "inventory.po.view") else None,
+                "late": pos.filter(expected_at__lt=today).count()
+                if has_perm(user, "inventory.po.view")
+                else 0,
+                "review": inventory.stock_counts(user).filter(status=StockCount.Status.REVIEW).count()
+                if has_perm(user, "inventory.stocktake.view")
+                else None,
+            }
+            ctx["low_levels"] = (
+                inventory.levels(user).filter(inventory.low_condition()).order_by("available_qty")[:5]
+            )
         if has_perm(user, "ai.report.view"):
             acc = tickets.ai_accuracy(user, days=days if days > 1 else 7)
             ctx["ai_rate"] = acc["fully_accepted_rate"]

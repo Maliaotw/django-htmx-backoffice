@@ -217,7 +217,7 @@ def test_throttle_returns_429(demo):
     assert codes[:3] == [200, 200, 200] and codes[3] == 429
 
 
-def test_schema_has_33_operations_with_permissions(demo, client):
+def test_schema_operations_all_have_permissions(demo, client):
     from django.urls import reverse
 
     schema = json.loads(client.get(reverse("api:schema")).content)
@@ -227,7 +227,7 @@ def test_schema_has_33_operations_with_permissions(demo, client):
         for method, op in item.items()
         if method in {"get", "post", "patch", "put", "delete"}
     ]
-    assert len(ops) == 33
+    assert len(ops) == 41  # 第 1 期 33 支 + 第 2 期 2a 庫存 8 支
     assert all("x-permission" in op for _, _, op in ops)
     assert "bearerAuth" in schema["components"]["securitySchemes"]
 

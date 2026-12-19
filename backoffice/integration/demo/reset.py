@@ -46,6 +46,16 @@ def wipe() -> None:
     AISuggestionReview.objects.all().delete()
     TicketEvent.objects.all().delete()
     Ticket.objects.all().delete()
+    from backoffice.domain.catalog.models import Supplier
+    from backoffice.domain.inventory import models as inv
+
+    inv.StockMovement.objects.all().delete()
+    inv.StockCount.objects.all().delete()
+    inv.GoodsReceipt.objects.all().delete()
+    inv.PurchaseOrder.objects.all().delete()
+    inv.StockLevel.objects.all().delete()
+    inv.Warehouse.objects.all().delete()
+    Supplier.objects.all().delete()
     Order.objects.all().delete()
     Customer.all_objects.all().delete()
     SKU.all_objects.all().delete()
@@ -85,6 +95,11 @@ def seed_all(
         stats.update(business.seed_tickets(rng, staff=o["users"]))
         business.seed_demo_customer_ticket(o["users"])
         log(f"工單 {stats['tickets'] + 1}")
+        from .inventory_seed import seed_inventory
+
+        inv = seed_inventory(rng, skus, o["users"])
+        log(f"庫存異動 {inv['movements']}、進貨單 {inv['purchase_orders']}、低庫存 {inv['low_stock']}")
+        stats.update({f"inventory_{k}": v for k, v in inv.items()})
         from django.core.cache import cache
 
         from backoffice.foundation.accounts.services.tokens import issue_demo_token

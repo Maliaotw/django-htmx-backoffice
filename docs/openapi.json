@@ -3,7 +3,7 @@
     "info": {
         "title": "晴木選物 後台 API",
         "version": "1.0.0",
-        "description": "Django + htmx 後台模板的 REST API（第 1 期）。認證：同站 session，或 `Authorization: Bearer bo_pat_…`。每個操作的 `x-permission` 寫出需要的權限碼；有效權限 = 角色的碼 ∩ 權杖 scope。錯誤一律 application/problem+json。"
+        "description": "Django + htmx 後台模板的 REST API（第 1 期售後、第 2 期庫存）。認證：同站 session，或 `Authorization: Bearer bo_pat_…`。每個操作的 `x-permission` 寫出需要的權限碼；有效權限 = 角色的碼 ∩ 權杖 scope。錯誤一律 application/problem+json。"
     },
     "paths": {
         "/ai/accuracy": {
@@ -513,6 +513,241 @@
                 "x-permission": "orders.order.view"
             }
         },
+        "/purchase-orders": {
+            "get": {
+                "operationId": "listPurchaseOrders",
+                "summary": "進貨單列表",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "cancelled",
+                                    "draft",
+                                    "ordered",
+                                    "partial",
+                                    "received"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPurchaseOrderOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.po.view"
+            },
+            "post": {
+                "operationId": "createPurchaseOrder",
+                "summary": "建立進貨單（草稿，可選直接下單）；進價帶 SKU 成本",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "24 小時內重送回同一結果"
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurchaseOrderInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurchaseOrderInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurchaseOrderInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurchaseOrderOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.po.edit"
+            }
+        },
+        "/purchase-orders/{purchase_order_id}": {
+            "get": {
+                "operationId": "getPurchaseOrder",
+                "summary": "單一進貨單（回 ETag）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "purchase_order_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurchaseOrderOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.po.view"
+            }
+        },
+        "/purchase-orders/{purchase_order_id}/receive": {
+            "post": {
+                "operationId": "receivePurchaseOrder",
+                "summary": "收貨入庫（可分批；收超過未收量回 422）",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "可選：版本不符回 412"
+                    },
+                    {
+                        "in": "path",
+                        "name": "purchase_order_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReceiveInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReceiveInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReceiveInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurchaseOrderOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.po.receive"
+            }
+        },
         "/skus": {
             "get": {
                 "operationId": "listSkus",
@@ -633,6 +868,224 @@
                     }
                 },
                 "x-permission": "catalog.sku.view"
+            }
+        },
+        "/stock-adjustments": {
+            "post": {
+                "operationId": "createStockAdjustment",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "手動調整庫存（原因必填，產生一筆異動）",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "24 小時內重送回同一結果"
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdjustmentInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdjustmentInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AdjustmentInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MovementOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.stock.adjust"
+            }
+        },
+        "/stock-levels": {
+            "get": {
+                "operationId": "listStockLevels",
+                "summary": "庫存水位（每 SKU 每倉一筆）",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "below_safety",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "只看低於安全庫存的"
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "sku",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "SKU 代碼"
+                    },
+                    {
+                        "in": "query",
+                        "name": "warehouse",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "倉庫代碼"
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedStockLevelOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.stock.view"
+            }
+        },
+        "/stock-movements": {
+            "get": {
+                "operationId": "listStockMovements",
+                "summary": "庫存異動流水帳（只讀，新的在前，游標分頁）",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "sku",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "type",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "adjustment",
+                                    "defect_transfer",
+                                    "opening",
+                                    "purchase_receipt",
+                                    "reserve_release",
+                                    "return_receipt",
+                                    "sale_reserve",
+                                    "shipment",
+                                    "stocktake",
+                                    "transfer_in",
+                                    "transfer_out"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "warehouse",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedMovementOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.stock.view"
             }
         },
         "/tasks": {
@@ -1808,6 +2261,39 @@
                 },
                 "x-permission": "aftersales.ticket.edit"
             }
+        },
+        "/warehouses": {
+            "get": {
+                "operationId": "listWarehouses",
+                "summary": "倉庫（只列你範圍內的）",
+                "tags": [
+                    "inventory"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/WarehouseOut"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "inventory.stock.view"
+            }
         }
     },
     "components": {
@@ -1868,6 +2354,32 @@
                     "links",
                     "status",
                     "task_id"
+                ]
+            },
+            "AdjustmentInRequest": {
+                "type": "object",
+                "properties": {
+                    "stock_level_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "description": "正數增加、負數減少，不能是 0"
+                    },
+                    "reason": {
+                        "$ref": "#/components/schemas/StockMovementReasonEnum"
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "quantity",
+                    "reason",
+                    "stock_level_id"
                 ]
             },
             "AssignInRequest": {
@@ -2059,7 +2571,7 @@
                         "readOnly": true
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/KindEnum"
+                        "$ref": "#/components/schemas/EventOutKindEnum"
                     },
                     "from_status": {
                         "type": "string",
@@ -2095,7 +2607,7 @@
                     "kind"
                 ]
             },
-            "KindEnum": {
+            "EventOutKindEnum": {
                 "enum": [
                     "created",
                     "status_changed",
@@ -2239,6 +2751,95 @@
                 ],
                 "type": "string",
                 "description": "* `public` - 回覆顧客\n* `internal` - 內部備註"
+            },
+            "MovementOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "時間"
+                    },
+                    "sku_code": {
+                        "type": "string"
+                    },
+                    "warehouse": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StockMovementTypeEnum"
+                            }
+                        ],
+                        "title": "類型"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": -2147483648,
+                        "title": "在庫變動"
+                    },
+                    "reserved_delta": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": -2147483648,
+                        "title": "保留變動"
+                    },
+                    "on_hand_after": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": -2147483648,
+                        "title": "異動後在庫"
+                    },
+                    "reserved_after": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": -2147483648,
+                        "title": "異動後保留"
+                    },
+                    "reason": {
+                        "title": "原因",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/StockMovementReasonEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
+                    "note": {
+                        "type": "string",
+                        "title": "備註",
+                        "maxLength": 200
+                    },
+                    "source_type": {
+                        "type": "string",
+                        "title": "來源單據類型",
+                        "maxLength": 30
+                    },
+                    "source_ref": {
+                        "type": "string",
+                        "title": "來源單據編號",
+                        "maxLength": 40
+                    },
+                    "actor": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "on_hand_after",
+                    "sku_code",
+                    "type",
+                    "warehouse"
+                ]
             },
             "NotificationOut": {
                 "type": "object",
@@ -2447,6 +3048,52 @@
                 "type": "string",
                 "description": "* `pending_payment` - 待付款\n* `paid` - 已付款\n* `picking` - 揀貨中\n* `shipped` - 已出貨\n* `completed` - 已完成\n* `cancelled` - 已取消"
             },
+            "POLineInRequest": {
+                "type": "object",
+                "properties": {
+                    "sku_code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "quantity",
+                    "sku_code"
+                ]
+            },
+            "POLineOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "sku_code": {
+                        "type": "string"
+                    },
+                    "quantity_ordered": {
+                        "type": "integer"
+                    },
+                    "quantity_received": {
+                        "type": "integer"
+                    },
+                    "outstanding": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "outstanding",
+                    "quantity_ordered",
+                    "quantity_received",
+                    "sku_code"
+                ]
+            },
             "PaginatedCustomerOutList": {
                 "type": "object",
                 "required": [
@@ -2511,6 +3158,25 @@
                     }
                 }
             },
+            "PaginatedMovementOutList": {
+                "type": "object",
+                "required": [
+                    "next_cursor",
+                    "items"
+                ],
+                "properties": {
+                    "next_cursor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MovementOut"
+                        }
+                    }
+                }
+            },
             "PaginatedNotificationOutList": {
                 "type": "object",
                 "required": [
@@ -2563,6 +3229,32 @@
                     }
                 }
             },
+            "PaginatedPurchaseOrderOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PurchaseOrderOut"
+                        }
+                    }
+                }
+            },
             "PaginatedSkuOutList": {
                 "type": "object",
                 "required": [
@@ -2585,6 +3277,32 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/SkuOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedStockLevelOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StockLevelOut"
                         }
                     }
                 }
@@ -2670,6 +3388,132 @@
                 "type": "string",
                 "description": "* `unpaid` - 未付款\n* `paid` - 已付款\n* `refunded` - 已退款"
             },
+            "PurchaseOrderInRequest": {
+                "type": "object",
+                "properties": {
+                    "supplier": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "供應商代碼",
+                        "maxLength": 20
+                    },
+                    "warehouse": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "入庫倉代碼（一般倉）",
+                        "maxLength": 20
+                    },
+                    "expected_at": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/POLineInRequest"
+                        }
+                    },
+                    "place_order": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "建立後直接下單（否則是草稿）"
+                    }
+                },
+                "required": [
+                    "lines",
+                    "supplier",
+                    "warehouse"
+                ]
+            },
+            "PurchaseOrderOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "title": "進貨單號",
+                        "maxLength": 20
+                    },
+                    "supplier": {
+                        "type": "string"
+                    },
+                    "warehouse": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PurchaseOrderStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "expected_at": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "預計到貨"
+                    },
+                    "note": {
+                        "type": "string",
+                        "title": "備註",
+                        "maxLength": 200
+                    },
+                    "ordered_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "下單時間"
+                    },
+                    "received_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "全部入庫時間"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "版本"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/POLineOut"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "lines",
+                    "number",
+                    "supplier",
+                    "warehouse"
+                ]
+            },
+            "PurchaseOrderStatusEnum": {
+                "enum": [
+                    "draft",
+                    "ordered",
+                    "partial",
+                    "received",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `draft` - 草稿\n* `ordered` - 已下單\n* `partial` - 部分入庫\n* `received` - 已入庫\n* `cancelled` - 已取消"
+            },
             "ReadAll": {
                 "type": "object",
                 "properties": {
@@ -2690,6 +3534,42 @@
                         "maxLength": 1000
                     }
                 }
+            },
+            "ReceiveInRequest": {
+                "type": "object",
+                "properties": {
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReceiveLineInRequest"
+                        }
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "lines"
+                ]
+            },
+            "ReceiveLineInRequest": {
+                "type": "object",
+                "properties": {
+                    "line_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "line_id",
+                    "quantity"
+                ]
             },
             "Ref": {
                 "type": "object",
@@ -2834,6 +3714,91 @@
                 ],
                 "type": "string",
                 "description": "* `active` - 上架\n* `inactive` - 下架\n* `draft` - 草稿"
+            },
+            "StockLevelOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "sku_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "sku_code": {
+                        "type": "string"
+                    },
+                    "product_name": {
+                        "type": "string"
+                    },
+                    "warehouse": {
+                        "type": "string"
+                    },
+                    "on_hand": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": -2147483648,
+                        "title": "在庫"
+                    },
+                    "reserved": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": -2147483648,
+                        "title": "已保留"
+                    },
+                    "available": {
+                        "type": "integer"
+                    },
+                    "safety_stock": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "安全庫存"
+                    },
+                    "below_safety": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "available",
+                    "below_safety",
+                    "id",
+                    "product_name",
+                    "sku_code",
+                    "sku_id",
+                    "warehouse"
+                ]
+            },
+            "StockMovementReasonEnum": {
+                "enum": [
+                    "damaged",
+                    "lost",
+                    "found",
+                    "sample",
+                    "correction",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `damaged` - 破損報廢\n* `lost` - 遺失\n* `found` - 盤盈找回\n* `sample` - 樣品領用\n* `correction` - 前次登錄錯誤\n* `other` - 其他"
+            },
+            "StockMovementTypeEnum": {
+                "enum": [
+                    "opening",
+                    "purchase_receipt",
+                    "sale_reserve",
+                    "reserve_release",
+                    "shipment",
+                    "return_receipt",
+                    "defect_transfer",
+                    "transfer_out",
+                    "transfer_in",
+                    "stocktake",
+                    "adjustment"
+                ],
+                "type": "string",
+                "description": "* `opening` - 期初\n* `purchase_receipt` - 進貨入庫\n* `sale_reserve` - 銷售預留\n* `reserve_release` - 預留釋放\n* `shipment` - 出貨\n* `return_receipt` - 退貨入庫\n* `defect_transfer` - 瑕疵轉倉\n* `transfer_out` - 調撥轉出\n* `transfer_in` - 調撥轉入\n* `stocktake` - 盤點差異\n* `adjustment` - 手動調整"
             },
             "SuggestionOut": {
                 "type": "object",
@@ -3312,6 +4277,52 @@
                 },
                 "required": [
                     "count"
+                ]
+            },
+            "WarehouseKindEnum": {
+                "enum": [
+                    "normal",
+                    "defect"
+                ],
+                "type": "string",
+                "description": "* `normal` - 一般倉\n* `defect` - 瑕疵倉"
+            },
+            "WarehouseOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "code": {
+                        "type": "string",
+                        "title": "代碼",
+                        "maxLength": 20
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "名稱",
+                        "maxLength": 50
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/WarehouseKindEnum"
+                            }
+                        ],
+                        "title": "類型"
+                    },
+                    "sellable": {
+                        "type": "boolean",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "code",
+                    "id",
+                    "name",
+                    "sellable"
                 ]
             }
         },

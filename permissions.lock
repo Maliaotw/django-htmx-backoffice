@@ -226,6 +226,116 @@
     ],
     "api": []
   },
+  "inventory.po.edit": {
+    "name": "建立與下單進貨單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/purchases/<str:number>/cancel/",
+      "console /console/purchases/<str:number>/order/",
+      "console /console/purchases/new/"
+    ],
+    "api": [
+      "POST /api/v1/purchase-orders"
+    ]
+  },
+  "inventory.po.receive": {
+    "name": "收貨入庫",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/purchases/<str:number>/receive/"
+    ],
+    "api": [
+      "POST /api/v1/purchase-orders/{purchase_order_id}/receive"
+    ]
+  },
+  "inventory.po.view": {
+    "name": "檢視進貨單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/purchases/ [選單 庫存/進貨單]",
+      "console /console/purchases/<str:number>/"
+    ],
+    "api": [
+      "GET /api/v1/purchase-orders",
+      "GET /api/v1/purchase-orders/{purchase_order_id}"
+    ]
+  },
+  "inventory.return.inspect": {
+    "name": "退貨驗收",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [],
+    "api": []
+  },
+  "inventory.stock.adjust": {
+    "name": "調整庫存",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/stock/<uuid:pk>/adjust/",
+      "console /console/stock/<uuid:pk>/safety/"
+    ],
+    "api": [
+      "POST /api/v1/stock-adjustments"
+    ]
+  },
+  "inventory.stock.transfer": {
+    "name": "倉庫間調撥",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/stock/<uuid:pk>/transfer/"
+    ],
+    "api": []
+  },
+  "inventory.stock.view": {
+    "name": "檢視庫存與異動紀錄",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/stock/ [選單 庫存/庫存總覽]",
+      "console /console/stock/movements/ [選單 庫存/庫存異動紀錄]"
+    ],
+    "api": [
+      "GET /api/v1/stock-levels",
+      "GET /api/v1/stock-movements",
+      "GET /api/v1/warehouses"
+    ]
+  },
+  "inventory.stocktake.approve": {
+    "name": "核准盤點差異並調整庫存",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/stocktakes/<str:number>/approve/",
+      "console /console/stocktakes/<str:number>/return/"
+    ],
+    "api": []
+  },
+  "inventory.stocktake.edit": {
+    "name": "建立盤點單與填寫實盤數",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/stocktakes/<str:number>/cancel/",
+      "console /console/stocktakes/<str:number>/submit/",
+      "console /console/stocktakes/new/"
+    ],
+    "api": []
+  },
+  "inventory.stocktake.view": {
+    "name": "檢視盤點單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/stocktakes/ [選單 庫存/盤點]",
+      "console /console/stocktakes/<str:number>/"
+    ],
+    "api": []
+  },
   "orders.order.view": {
     "name": "檢視訂單",
     "identity": "console",

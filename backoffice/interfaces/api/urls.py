@@ -2,7 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from .docs import DocsView, SchemaView
-from .v1 import catalog, customers, orders, platform, tickets
+from .v1 import catalog, customers, inventory, orders, platform, tickets
 
 router = SimpleRouter(trailing_slash=False)
 router.include_format_suffixes = False
@@ -13,6 +13,11 @@ router.register("customers", customers.CustomerViewSet, basename="customer")
 router.register("orders", orders.OrderViewSet, basename="order")
 router.register("tickets", tickets.TicketViewSet, basename="ticket")
 router.register("ai/accuracy", tickets.AccuracyView, basename="ai-accuracy")
+router.register("warehouses", inventory.WarehouseViewSet, basename="warehouse")
+router.register("stock-levels", inventory.StockLevelViewSet, basename="stock-level")
+router.register("stock-movements", inventory.StockMovementViewSet, basename="stock-movement")
+router.register("stock-adjustments", inventory.StockAdjustmentViewSet, basename="stock-adjustment")
+router.register("purchase-orders", inventory.PurchaseOrderViewSet, basename="purchase-order")
 
 app_name = "api"
 

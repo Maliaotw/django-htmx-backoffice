@@ -21,7 +21,7 @@ r.notification_type("aftersales.assigned", "工單指派給我", module=M)
 r.notification_type("aftersales.approval_requested", "核准請求", module=M)
 r.notification_type("aftersales.sla_breached", "工單逾時", module=M)
 r.notification_type("aftersales.customer_replied", "顧客回覆", module=M)
-r.notification_type("aftersales.updated", "售後進度更新", module=M)
+r.notification_type("aftersales.updated", "售後進度更新", audiences=(r.PORTAL,), module=M)
 
 G = "售後"
 r.setting(

@@ -1,0 +1,55 @@
+{% extends "shell/console.html" %}
+{% block title %}進貨單{% endblock %}
+{% block content %}
+<c-page-header title="進貨單" :count="page_obj.paginator.count" subtitle="建草稿 → 下單 → 到貨時收貨入庫（可以分批收）。入庫會寫一筆庫存異動。">
+  <c-slot name="actions"><c-can perm="inventory.po.edit"><a class="btn btn-primary" href="{% url 'console:purchases:create' %}">建立進貨單</a></c-can></c-slot>
+</c-page-header>
+<nav class="tabs tabs-border mb-3" aria-label="進貨單狀態">
+  {% for value, label in tabs %}<a role="tab" class="tab {% if value == tab %}tab-active{% endif %}" href="?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋單號、供應商或備註"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">進貨單，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr>
+        <c-th key="number" label="進貨單號" /><th scope="col">供應商</th><th scope="col">入庫倉</th><c-th key="expected_at" label="預計到貨" />
+        <th scope="col" class="text-right">品項</th><th scope="col">已收比例</th><th scope="col">狀態</th>
+      </tr></thead>
+      <tbody>
+        {% for po in rows %}
+        <tr>
+          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:purchases:detail' po.number %}">{{ po.number }}</a></td>
+          <td class="text-sm">{{ po.supplier.name }}</td>
+          <td class="text-sm">{{ po.warehouse.name }}</td>
+          <td class="text-sm tabular-nums">{{ po.expected_at|date:"Y/m/d"|default:"—" }}</td>
+          <td class="text-right tabular-nums">{{ po.line_count }}</td>
+          <td><c-progress :value="po.received_pct" label="{{ po.number }} 已收比例" /></td>
+          <td><c-badge tone="{{ po.status|po_tone }}">{{ po.get_status_display }}</c-badge></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters %}<c-no-results />
+    {% else %}<c-empty title="還沒有進貨單">按「建立進貨單」開第一張。</c-empty>{% endif %}
+  </div>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

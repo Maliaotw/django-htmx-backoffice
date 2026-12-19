@@ -1,7 +1,7 @@
 {% extends "shell/console.html" %}
 {% block title %}商品列表{% endblock %}
 {% block content %}
-<c-page-header title="商品" :count="page_obj.paginator.count" subtitle="可用庫存欄在第 2 期（庫存模組）加入。">
+<c-page-header title="商品" :count="page_obj.paginator.count" subtitle="{% if can_view_stock %}可用庫存是你看得到的一般倉合計，低於安全庫存時標紅。{% endif %}">
   <c-slot name="actions">
     <c-can perm="catalog.sku.create"><button class="btn btn-primary" hx-get="{% url 'console:products:create' %}" hx-target="#modal-content">新增商品</button></c-can>
   </c-slot>
@@ -37,7 +37,7 @@
         <thead><tr>
           {% if can_edit %}<th class="w-10"><span class="sr-only">勾選</span></th>{% endif %}
           <c-th key="name" label="商品" /><c-th key="code" label="SKU" /><th scope="col">分類</th><c-th key="price" label="售價" />
-          {% if can_view_cost %}<th scope="col" class="text-right">成本</th>{% endif %}<th scope="col">狀態</th>
+          {% if can_view_cost %}<th scope="col" class="text-right">成本</th>{% endif %}{% if can_view_stock %}<th scope="col" class="text-right">可用庫存</th>{% endif %}<th scope="col">狀態</th>
         </tr></thead>
         <tbody>
           {% for s in rows %}
@@ -48,6 +48,7 @@
             <td class="text-sm">{{ s.product.category.name }}</td>
             <td class="text-right tabular-nums">{{ s.list_price|money }}</td>
             {% if can_view_cost %}<td class="text-right tabular-nums">{{ s.cost|money }}</td>{% endif %}
+            {% if can_view_stock %}<td class="text-right tabular-nums {% if s.low %}font-semibold text-error{% endif %}">{{ s.available }}{% if s.low %} <c-badge tone="error">低庫存</c-badge>{% endif %}</td>{% endif %}
             <td><c-badge tone="{% if s.status == 'active' %}success{% elif s.status == 'draft' %}warning{% endif %}">{{ s.get_status_display }}</c-badge></td>
           </tr>
           {% endfor %}
