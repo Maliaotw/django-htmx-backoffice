@@ -16,6 +16,13 @@
     <c-stat label="估算成本" value="US${{ ai.cost|floatformat:4 }}" hint="供應商：{% if ai.provider == 'fake' %}假模型（不花錢）{% else %}{{ ai.provider }}{% endif %}" />
     <c-stat label="今天已用／每日上限" value="US${{ ai.today_cost|floatformat:2 }}／{{ ai.cap|floatformat:2 }}" hint="{% if ai.enabled %}AI 建議啟用中{% else %}AI 建議已關閉{% endif %}" />
   </div>
+  {% if ai.service %}
+    <p class="mt-3 text-sm" data-testid="ai-service">
+      AI 服務（ai-svc）：{% if ai.service.paused %}<span class="text-warning">連續失敗，暫停呼叫中</span>{% elif ai.service.ok %}<span class="text-success">正常</span>，已執行 {{ ai.service.uptime_seconds }} 秒{% else %}<span class="text-error">連不上</span>（{{ ai.service.error|default:"沒有回應" }}）{% endif %}
+    </p>
+  {% else %}
+    <p class="mt-3 text-sm text-base-content/60" data-testid="ai-service">AI 在網站程序裡直接執行（沒有設定 ai-svc）。</p>
+  {% endif %}
 </section>
 <section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="checks">
   <h2 id="checks" class="font-semibold">系統檢查</h2>

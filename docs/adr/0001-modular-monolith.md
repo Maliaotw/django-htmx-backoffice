@@ -30,4 +30,4 @@ audience: developer
 
 - 好處：一個交易就能完成跨模組的寫入；新增業務模組只要在自己的 `registry.py` 註冊（見 [架構說明](../architecture/overview.md)）。
 - 代價：要遵守分層，有時候要多寫一層 integration；import-linter 契約要跟著新 app 一起維護。
-- 第 3 期的 AI 服務預計拆成獨立的 FastAPI 服務，由 Django 呼叫，那是第一個例外。
+- 第 3 期的 AI 呼叫拆成獨立的 FastAPI 服務 ai-svc，由 Django 呼叫，那是第一個例外（見[決策 0009](0009-ai-svc-fastapi.md)）。

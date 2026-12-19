@@ -26,7 +26,8 @@ def test_contracts_hold_on_real_code():
 
 def test_violating_import_is_caught(tmp_path):
     work = tmp_path / "repo"
-    shutil.copytree(ROOT / "backoffice", work / "backoffice")
+    for package in ("backoffice", "ai_svc", "ai_contracts"):
+        shutil.copytree(ROOT / package, work / package)
     shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
     target = work / "backoffice" / "foundation" / "core" / "models.py"
     target.write_text(target.read_text() + "\nfrom backoffice.interfaces.web.shared import htmx\n")
@@ -37,8 +38,20 @@ def test_violating_import_is_caught(tmp_path):
 
 def test_portal_cannot_import_console(tmp_path):
     work = tmp_path / "repo"
-    shutil.copytree(ROOT / "backoffice", work / "backoffice")
+    for package in ("backoffice", "ai_svc", "ai_contracts"):
+        shutil.copytree(ROOT / package, work / package)
     shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
     target = work / "backoffice" / "interfaces" / "web" / "portal" / "views.py"
     target.write_text(target.read_text() + "\nfrom backoffice.interfaces.web.console import views\n")
     assert _lint(work).returncode != 0
+
+
+def test_ai_svc_cannot_import_django(tmp_path):
+    work = tmp_path / "repo"
+    for package in ("backoffice", "ai_svc", "ai_contracts"):
+        shutil.copytree(ROOT / package, work / package)
+    shutil.copy(ROOT / "pyproject.toml", work / "pyproject.toml")
+    target = work / "ai_svc" / "main.py"
+    target.write_text(target.read_text() + "\nfrom backoffice.platform.ai import gateway\n")
+    result = _lint(work)
+    assert result.returncode != 0 and "ai-svc 獨立" in result.stdout

@@ -136,6 +136,9 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 
 LANGUAGE_CODE = "zh-hant"
+# ai-svc（FastAPI）的位址。沒設就在同一個程序裡跑假模型（測試與本機預設）。
+AI_SVC_URL = os.environ.get("AI_SVC_URL", "")
+
 TIME_ZONE = "Asia/Taipei"
 USE_I18N = True
 USE_TZ = True
@@ -193,6 +196,8 @@ LOGGING = {
         },
     },
     "root": {"handlers": ["console", "recent_errors"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    # httpx 每個請求都印一行 INFO，呼叫 ai-svc 時太吵
+    "loggers": {"httpx": {"level": "WARNING"}, "httpcore": {"level": "WARNING"}},
 }
 
 REST_FRAMEWORK = {

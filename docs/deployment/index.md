@@ -140,7 +140,8 @@ worker 關掉 gossip、mingle、heartbeat（見[任務中心的佇列](../archit
 - 網站閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右（`README.md`）。
 - 網站休眠時背景任務也會停（`docker/entrypoint.sh` 的 `all-in-one` 註解），所以清晨 4 點的重置可能錯過。
   補救方式是開機時的 `seed_demo --if-stale 20`：資料超過 20 小時就重灌（系統設定 `demo.reset_hour` 的說明也寫了這點）。
-- 記憶體有限：一次匯入的列數上限 `dataio.import_max_rows` 預設 500（說明寫「免費主機的記憶體有限」）；
+- 記憶體有限（免費網站服務 512 MB）：容器裡有 gunicorn、Celery worker（含 beat）與 ai-svc。ai-svc 的 uvicorn 程序約 58 MB；
+  CI 會用 `scripts/process_memory.py` 印出每個程序的 RSS。一次匯入的列數上限 `dataio.import_max_rows` 預設 500（說明寫「免費主機的記憶體有限」）；
   `render.yaml` 把 `WEB_CONCURRENCY` 與 `WORKER_CONCURRENCY` 調低到 2 與 1。
 - `render.yaml` 沒有掛磁碟，上傳檔與任務結果檔寫在容器內的 `MEDIA_ROOT`。
 

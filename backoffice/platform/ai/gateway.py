@@ -19,6 +19,7 @@ from backoffice.foundation.core.pii import scrub_text
 from backoffice.platform.notifications.services import notify
 from backoffice.platform.sysconfig.services import get as setting
 
+from . import remote
 from .clients import get_client
 from .models import AICall
 from .schemas import TicketClassification, TicketClassificationInput
@@ -73,6 +74,19 @@ def classify_ticket(
     # 送出前遮罩電話與 Email
     data = data.model_copy(update={"subject": scrub_text(data.subject), "body": scrub_text(data.body)})
     client = get_client(setting("ai.provider"))
+    remote_client = isinstance(client, remote.RemoteLLMClient)
+    if remote_client and remote.breaker_open():
+        AICall.objects.create(
+            purpose=purpose,
+            provider=client.provider,
+            model=client.model,
+            status=AICall.Status.BLOCKED,
+            error="AI 服務連續失敗，暫停呼叫中",
+            target_type=target_type,
+            target_id=target_id,
+            task_run_id=task_run_id,
+        )
+        raise AIUnavailable("AI 服務暫時無法使用")
     started = time.monotonic()
     call = AICall(
         purpose=purpose,
@@ -84,8 +98,10 @@ def classify_ticket(
         request_id=context.current().request_id,
     )
     classification = None
+    exc_seen: Exception | None = None
     try:
         completion = client.classify_ticket(data)
+        call.model = completion.model
         call.input_tokens, call.output_tokens = completion.input_tokens, completion.output_tokens
         call.cost_usd = Decimal(str(completion.cost_usd))
         try:
@@ -95,8 +111,15 @@ def classify_ticket(
             call.status = AICall.Status.INVALID
             call.error = str(exc)[:2000]
     except Exception as exc:  # 供應商錯誤：記下來，交給呼叫端決定重試
+        exc_seen = exc
         call.status = AICall.Status.ERROR
         call.error = f"{type(exc).__name__}: {exc}"[:2000]
+    if remote_client:
+        # 只有連線層的失敗算進斷路器；模型回了不合格式的內容，服務本身是好的
+        if call.status == AICall.Status.ERROR and getattr(exc_seen, "retryable", True):
+            remote.record_failure()
+        else:
+            remote.record_success()
     call.duration_ms = int((time.monotonic() - started) * 1000)
     call.save()
     return Result(classification, call)
@@ -116,5 +139,14 @@ def usage_summary(days: int = 30) -> dict:
         "today_cost": spent_today(),
         "cap": Decimal(str(setting("ai.daily_cost_cap_usd"))),
         "provider": setting("ai.provider"),
+        "service": service_status(),
         "enabled": setting("ai.enabled"),
     }
+
+
+def service_status() -> dict | None:
+    """ai-svc 的狀態：沒設 AI_SVC_URL（同一個程序跑假模型）時回 None。"""
+    client = get_client(setting("ai.provider"))
+    if not isinstance(client, remote.RemoteLLMClient):
+        return None
+    return {**client.ready(), "paused": remote.breaker_open(), "url": client.base_url}

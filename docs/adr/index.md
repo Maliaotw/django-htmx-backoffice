@@ -20,3 +20,4 @@ audience: developer
 | [0006](0006-csv-only-export.md) | 匯出和匯入只做 CSV | 採用 |
 | [0007](0007-docs-site-in-repo.md) | 說明文件放在 repo，用 MkDocs 建置、由 Django 提供 | 採用 |
 | [0008](0008-rabbitmq-broker.md) | 背景任務的佇列可以換成 RabbitMQ | 採用 |
+| [0009](0009-ai-svc-fastapi.md) | AI 呼叫拆成 FastAPI 服務，示範站放在同一個容器 | 採用 |

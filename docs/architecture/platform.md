@@ -289,18 +289,48 @@ class SkuPrice:
 
 1. `_check_budget()`：`ai.enabled` 關著丟 `AIUnavailable`；`spent_today()`（今天 `AICall.cost_usd` 加總）達到 `ai.daily_cost_cap_usd` 時，寫一列 `status=blocked` 的 `AICall`，用 `ai.budget_exceeded` 通知所有啟用中的超管，再丟 `AIUnavailable`。
 2. 遮罩：`subject` 和 `body` 經過 `foundation/core/pii.py` 的 `scrub_text()`，電話換成 `[電話]`、Email 換成 `[Email]`。
-3. `get_client(setting("ai.provider"))` 取得 client，呼叫 `client.classify_ticket(data)`。
+3. `get_client(setting("ai.provider"))` 取得 client。是 ai-svc 而且斷路器開著（連續失敗暫停中）時，寫一列 `blocked` 的 `AICall`（錯誤「AI 服務連續失敗，暫停呼叫中」）再丟 `AIUnavailable`；否則呼叫 `client.classify_ticket(data)`。
 4. 驗證：`TicketClassification.model_validate(completion.data)`，不合 schema 記成 `invalid`；client 丟例外記成 `error`。
 5. 記錄 token、成本、耗時、`request_id`，存 `AICall`，回傳 `Result(classification, call)`。
 
-schema 在 `platform/ai/schemas.py`：輸入 `TicketClassificationInput`（`subject`、`body`、`customer_type`、`customer_tier`、`order_summary`、`departments`），輸出 `TicketClassification`（`type`、`sub_reason`、`priority` 1 到 4、`department_code`、`rationale` 最多 300 字、`confidence` 0 到 1）。
+schema 在 repo 根目錄的 `ai_contracts/`（Django 與 ai-svc 共用，`platform/ai/schemas.py` 只是轉出來）：輸入 `TicketClassificationInput`（`subject`、`body`、`customer_type`、`customer_tier`、`order_summary`、`departments`），輸出 `TicketClassification`（`type`、`sub_reason`、`priority` 1 到 4、`department_code`、`rationale` 最多 300 字、`confidence` 0 到 1）。
 
 `platform/ai/clients.py`：
 
 - `LLMClient` 是 `Protocol`，要有 `provider`、`model` 與 `classify_ticket(data) -> Completion`。
-- `FakeLLMClient`（`provider = "fake"`、`model = "fake-rules-v1"`）用關鍵字計分決定子原因、類型、急迫度與部門，`cost_usd` 固定 0。
-- `get_client()` 目前只認 `fake`，系統設定 `ai.provider` 的選項也只有它。換真模型要實作一個符合 `LLMClient` 的 client，並在 `get_client()` 與設定選項加上它。
+- 有設 `AI_SVC_URL` 時，`get_client()` 回 `RemoteLLMClient`（`platform/ai/remote.py`），`AICall.provider` 記成 `ai-svc`，`model` 記 ai-svc 回的模型名稱。
+- 沒設時在同一個程序裡用 ai-svc 的 `FakeLLMClient`（`provider = "fake"`、`model = "fake-rules-v1"`）：測試與不想多開服務的本機開發走這條。
+  灌示範資料也一律走這條，因為要一次產生幾百筆歷史建議，而且開機灌資料時 ai-svc 還沒起來。
+
+### ai-svc（`ai_svc/`）
+
+AI 呼叫的獨立服務，FastAPI。它不連資料庫、不 import Django（import-linter 擋著），只收結構化的請求、回結構化的結果：
+
+| 端點 | 說明 |
+| --- | --- |
+| `POST /v1/tickets/classify` | 工單分類。請求是 `TicketClassificationInput`（多一個 `provider` 欄位），回應是 `Completion`（`data`、token、成本、`model`、`provider`） |
+| `GET /healthz` | 程序活著 |
+| `GET /readyz` | 供應商載入完成，回可用的供應商與已執行秒數 |
+| `GET /metrics` | Prometheus 文字格式：每個端點與狀態碼的請求數、處理時間、Idempotency 重放次數、RSS。只回應 loopback 與私有網段，其他來源回 404 |
+
+假模型的關鍵字規則在 `ai_svc/providers/fake.py`，用關鍵字計分決定子原因、類型、急迫度與部門，`cost_usd` 固定 0。
+換真模型要在 `ai_svc/providers/` 加一個符合 `Provider` 的類別、登記到 `PROVIDERS`，並在系統設定 `ai.provider` 加上選項。
+
+**驗證：** Django 每次呼叫簽一張 HS256 的 JWT，`iss=backoffice`、`aud=ai-svc`、`sub` 是用途（例如 `ticket_classification`），60 秒後過期；
+重送時重新簽。密鑰是 `AI_SVC_JWT_SECRET`，沒設就兩邊各自用 `HMAC-SHA256(SECRET_KEY, "ai-svc-jwt-v1")` 推出來（`ai_svc/secrets.py`），
+所以 all-in-one 與 compose 不用多設變數，`SECRET_KEY` 本身也不會出現在權杖裡。過期、audience 或 issuer 不對回 401，用途不對回 403。
+
+**重送與 Idempotency-Key：** `RemoteLLMClient` 每次呼叫產生一個 `Idempotency-Key`，逾時、連不上、5xx 最多重送 2 次（間隔 0.2、0.6 秒），重送時沿用同一個鍵；
+ai-svc 記得每個鍵的結果 24 小時（記憶體，最多 2,000 筆），同一個鍵再來就直接回上次的結果、不再呼叫模型，回應帶 `Idempotent-Replay: true`。
+同一個鍵送了不同內容回 422。4xx 不重送。
+
+**斷路器：** 連線層的失敗（連不上、逾時、5xx）連續 `ai.remote_failures_to_pause` 次（預設 3），就暫停呼叫 `ai.remote_pause_seconds` 秒（預設 60）。
+狀態放在 Redis（`bo:ai:breaker`），web 與 worker 共用；成功一次就清掉。4xx 和模型回了不合格式的內容不算，因為服務本身是好的。
+暫停期間工單照常由人處理，不讓每張工單都等逾時。
+
+**部署：** all-in-one 由 honcho 多跑一個 `uvicorn ai_svc.main:app --host 127.0.0.1 --port 8100`，`entrypoint.sh` 把 `AI_SVC_URL` 預設成它；
+compose 是獨立的 `ai-svc` 服務，不開對外的埠。為什麼放在同一個容器見[決策 0009](../adr/0009-ai-svc-fastapi.md)。
 
 呼叫端是 `domain/aftersales/tasks.py`：`ticket.created` 事件送出 `aftersales.classify_ticket` 任務（`non_reentrant`，`lock_params=("ticket_id",)`）；`run_classification()` 最多試 `MAX_ATTEMPTS = 2` 次，`AIUnavailable` 時把建議標成無法使用，兩次都失敗就標成失敗並丟錯，工單照常由人處理。
 
-超管系統總覽用 `usage_summary(days)` 顯示呼叫數、成功與失敗、token、成本、今日花費與上限。
+超管系統總覽用 `usage_summary(days)` 顯示呼叫數、成功與失敗、token、成本、今日花費與上限，以及 ai-svc 的狀態（`service_status()` 打 `/readyz`：正常、連不上或暫停中）。
