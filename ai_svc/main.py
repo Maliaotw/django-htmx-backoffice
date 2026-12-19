@@ -1,6 +1,8 @@
 """ai-svc 的 HTTP 介面。
 
-- `POST /v1/tickets/classify`：工單分類。要帶 Django 簽的 JWT（60 秒內有效、audience 是 ai-svc）。
+- `POST /v1/tickets/classify`：工單分類。
+- `POST /v1/report-query/plan`：用中文問報表，回選哪份報表與參數（不碰資料）。
+- 兩個都要帶 Django 簽的 JWT（60 秒內有效、audience 是 ai-svc、subject 是用途）。
 - `Idempotency-Key`：同一個鍵重送時直接回上次的結果，不再呼叫模型（逾時重試不會重複扣費）。
 - `/healthz` 程序活著；`/readyz` 供應商載入完成；`/metrics` Prometheus 文字格式，只回應容器內部的連線。
 
@@ -19,7 +21,7 @@ import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from ai_contracts import JWT_AUDIENCE, JWT_ISSUER, Completion, TicketClassificationInput
+from ai_contracts import JWT_AUDIENCE, JWT_ISSUER, Completion, ReportQueryInput, TicketClassificationInput
 
 from . import __version__, providers
 from .idempotency import IdempotencyStore
@@ -86,20 +88,16 @@ def prometheus(request: Request):
     return metrics.render(idempotency)
 
 
-@app.post("/v1/tickets/classify", response_model=Completion)
-def classify_ticket(
-    data: TicketClassificationInput,
-    claims: Annotated[dict, Depends(authenticate)],
-    idempotency_key: str = Header(default="", alias="Idempotency-Key"),
-):
-    if claims.get("sub") != "ticket_classification":
-        raise HTTPException(403, "這個權杖不能用在工單分類")
+def _run(purpose: str, method: str, data, claims: dict, idempotency_key: str):
+    if claims.get("sub") != purpose:
+        raise HTTPException(403, f"這個權杖不能用在{PURPOSES[purpose]}")
     try:
         provider = providers.get(data.provider)
     except providers.UnknownProvider as exc:
         raise HTTPException(422, str(exc)) from None
+    call = getattr(provider, method)
     if not idempotency_key:
-        return provider.classify_ticket(data).model_dump()
+        return call(data).model_dump()
     fingerprint = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
     with idempotency.lock(idempotency_key):
         previous = idempotency.get(idempotency_key)
@@ -108,6 +106,28 @@ def classify_ticket(
                 raise HTTPException(422, "同一個 Idempotency-Key 送了不同的內容")
             metrics.replays += 1
             return JSONResponse(previous[1], headers={"Idempotent-Replay": "true"})
-        body = provider.classify_ticket(data).model_dump()
+        body = call(data).model_dump()
         idempotency.put(idempotency_key, fingerprint, body)
     return body
+
+
+PURPOSES = {"ticket_classification": "工單分類", "report_query": "報表問答"}
+
+
+@app.post("/v1/tickets/classify", response_model=Completion)
+def classify_ticket(
+    data: TicketClassificationInput,
+    claims: Annotated[dict, Depends(authenticate)],
+    idempotency_key: str = Header(default="", alias="Idempotency-Key"),
+):
+    return _run("ticket_classification", "classify_ticket", data, claims, idempotency_key)
+
+
+@app.post("/v1/report-query/plan", response_model=Completion)
+def plan_report_query(
+    data: ReportQueryInput,
+    claims: Annotated[dict, Depends(authenticate)],
+    idempotency_key: str = Header(default="", alias="Idempotency-Key"),
+):
+    """只回「選哪份報表、參數是什麼」，不碰資料；Django 會再驗一次報表與參數。"""
+    return _run("report_query", "plan_report_query", data, claims, idempotency_key)

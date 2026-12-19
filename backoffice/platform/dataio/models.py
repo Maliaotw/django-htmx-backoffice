@@ -52,3 +52,43 @@ class ImportJob(models.Model):
     def format_title(self) -> str:
         fmt = self.format
         return fmt.title if fmt else self.format_key
+
+
+class ReportQuery(models.Model):
+    """用中文問報表：問題、模型提案（哪份報表與參數）、Django 驗過之後的結果。
+
+    模型只能從這個人看得到的報表裡選；選了清單外的報表或不合法的參數，在這裡就被擋下或改回預設。
+    執行時走跟手動打開報表同一個 reports.run()，權限再檢查一次。
+    """
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", "已找到報表"
+        UNANSWERABLE = "unanswerable", "沒有能回答的報表"
+        REJECTED = "rejected", "AI 選了不能用的報表"
+        UNAVAILABLE = "unavailable", "AI 暫時無法使用"
+        FAILED = "failed", "AI 回覆不合格式"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    number = models.CharField("編號", max_length=20, unique=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name="提問者"
+    )
+    question = models.CharField("問題", max_length=300)
+    status = models.CharField("結果", max_length=20, choices=Status.choices)
+    report_key = models.CharField("報表", max_length=60, blank=True)
+    params = models.JSONField("參數", default=dict, blank=True)
+    dropped = models.JSONField("改回預設的參數", default=list, blank=True)
+    rationale = models.CharField("理由", max_length=200, blank=True)
+    confidence = models.FloatField("信心度", default=0)
+    alternatives = models.JSONField("相近的報表", default=list, blank=True)
+    error = models.CharField("錯誤", max_length=300, blank=True)
+    ai_call_id = models.UUIDField("AI 呼叫紀錄", null=True, blank=True)
+    created_at = models.DateTimeField("提問時間", default=timezone.now)
+    executed_at = models.DateTimeField("執行時間", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "報表提問"
+
+    def __str__(self):
+        return self.number

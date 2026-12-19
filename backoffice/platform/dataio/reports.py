@@ -142,3 +142,20 @@ def params_label(definition: ReportDef, user, params: dict) -> str:
         labels = dict(p.options(user))
         parts.append(f"{p.label}：{labels.get(params.get(p.name), params.get(p.name))}")
     return "，".join(parts)
+
+
+SCOPE_LABELS = {"all": "全部部門", "dept_tree": "{dept}和底下的部門", "own_dept": "{dept}"}
+
+
+def scope_note(user, definition: ReportDef) -> str:
+    """這份報表對這個人的資料範圍，問答與報表頁都會寫出來，免得以為看到的是全公司。"""
+    if getattr(user, "is_superadmin", False):
+        return "資料範圍：全部部門。"
+    from backoffice.foundation.accounts.permissions import scope_for
+
+    scope = scope_for(user, definition.perm)
+    dept = user.department.name if getattr(user, "department_id", None) else "你的部門"
+    sentences = [s for s in definition.description.replace("；", "。").split("。") if s.startswith("只")]
+    label = SCOPE_LABELS.get(scope or "", "")
+    head = f"資料範圍：{label.format(dept=dept)}。" if label else ""
+    return head + "".join(f"{s}。" for s in sentences)

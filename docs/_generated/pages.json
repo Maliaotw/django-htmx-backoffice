@@ -520,6 +520,26 @@
     "feature": ""
   },
   {
+    "url_name": "console:reports:ask",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/reports/ask/",
+    "required_perm": "dataio.report.view",
+    "perm_name": "開報表中心",
+    "menu": "",
+    "feature": "reports"
+  },
+  {
+    "url_name": "console:reports:ask-run",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/reports/ask/<str:number>/run/",
+    "required_perm": "dataio.report.view",
+    "perm_name": "開報表中心",
+    "menu": "",
+    "feature": "reports"
+  },
+  {
     "url_name": "console:reports:center",
     "realm": "console",
     "realm_label": "後台",
