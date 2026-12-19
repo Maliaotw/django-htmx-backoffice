@@ -80,7 +80,7 @@ def test_cs_lead_asking_about_stock_gets_no_report(demo, client):
 
 
 def test_user_with_no_reports_is_told_so(demo, client):
-    role = make_role("report-only", ["dataio.report.view"])
+    role = make_role("report-only", ["dataio.report.view", "ai.report_query.run"])
     user = make_staff("nobody@demo.test", dept=demo["agent"].department, roles=[role])
     assert asks.catalog(user) == []
     login_as(client, user)
@@ -207,3 +207,43 @@ def test_ai_svc_report_endpoint_needs_its_own_purpose(monkeypatch):
         headers={"Authorization": f"Bearer {token('ticket_classification')}"},
     )
     assert wrong.status_code == 403
+
+
+# ── 對抗審查找到的問題（先寫成失敗的測試再修） ──────────────
+
+
+@pytest.mark.parametrize("who", ["cs-lead", "warehouse", "sales"])
+def test_scope_note_says_company_wide_for_reports_not_split_by_department(demo, who):
+    user = demo[who]
+    note = reports.scope_note(user, reports.get("sales.daily_revenue"))
+    assert "全公司" in note and user.department.name not in note
+    dept_note = reports.scope_note(demo["cs-lead"], reports.get("aftersales.reasons"))
+    assert demo["cs-lead"].department.name in dept_note
+
+
+@pytest.mark.parametrize(
+    "text", ["+886 912 345 678 的客戶退貨", "+886-912-345-678", "0912.345.678 退貨", "(02)2345-6789 的訂單"]
+)
+def test_more_phone_formats_are_masked(text):
+    from backoffice.foundation.core.pii import scrub_text
+
+    assert "345" not in scrub_text(text)
+
+
+def test_read_only_demo_token_cannot_trigger_ai(demo):
+    from backoffice.foundation.accounts.services.tokens import DEMO_TOKEN_SCOPES
+
+    resp = api(demo["cs-lead"], scopes=DEMO_TOKEN_SCOPES).post(
+        "/api/v1/ai/report-queries", {"question": "上個月退貨原因"}, format="json"
+    )
+    assert resp.status_code == 403 and not AICall.objects.exists()
+
+
+def test_location_header_is_reachable_and_five_digit_numbers_work(demo):
+    client = api(demo["manager"])
+    resp = client.post("/api/v1/ai/report-queries", {"question": "上個月退貨原因"}, format="json")
+    assert client.get(resp["Location"]).status_code == 200
+    query = ReportQuery.objects.get(number=resp.json()["number"])
+    big = query.number.rsplit("-", 1)[0] + "-10000"
+    ReportQuery.objects.filter(pk=query.pk).update(number=big)
+    assert client.post(f"/api/v1/ai/report-queries/{big}/execute").status_code == 200

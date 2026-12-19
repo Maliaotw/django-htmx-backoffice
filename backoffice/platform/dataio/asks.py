@@ -66,6 +66,7 @@ def asked_today(user) -> int:
 
 def ask(user, question: str) -> ReportQuery:
     authorize(user, "dataio.report.view")
+    authorize(user, "ai.report_query.run")  # 會呼叫 AI；唯讀權杖（*.view）不能觸發
     question = " ".join((question or "").split())
     if not question:
         raise DomainError("請輸入想問的問題")

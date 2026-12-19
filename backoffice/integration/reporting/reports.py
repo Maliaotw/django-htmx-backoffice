@@ -268,6 +268,7 @@ def assisted_orders(user, days):
     perm="aftersales.ticket.view",
     params=[DAYS, TICKET_TYPE],
     description="退貨、換貨工單的子原因件數；只算你看得到的工單。退換貨率＝工單數 ÷ 同期已付款訂單數。",
+    by_department=True,
 )
 def reasons(user, days, type):
     types = [Ticket.Type.RETURN, Ticket.Type.EXCHANGE] if type == "all" else [type]
@@ -295,6 +296,7 @@ def reasons(user, days, type):
     perm="aftersales.ticket.view",
     params=[DAYS],
     description="每位負責人的首次回覆與結案是否在期限內；只算你看得到的工單。",
+    by_department=True,
 )
 def sla(user, days):
     qs = tickets.tickets_for(user).filter(**_in("created_at", days)).exclude(assignee=None)
@@ -389,6 +391,7 @@ def _levels(user, warehouse):
     perm="inventory.stock.view",
     params=[WAREHOUSE],
     description="可用量（在庫減已保留）低於安全庫存的 SKU，缺口最大的在前面；只看你負責的倉庫。",
+    by_department=True,
 )
 def low_stock(user, warehouse):
     qs = (
@@ -441,6 +444,7 @@ def low_stock(user, warehouse):
     perm="inventory.stock.view",
     params=[DAYS, WAREHOUSE],
     description="各種異動（進貨、出貨、退貨入庫、盤點差異…）的筆數與在庫增減；只看你負責的倉庫。",
+    by_department=True,
 )
 def movements(user, days, warehouse):
     qs = inventory.movements(user).filter(**_in("created_at", days))

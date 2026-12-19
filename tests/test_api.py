@@ -228,7 +228,7 @@ def test_schema_operations_all_have_permissions(demo, client):
         if method in {"get", "post", "patch", "put", "delete"}
     ]
     assert (
-        len(ops) == 77
+        len(ops) == 78
     )  # 第 1 期 33 + 2a 庫存 8 + 2b 退貨驗收 3 + 2c 定價與下單 10 + 2d 報表、匯入、前台 16 + 3a 客戶關係 5
     assert all("x-permission" in op for _, _, op in ops)
     assert "bearerAuth" in schema["components"]["securitySchemes"]

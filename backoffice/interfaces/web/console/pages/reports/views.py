@@ -76,7 +76,7 @@ def report_url(query) -> str:
 class AskView(RequiredPermMixin, View):
     """用中文問報表：回條件籤（「我會執行『…』，參數…」），按執行才打開報表。"""
 
-    required_perm = "dataio.report.view"
+    required_perm = "ai.report_query.run"
     feature = "reports"
 
     def post(self, request):
@@ -119,6 +119,7 @@ class ReportCenterView(RequiredPermMixin, TemplateView):
         ctx["groups"] = reports.grouped(self.request.user)
         ctx["show_ai"] = has_perm(self.request.user, "ai.report.view")
         ctx["examples"] = EXAMPLE_QUESTIONS
+        ctx["can_ask"] = has_perm(self.request.user, "ai.report_query.run")
         return ctx
 
 

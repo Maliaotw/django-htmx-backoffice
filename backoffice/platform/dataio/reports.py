@@ -71,6 +71,8 @@ class ReportDef:
     run: Callable[..., Result]
     description: str = ""
     params: tuple[Param, ...] = ()
+    # 資料有照部門範圍篩（例如工單、倉庫）；False 代表不分部門，範圍註記會寫全公司
+    by_department: bool = False
 
     def allowed(self, user) -> bool:
         return has_perm(user, "dataio.report.view") and has_perm(user, self.perm)
@@ -82,14 +84,16 @@ class ReportDef:
 _REPORTS: dict[str, ReportDef] = {}
 
 
-def report(key: str, title: str, *, group: str, perm: str, description: str = "", params=()):
+def report(
+    key: str, title: str, *, group: str, perm: str, description: str = "", params=(), by_department=False
+):
     if group not in GROUP_ORDER:
         raise ValueError(f"報表分組要是 {GROUP_ORDER} 之一：{key}")
 
     def decorator(fn):
         if key in _REPORTS and _REPORTS[key].run is not fn:
             raise ValueError(f"報表重複宣告：{key}")
-        _REPORTS[key] = ReportDef(key, title, group, perm, fn, description, tuple(params))
+        _REPORTS[key] = ReportDef(key, title, group, perm, fn, description, tuple(params), by_department)
         return fn
 
     return decorator
@@ -149,6 +153,8 @@ SCOPE_LABELS = {"all": "全部部門", "dept_tree": "{dept}和底下的部門", 
 
 def scope_note(user, definition: ReportDef) -> str:
     """這份報表對這個人的資料範圍，問答與報表頁都會寫出來，免得以為看到的是全公司。"""
+    if not definition.by_department:
+        return "資料範圍：全公司（這份報表不分部門）。"
     if getattr(user, "is_superadmin", False):
         return "資料範圍：全部部門。"
     from backoffice.foundation.accounts.permissions import scope_for

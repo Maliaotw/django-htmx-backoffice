@@ -2,8 +2,10 @@
 
 import re
 
-PHONE_RE = re.compile(r"(?<!\d)(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})(?!\d)")
-LANDLINE_RE = re.compile(r"(?<!\d)(0\d{1,2})[-\s]?(\d{3,4})[-\s]?(\d{4})(?!\d)")
+# 分隔可以是 - 空白 或 .；開頭可以是 0 或 +886（國碼後面的 0 可有可無）；區碼可以加括號
+_SEP = r"[-\s.]?"
+PHONE_RE = re.compile(rf"(?<!\d)(?:\+?886{_SEP}0?|0)9\d{{2}}{_SEP}\d{{3}}{_SEP}\d{{3}}(?!\d)")
+LANDLINE_RE = re.compile(rf"(?<!\d)(?:\+?886{_SEP}\(?0?|\(?0)\d{{1,2}}\)?{_SEP}\d{{3,4}}{_SEP}\d{{4}}(?!\d)")
 EMAIL_RE = re.compile(r"([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 
 

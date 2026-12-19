@@ -97,6 +97,48 @@
                         "description": ""
                     }
                 },
+                "x-permission": "ai.report_query.run"
+            }
+        },
+        "/ai/report-queries/{query_number}": {
+            "get": {
+                "operationId": "getReportQuery",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "我的一筆提問（AI 選的報表與條件）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "query_number",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^RQ-[0-9]{8}-[0-9]{4,}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "reports"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportQueryOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
                 "x-permission": "dataio.report.view"
             }
         },
@@ -111,7 +153,7 @@
                         "name": "query_number",
                         "schema": {
                             "type": "string",
-                            "pattern": "^RQ-[0-9]{8}-[0-9]{4}$"
+                            "pattern": "^RQ-[0-9]{8}-[0-9]{4,}$"
                         },
                         "required": true
                     }

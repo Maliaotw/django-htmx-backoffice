@@ -7,6 +7,12 @@ r.permission(
     description="手動重跑工單的 AI 建議（會花 API 費用）",
 )
 r.permission("ai.report.view", "看 AI 分類準確率", module=__name__)
+r.permission(
+    "ai.report_query.run",
+    "用中文問報表",
+    module=__name__,
+    description="在報表中心用中文問，AI 從你看得到的報表裡挑一份並帶好條件（每問一次呼叫一次 AI）",
+)
 
 r.notification_type("ai.budget_exceeded", "AI 額度用完", audiences=(r.SUPERADMIN,), module=__name__)
 

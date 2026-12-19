@@ -336,9 +336,13 @@ def _query_out(user, query) -> dict:
 class ReportQueryViewSet(BaseViewSet):
     feature = "reports"
     lookup_url_kwarg = "query_number"
-    lookup_value_regex = "RQ-[0-9]{8}-[0-9]{4}"
+    lookup_value_regex = "RQ-[0-9]{8}-[0-9]{4,}"
     heavy_actions = ("create",)
-    required_perms = {"create": "dataio.report.view", "execute": "dataio.report.view"}
+    required_perms = {
+        "create": "ai.report_query.run",
+        "retrieve": "dataio.report.view",
+        "execute": "dataio.report.view",
+    }
     api_tag = "reports"
 
     @extend_schema(
@@ -357,6 +361,12 @@ class ReportQueryViewSet(BaseViewSet):
         response = Response(_query_out(request.user, query), status=201)
         response["Location"] = f"/api/v1/ai/report-queries/{query.number}"
         return response
+
+    @extend_schema(
+        summary="我的一筆提問（AI 選的報表與條件）", responses=ReportQueryOut, operation_id="getReportQuery"
+    )
+    def retrieve(self, request, query_number=None):
+        return Response(_query_out(request.user, asks.get(request.user, query_number)))
 
     @extend_schema(
         summary="執行提問選好的報表（跟 GET /reports/{key} 同一條路，權限再檢查一次）",

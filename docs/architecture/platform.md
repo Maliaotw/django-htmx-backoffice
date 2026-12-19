@@ -231,13 +231,13 @@ def daily_revenue(user, days):
 
 `ask(user, question)`：
 
-1. 權限 `dataio.report.view`；問題 1 到 300 字；每人每天最多 `dataio.ask_daily_limit` 次（預設 30）。
+1. 權限 `dataio.report.view` 加 `ai.report_query.run`（會呼叫 AI，所以和「看」分開，`*.view` 的唯讀權杖不能問）；問題 1 到 300 字；每人每天最多 `dataio.ask_daily_limit` 次（預設 30）。
 2. `catalog(user)`：只放 `reports.available(user)` 的報表，參數選項用 `Param.options(user)`（例如倉庫只給這個人能選的）。
 3. `gateway.plan_report_query()`：問題先經過 `scrub_text()` 遮罩電話與 Email，送到 ai-svc 的 `/v1/report-query/plan`（或程序內的假模型），記一筆 `AICall`（`purpose=report_query`）。
 4. 驗證：`report_key` 不在清單上（不存在或沒權限）就記成 `rejected`，`AICall` 改成 `invalid`；參數逐一用 `Param.clean()` 驗，不合法或不認得的丟掉、改用預設值，記在 `dropped`。
 5. 存成 `ReportQuery`（`RQ-YYYYMMDD-NNNN`），狀態是 `planned`、`unanswerable`、`rejected`、`unavailable`（AI 關閉、額度用完或 ai-svc 暫停）或 `failed`（回覆不合格式）。
 
-畫面先顯示條件籤與 `reports.scope_note()`（依報表權限碼的資料範圍與說明裡「只…」的句子），按「執行」只記 `executed_at` 再轉到報表頁，
+畫面先顯示條件籤與 `reports.scope_note()`：報表宣告 `by_department=True`（資料真的照部門範圍篩）才寫部門範圍與說明裡「只…」的句子，其他寫「全公司（這份報表不分部門）」，按「執行」只記 `executed_at` 再轉到報表頁，
 由報表頁照一般流程 `reports.run()` 執行；API 的 `execute` 直接呼叫 `reports.run()`。兩條路都會再檢查一次權限。
 
 期間參數 `days` 多了 `this_month`、`last_month`：`integration/reporting/reports.py` 的 `_window()` 依台北時間的月初切成 `[開始, 結束)`。
@@ -304,7 +304,7 @@ class SkuPrice:
 `classify_ticket(data, *, target_type, target_id, task_run_id)` 的步驟：
 
 1. `_check_budget()`：`ai.enabled` 關著丟 `AIUnavailable`；`spent_today()`（今天 `AICall.cost_usd` 加總）達到 `ai.daily_cost_cap_usd` 時，寫一列 `status=blocked` 的 `AICall`，用 `ai.budget_exceeded` 通知所有啟用中的超管，再丟 `AIUnavailable`。
-2. 遮罩：`subject` 和 `body` 經過 `foundation/core/pii.py` 的 `scrub_text()`，電話換成 `[電話]`、Email 換成 `[Email]`。
+2. 遮罩：`subject` 和 `body` 經過 `foundation/core/pii.py` 的 `scrub_text()`，電話換成 `[電話]`、Email 換成 `[Email]`。電話認得 0 或 +886 開頭、以 -、空白或 . 分隔，市話的區碼可以加括號。
 3. `get_client(setting("ai.provider"))` 取得 client。是 ai-svc 而且斷路器開著（連續失敗暫停中）時，寫一列 `blocked` 的 `AICall`（錯誤「AI 服務連續失敗，暫停呼叫中」）再丟 `AIUnavailable`；否則呼叫 `client.classify_ticket(data)`。
 4. 驗證：`TicketClassification.model_validate(completion.data)`，不合 schema 記成 `invalid`；client 丟例外記成 `error`。
 5. 記錄 token、成本、耗時、`request_id`，存 `AICall`，回傳 `Result(classification, call)`。
