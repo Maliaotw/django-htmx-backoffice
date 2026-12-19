@@ -1,0 +1,147 @@
+---
+summary: Docker 映像、各種啟動角色、Render 與 Neon 免費方案部署、每日重置與 CI
+kind: explanation
+status: stable
+updated: 2026-12-19
+audience: operator
+---
+
+# 部署
+
+一個 Docker 映像檔跑所有角色（web、Celery worker、beat）。公開示範站部署在 Render 免費網站服務，
+Redis 用 Render Key Value，PostgreSQL 用 Neon 免費方案。本機與 CI 用 `docker-compose.yml`（見 [development.md](../guides/development.md)）。
+
+## 映像檔（`Dockerfile`）
+
+分三個階段：
+
+1. `css` 階段（`debian:bookworm-slim`）：裝 `curl`，跑 `scripts/build-css.sh`，用 Tailwind standalone CLI 與 DaisyUI 編譯
+   `backoffice/interfaces/web/static/css/app.css`。不需要 Node。
+2. `docs` 階段（`python:3.13-slim-bookworm`）：`uv sync --frozen --only-group docs` 只裝 Material for MkDocs，
+   跑 `mkdocs build --strict` 產生文件站。Render 建置時傳進來的 `RENDER_GIT_COMMIT` 當成文件的版本號。
+   壞連結或 front-matter 缺欄位都會讓映像建置失敗（見 [寫文件](../guides/writing-docs.md)）。
+3. 主階段（`python:3.13-slim-bookworm`）：
+   - 環境變數：`PYTHONDONTWRITEBYTECODE=1`、`PYTHONUNBUFFERED=1`、`UV_COMPILE_BYTECODE=1`、`UV_LINK_MODE=copy`、
+     `UV_PROJECT_ENVIRONMENT=/opt/venv`、`PATH` 加上 `/opt/venv/bin`、`DJANGO_SETTINGS_MODULE=config.settings.prod`。
+   - `pip install "uv>=0.11,<0.12"`，先複製 `pyproject.toml` 與 `uv.lock` 跑 `uv sync --frozen --no-dev --no-install-project`，再複製程式碼。
+   - 從 `css` 階段拿編譯好的 CSS，從 `docs` 階段拿文件站放到 `/app/site`（`DOCS_SITE_DIR`），由 Django 在 `/docs/` 提供。
+   - 用 `SECRET_KEY=build-only DATABASE_URL=sqlite:///tmp/build.sqlite3` 跑 `collectstatic`。static 由 WhiteNoise 提供
+     （`STORAGES["staticfiles"]` 是 `CompressedManifestStaticFilesStorage`）。
+   - 建 uid 1000 的 `app` 使用者，以它執行；`/app/media` 屬於它。
+   - `EXPOSE 8000`，`ENTRYPOINT ["/app/docker/entrypoint.sh"]`，`CMD ["web"]`。
+
+`.dockerignore` 排除 `.git`、`.venv`、`.bin`、`.env`、`media`、`staticfiles`、本機建置的 `site` 與各種快取。
+
+## 角色（`docker/entrypoint.sh`）
+
+第一個參數決定角色。`prepare()` 先跑 `migrate --noinput`；`DEMO_MODE` 是 `1` 或 `true` 時再跑
+`seed_demo --if-stale "${DEMO_STALE_HOURS:-20}" --customers "${DEMO_CUSTOMERS:-2000}"`。
+
+| 參數 | 做什麼 |
+| --- | --- |
+| `web`（預設） | `prepare`，然後 `gunicorn config.wsgi:application`，綁 `0.0.0.0:${PORT:-8000}`，`--workers ${WEB_CONCURRENCY:-3}`，`--forwarded-allow-ips "*"` |
+| `all-in-one` | `prepare`，然後 `honcho -f Procfile.all-in-one start`，web、worker、beat 在同一個容器 |
+| `worker` | `celery -A config worker -l info --concurrency ${WORKER_CONCURRENCY:-2}`，不跑 `prepare` |
+| `beat` | `celery -A config beat -l info -S backoffice.platform.tasks.schedule:SettingsScheduler --schedule /tmp/celerybeat-schedule`，不跑 `prepare` |
+| 其他 | `exec "$@"`，例如 `docker compose run web python manage.py shell` |
+
+`SettingsScheduler` 在 beat 啟動時從系統設定組出週期任務的排程，所以改了排程相關的設定要重啟 beat。
+
+### `Procfile.all-in-one`
+
+給 Render 免費方案用，因為只有一個網站服務：
+
+| 行程 | 指令 |
+| --- | --- |
+| `web` | `gunicorn config.wsgi:application`，`--workers ${WEB_CONCURRENCY:-2}` |
+| `worker` | `celery -A config worker -B --scheduler backoffice.platform.tasks.schedule:SettingsScheduler`，`--concurrency ${WORKER_CONCURRENCY:-1}`，加上 `--without-gossip --without-mingle --without-heartbeat` |
+
+beat 以 `-B` 嵌在 worker 裡，沒有獨立的 beat 行程。
+
+## Render（`render.yaml`）
+
+Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
+
+- `django-htmx-backoffice`：`type: web`、`runtime: docker`，`dockerCommand: /app/docker/entrypoint.sh all-in-one`，
+  `healthCheckPath: /accounts/login/`。
+- `backoffice-redis`：`type: keyvalue`，`maxmemoryPolicy: noeviction`，`ipAllowList: []`。
+
+網站服務的環境變數：
+
+| 變數 | 值 | 說明 |
+| --- | --- | --- |
+| `DATABASE_URL` | `sync: false` | 建立 Blueprint 時自己貼上 Neon 的連線字串 |
+| `REDIS_URL` | `fromService` 取 `backoffice-redis` 的 `connectionString` | cache 與 Celery broker |
+| `SECRET_KEY` | `generateValue: true` | Render 產生 |
+| `ENVIRONMENT` | `demo` | 公開示範站；註冊每日重置排程 |
+| `DEMO_MODE` | `"1"` | 一鍵登入，開機時灌示範資料 |
+| `ALLOWED_HOSTS` | `.onrender.com` | |
+| `CSRF_TRUSTED_ORIGINS` | `https://*.onrender.com` | |
+| `DB_CONN_MAX_AGE` | `"0"` | 每個請求重新連線 |
+| `DB_DISABLE_SERVER_SIDE_CURSORS` | `"1"` | Neon 走 PgBouncer transaction pooling，要關掉伺服器端 cursor（`config/settings/base.py` 的註解） |
+| `WEB_CONCURRENCY` | `"2"` | gunicorn workers |
+| `WORKER_CONCURRENCY` | `"1"` | Celery 併發數 |
+
+`render.yaml` 沒有設定 `SECURE_COOKIES`，所以 `prod.py` 用預設的 `True`。
+
+### Neon PostgreSQL
+
+`render.yaml` 開頭的註解說明為什麼不用 Render 的資料庫：Render 的免費 Postgres 30 天後會刪除，所以資料庫用 Neon 免費方案。
+Neon 那邊沒有設定檔；連線字串在 Render 建立服務時手動貼到 `DATABASE_URL`。
+
+## 示範站的資料
+
+### `DEMO_MODE` 與 `ENVIRONMENT`
+
+- `DEMO_MODE` 決定登入頁要不要顯示一鍵登入、`entrypoint.sh` 開機時要不要灌資料，以及 `/console/api/` 要不要顯示公開權杖。
+- `ENVIRONMENT=prod` 時：`seed_demo` 丟 `CommandError`，`backoffice/integration/demo/reset.py` 的 `_check_env` 丟 `NotAllowed`，
+  system check `backoffice.E004` 擋下開著的 `DEMO_MODE`，API 文件頁改成要登入。
+- 只有 `ENVIRONMENT=demo` 時 `backoffice/integration/demo/tasks.py` 才把 `reset_demo` 註冊成週期任務。
+
+### `seed_demo --if-stale`
+
+`backoffice/integration/demo/management/commands/seed_demo.py` 帶 `--if-stale HOURS` 時，先問 `reset.is_stale(hours)`。以下任一成立就清空重灌：
+
+1. 還沒有 `DemoState`，或 `last_reset_at` 是空的。
+2. 資料庫裡沒有任何客戶。
+3. `DemoState.summary["seed_version"]` 不等於 `reset.py` 的 `SEED_VERSION`（目前是 `5`）。
+4. 上次重灌超過 `HOURS` 小時。
+
+都不成立時只跑 `org.seed_org()`：同步部門、角色、帳號與角色的權限碼，不動業務資料。
+
+`SEED_VERSION` 的用途寫在 `reset.py`：示範資料的形狀改了（新模組、新欄位）就加 1，部署後開機時會發現版本不同而重灌，不用等隔天清晨。
+
+### 每日重置
+
+- 任務 `demo.reset`（`reset_demo`）在系統設定 `demo.reset_hour`（預設 4）整點跑，時區是 `CELERY_TIMEZONE`（`Asia/Taipei`）。
+- 它刻意不用 `TrackedTask`，因為重置會清空任務中心的 `TaskRun`；結果寫在 `DemoState.summary`。
+- 不是示範站、而且不是手動觸發時直接略過；正式環境一律不跑。
+- 超管可以在 `/superadmin/demo/` 手動重置（`DemoDataView`），10 分鐘內只能按一次（`cache.add("bo:demo:reset-lock", ...)`），並寫一筆稽核。
+- 重置的內容與重灌後的資料見 [demo.md](../getting-started/demo.md)。
+
+## 免費方案的限制
+
+以下是程式與文件裡寫到的限制：
+
+- 網站閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右（`README.md`）。
+- 網站休眠時背景任務也會停（`docker/entrypoint.sh` 的 `all-in-one` 註解），所以清晨 4 點的重置可能錯過。
+  補救方式是開機時的 `seed_demo --if-stale 20`：資料超過 20 小時就重灌（系統設定 `demo.reset_hour` 的說明也寫了這點）。
+- 記憶體有限：一次匯入的列數上限 `dataio.import_max_rows` 預設 500（說明寫「免費主機的記憶體有限」）；
+  `render.yaml` 把 `WEB_CONCURRENCY` 與 `WORKER_CONCURRENCY` 調低到 2 與 1。
+- `render.yaml` 沒有掛磁碟，上傳檔與任務結果檔寫在容器內的 `MEDIA_ROOT`。
+
+## CI（`.github/workflows/ci.yml`）
+
+觸發條件：push 到 `main`，以及所有 pull request。三個 job 平行跑：
+
+| job | 內容 |
+| --- | --- |
+| `test` | 起 `postgres:17-alpine` 與 `redis:7-alpine` service；`uv sync --frozen`；ruff、lint-imports、`check --fail-level WARNING`、`makemigrations --check --dry-run`、`permissions_lock --check`、`docs/openapi.json` 比對、`docs_catalog --check`、文件站嚴格建置、`pytest` |
+| `image` | `docker build -t django-htmx-backoffice:ci .`（含 CSS 編譯與 collectstatic） |
+| `e2e` | docker compose 起整套服務跑 Playwright；再用 `all-in-one` 模式起一個容器撐 30 秒；上傳截圖與 log（細節見 [testing.md](../guides/testing.md)） |
+
+`e2e` job 需要 `contents: write`，因為 PR 時會把截圖強制推到 `e2e-evidence` 分支。
+
+另一個 workflow `.github/workflows/uci-sample.yml`（「產生 UCI 購買行為抽樣檔」）：手動觸發，或非 `main` 分支改了
+`scripts/build_uci_sample.py` 或這個 workflow 時，下載 UCI Online Retail II，跑抽樣腳本產生
+`backoffice/integration/demo/fixtures/uci_sample.csv.gz`，有變更就 commit 回同一個分支。

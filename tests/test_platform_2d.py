@@ -180,6 +180,8 @@ def test_feature_flag_hides_menu_pages_and_api(demo, shop):
     r = api.get("/api/v1/price-rules")
     assert r.status_code == 404 and r["Content-Type"].startswith("application/problem+json")
     assert api.get("/api/v1/orders").status_code == 200  # 其他功能不受影響
+    agent_api = client_for(demo["agent"])
+    assert agent_api.post("/api/v1/orders", {}, format="json").status_code == 404  # 代客下單也一起關
     admin.post("/superadmin/features/pricing/", {"on": "1"}, **HX)
     assert sales.get("/console/pricing/rules/").status_code == 200
     assert AuditLog.objects.filter(action="系統設定.修改").count() == 2

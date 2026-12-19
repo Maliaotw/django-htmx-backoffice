@@ -1,0 +1,171 @@
+# 文件站：Material for MkDocs。原稿在 docs/，建置結果由 Django 在 /docs/ 提供（見 docs/deployment/index.md）。
+# 嚴格模式建置：壞連結、錯錨點、front-matter 缺欄位都會讓 CI 和 Docker build 失敗。
+site_name: 晴木選物後台說明文件
+site_description: django-htmx-backoffice 的使用手冊、架構說明、開發指南與決策紀錄
+site_url: https://django-htmx-backoffice.onrender.com/docs/
+use_directory_urls: true
+docs_dir: docs
+site_dir: site
+strict: true
+exclude_docs: |
+  _tools/
+  _generated/
+  openapi.json
+
+theme:
+  name: material
+  language: zh-TW
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: deep purple
+      toggle: { icon: material/weather-night, name: 切換成深色 }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: deep purple
+      toggle: { icon: material/weather-sunny, name: 切換成淺色 }
+  features:
+    - navigation.tabs
+    - navigation.indexes
+    - navigation.path
+    - navigation.footer
+    - toc.follow
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+plugins:
+  - search:
+      lang: [zh, en]
+      separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])'
+
+hooks:
+  - docs/_tools/hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra:
+  # 文件覆蓋率要算的畫面：所有選單頁，加上這些不在選單裡、但使用者會停留的頁面
+  docs_coverage_extra:
+    - portal:orders
+    - portal:order-detail
+    - portal:apply
+    - portal:tickets
+    - portal:ticket-detail
+    - portal:contact
+    - console:tickets:detail
+    - console:orders:detail
+    - console:orders:create
+    - console:customers:detail
+    - console:pricing:detail
+    - console:pricing:create
+    - console:purchases:detail
+    - console:stockreturns:detail
+    - console:stocktakes:detail
+    - console:reports:detail
+    - console:dataio:import
+
+nav:
+  - 首頁: index.md
+  - 開始使用:
+      - getting-started/index.md
+      - 三個入口與權限: getting-started/concepts.md
+      - 示範帳號與資料: getting-started/demo.md
+  - 使用手冊:
+      - manual/index.md
+      - 情境教學:
+          - manual/scenarios/index.md
+          - manual/scenarios/portal-return.md
+          - manual/scenarios/triage-ticket.md
+          - manual/scenarios/approve-return.md
+          - manual/scenarios/inspect-return.md
+          - manual/scenarios/refund.md
+          - manual/scenarios/exchange-ship.md
+          - manual/scenarios/receive-purchase.md
+          - manual/scenarios/stocktake.md
+          - manual/scenarios/customer-price.md
+          - manual/scenarios/assisted-order.md
+          - manual/scenarios/export-report.md
+          - manual/scenarios/bulk-price-import.md
+          - manual/scenarios/feature-flag.md
+      - 前台:
+          - manual/portal/index.md
+          - manual/portal/orders.md
+          - manual/portal/apply.md
+          - manual/portal/tickets.md
+          - manual/portal/notifications.md
+      - 後台:
+          - manual/console/index.md
+          - manual/console/dashboard.md
+          - manual/console/orders.md
+          - manual/console/order-create.md
+          - manual/console/tickets.md
+          - manual/console/ticket-detail.md
+          - manual/console/returns.md
+          - manual/console/products.md
+          - manual/console/stock.md
+          - manual/console/stock-movements.md
+          - manual/console/purchases.md
+          - manual/console/stock-returns.md
+          - manual/console/stocktakes.md
+          - manual/console/customers.md
+          - manual/console/pricing.md
+          - manual/console/pricing-tiers.md
+          - manual/console/reports.md
+          - manual/console/dataio.md
+          - manual/console/tasks.md
+          - manual/console/notifications.md
+          - manual/console/api-docs.md
+          - manual/console/people.md
+          - manual/console/settings.md
+      - 超級管理員:
+          - manual/superadmin/index.md
+          - manual/superadmin/overview.md
+          - manual/superadmin/permissions.md
+          - manual/superadmin/audit.md
+          - manual/superadmin/features.md
+          - manual/superadmin/settings.md
+          - manual/superadmin/demo.md
+          - manual/superadmin/notifications.md
+  - 架構:
+      - architecture/overview.md
+      - 權限與資料範圍: architecture/permissions.md
+      - 業務模組: architecture/modules.md
+      - 平台功能: architecture/platform.md
+      - 前端與 htmx 模式: architecture/frontend.md
+  - 開發:
+      - guides/development.md
+      - 測試: guides/testing.md
+      - 寫文件: guides/writing-docs.md
+  - API: api/index.md
+  - 部署: deployment/index.md
+  - 決策紀錄:
+      - adr/index.md
+      - adr/0001-modular-monolith.md
+      - adr/0002-permission-codes-and-department-scope.md
+      - adr/0003-drf-for-api.md
+      - adr/0004-fake-ai-on-demo.md
+      - adr/0005-free-tier-hosting.md
+      - adr/0006-csv-only-export.md
+      - adr/0007-docs-site-in-repo.md
+  - 附錄:
+      - appendix/glossary.md
+      - appendix/errors.md
+      - appendix/changelog.md
+      - appendix/coverage.md

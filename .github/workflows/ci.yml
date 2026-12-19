@@ -46,6 +46,14 @@ jobs:
         run: |
           uv run python manage.py spectacular --format openapi-json --validate --fail-on-warn --file /tmp/openapi.json
           diff -u docs/openapi.json /tmp/openapi.json
+      - name: 文件站的畫面目錄是最新的（docs/_generated/pages.json）
+        run: uv run python manage.py docs_catalog --check
+      - name: 文件站嚴格建置（壞連結、front-matter 缺欄位、寫了不存在的畫面都會失敗）
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          uv run --frozen --group docs mkdocs build --strict
+          echo "文件覆蓋率：$(cat site/coverage.json)"
       - name: pytest
         run: uv run pytest
 

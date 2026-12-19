@@ -33,6 +33,9 @@ dev = [
     "import-linter>=2.18",
     "pytest-playwright>=0.10.0",
 ]
+docs = [
+    "mkdocs-material>=9.6,<10",
+]
 
 [tool.uv]
 package = false

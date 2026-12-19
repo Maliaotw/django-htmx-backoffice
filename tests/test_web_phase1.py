@@ -233,3 +233,40 @@ def test_superadmin_demo_page_and_manual_reset(demo, monkeypatch):
     r = c.post("/superadmin/demo/", **HX)  # 10 分鐘內第二次
     assert "稍後再試" in toast(r) and len(calls) == 1
     assert AuditLog.objects.filter(action="示範資料.手動重置").exists()
+
+
+def test_pick_keeps_current_values_for_unticked_fields(demo, shop, run_on_commit):
+    from backoffice.domain.aftersales.models import AISuggestion
+
+    t = run_on_commit(
+        services.create_ticket,
+        demo["customer"],
+        customer=shop["me"],
+        order=shop["recent"],
+        type="exchange",
+        subject="換尺寸",
+        description="M 號太小想換大一號",
+        lines=[services.LineIn(shop["recent_line"], 1)],
+    )
+    suggestion = AISuggestion.objects.get(ticket=t)
+    assert suggestion.status == AISuggestion.Status.READY
+    t.refresh_from_db()
+    keep = 1 if suggestion.priority != 1 else 2
+    t.priority = keep
+    t.save(update_fields=["priority"])
+    agent = console(demo["agent"])
+    r = agent.post(
+        f"/console/tickets/{t.number}/ai/review/",
+        {
+            "version": t.version,
+            "decision": "pick",
+            "take_type": "1",
+            "take_sub_reason": "1",
+            "take_department": "1",
+        },
+        **HX,
+    )
+    assert r.status_code == 200 and toast(r) == "已依你的修改採用"
+    t.refresh_from_db()
+    assert t.priority == keep  # 沒勾急迫度：維持原本的值，不被 AI 的值蓋掉
+    assert t.type == suggestion.type
