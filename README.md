@@ -51,6 +51,23 @@ uv run python manage.py runserver
 uv run celery -A config worker -l info   # 另一個終端機：任務中心需要
 ```
 
+## 第 2 期 2d：報表中心、匯入匯出、功能開關、前台 API
+
+| 項目 | 內容 |
+| --- | --- |
+| 報表註冊表 | `platform/dataio/reports.py`：每張報表宣告一次（標題、分組、權限碼、參數），報表中心、CSV 匯出、API 都讀同一份。報表本身寫在 `integration/reporting`，用各模組的 selectors，所以資料範圍跟其他頁一樣（北倉倉管只看北倉） |
+| 9 張報表 | 銷售：每日營收、品類銷售排行、代客下單與折扣；售後：退換貨原因分布（含退換貨率）、客服 SLA 達成、退款彙總；庫存：低於安全庫存、庫存異動彙總；客戶：會員等級與消費。另有第 1 期的 AI 分類準確率 |
+| 匯出 | 報表頁按「匯出 CSV」→ 背景任務產生 UTF-8（含 BOM，Excel 不亂碼）→ 任務中心下載，完成會通知 |
+| 匯入 | 匯入格式註冊表 `platform/dataio/imports.py`：上傳 CSV 先逐列檢查、給預覽（會改什麼、哪一列錯在哪），按「套用」才交給背景任務，每列再檢查一次後呼叫模組的 service（權限、稽核都在那裡）。內建「SKU 售價批次調整」、「安全庫存批次設定」（只能改自己負責的倉） |
+| 功能開關 | 超管 `/superadmin/features/`：view 或 ViewSet 宣告 `feature = "pricing"`，關掉後選單消失、網址回 404、API 回 404（problem+json），資料不刪。內建價格規則與代客下單、報表中心、批次匯入、前台 API 四個開關 |
+| 前台 API | `/api/v1/portal/orders`、`/portal/orders/{number}`、`/portal/tickets`（列表、開工單）、`/portal/tickets/{number}`、`/portal/tickets/{number}/messages`。用顧客的 session，只收顧客帳號、只看得到本人的資料；system check 會擋「前台 API 用了後台權限碼」 |
+| API | `/reports`（我看得到的報表與參數）、`/reports/{key}`（同步跑一張，回表格和 ECharts 設定）、`POST /reports/{key}/runs`（背景匯出）、`/exports`、`/import-formats`、`/imports`（上傳預覽、`apply`、`discard`）。OpenAPI 共 70 支 |
+| 權限 | 新權限碼 `dataio.report.view`、`dataio.export.run`、`dataio.import.run`；每張報表、每種匯入格式另外要各自的碼（例如改售價要 `catalog.sku.edit`） |
+
+試試看：「店長」登入 → 報表中心 → 每日營收，期間改近 7 天 → 匯出 CSV → 任務中心下載；
+匯入匯出 → 下載「SKU 售價批次調整」範本、改一個價格上傳 → 看預覽 → 套用；
+「超級管理員」登入 → 功能開關，關掉報表中心再用店長看看選單。
+
 ## 第 2 期 2c：定價與代客下單
 
 | 項目 | 內容 |
@@ -205,6 +222,7 @@ flowchart TB
   api[api REST API（DRF，只有這層能 import DRF）]
   subgraph integration
     flows[flows 跨模組流程：退換貨、換貨預留、出貨、代客下單]
+    reporting[reporting 報表與匯入格式]
     demo[demo 示範資料（可以用所有業務 app）]
   end
   subgraph domain
@@ -219,7 +237,8 @@ flowchart TB
     ai[ai AI 閘道（遮罩、驗證、花費上限）]
     tasks[tasks 任務中心]
     notifications[notifications 通知中心]
-    sysconfig[sysconfig 系統設定]
+    sysconfig[sysconfig 系統設定與功能開關]
+    dataio[dataio 報表註冊表、匯出、匯入]
   end
   subgraph foundation
     accounts[accounts 使用者、部門、角色、權限碼]
@@ -233,6 +252,7 @@ flowchart TB
   flows --> aftersales
   flows --> inventory
   flows --> pricing
+  reporting --> dataio
   pricing --> catalog
   accounts --> core
 ```
@@ -266,7 +286,7 @@ CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔，再�
 | --- | --- |
 | 0 骨架 | core、accounts、RBAC、三入口、htmx 模式、CRUD 基底、Celery 基底、任務中心、通知中心、系統設定、權限矩陣基本版、compose、CI |
 | 1 售後 | 商品、基本客戶、訂單（狀態與查詢）、售後工單、AI 分類與準確率報表、seed_demo 完整資料、DRF 最小版 API、公開 demo 站 |
-| **2 庫存與定價（進行中）** | 庫存、跨模組流程、客戶專屬折扣、代客下單、報表註冊表、匯入匯出、前台 API、工單的待收貨／驗收／退款 |
+| **2 庫存與定價（完成，等驗收）** | 庫存、跨模組流程、客戶專屬折扣、代客下單、報表註冊表、匯入匯出、前台 API、工單的待收貨／驗收／退款 |
 | 3 客戶關係與 AI 查詢 | RFM 分群、客戶 360、自然語言問報表、Playwright 端到端測試、AI 服務拆成 FastAPI |
 
 ## 資料來源與授權

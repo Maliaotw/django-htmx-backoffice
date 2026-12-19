@@ -9,6 +9,11 @@ from backoffice.domain.pricing.models import PriceRule
 from backoffice.interfaces.web.shared.forms import StyledFormMixin
 
 
+def _plain(value: Decimal):
+    """85.00 → 85、92.50 → 92.5，表單上不要顯示多餘的小數。"""
+    return int(value) if value == value.to_integral_value() else value.normalize()
+
+
 class PriceRuleForm(StyledFormMixin, forms.Form):
     name = forms.CharField(label="名稱", max_length=80, help_text="例如：森野設計年度合約價")
     kind = forms.ChoiceField(label="類型", choices=PriceRule.Kind.choices)
@@ -124,7 +129,7 @@ class PriceRuleForm(StyledFormMixin, forms.Form):
             "kind": rule.kind,
             "customer": rule.customer.number if rule.customer_id else "",
             "tier": rule.tier,
-            "discount": Decimal("100") - rule.percent_off,
+            "discount": _plain(Decimal("100") - rule.percent_off),
             "category": rule.category_id,
             "sku": rule.sku.code if rule.sku_id else "",
             "min_qty": rule.min_qty,

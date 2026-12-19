@@ -1,5 +1,7 @@
 from django.conf import settings
 
+from backoffice.platform.sysconfig.registry import FEATURES
+from backoffice.platform.sysconfig.services import feature_enabled
 from backoffice.platform.sysconfig.services import get as setting
 
 from . import menu
@@ -14,6 +16,7 @@ def shell(request):
         "shop_name": setting("general.shop_name"),
         "demo_mode": settings.DEMO_MODE,
         "default_theme": setting("appearance.default_theme"),
+        "features": {name: feature_enabled(name) for name, _, _ in FEATURES},
     }
     if realm and user is not None and user.is_authenticated and user.identity == realm.key:
         ctx["menu_groups"] = menu.build(request, realm.key)

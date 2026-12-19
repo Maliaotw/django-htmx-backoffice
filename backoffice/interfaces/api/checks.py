@@ -27,10 +27,11 @@ def check_api_permissions(app_configs=None, **kwargs):
             errors.append(
                 checks.Error(f"API 宣告了不存在的權限碼 {ep.required_perm!r}：{where}", id="backoffice.E011")
             )
-        elif definition.identity != registry.CONSOLE:
+        elif definition.identity != (registry.PORTAL if ep.audience == "portal" else registry.CONSOLE):
             errors.append(
                 checks.Error(
-                    f"後台 API 用了{registry.IDENTITIES[definition.identity]}的權限碼 "
+                    f"{'前台' if ep.audience == 'portal' else '後台'} API 用了"
+                    f"{registry.IDENTITIES[definition.identity]}的權限碼 "
                     f"{ep.required_perm}：{where}",
                     id="backoffice.E012",
                 )

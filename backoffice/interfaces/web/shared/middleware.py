@@ -31,3 +31,28 @@ class HtmxErrorMiddleware:
 
             return trigger(HttpResponse(status=204), {"toast": toast(str(exception), "error")})
         return None
+
+
+class FeatureGateMiddleware:
+    """超管關掉的功能：view 宣告了 feature = "<名稱>" 且開關關著，就回 404（選單也不出現）。
+
+    API 不走這裡（/api/ 由 DRF 的權限類別判斷，回 problem+json）。
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        from django.http import Http404
+
+        from backoffice.platform.sysconfig.services import feature_enabled
+
+        if request.path.startswith("/api/"):
+            return None
+        view = getattr(view_func, "view_class", view_func)
+        if not feature_enabled(getattr(view, "feature", None)):
+            raise Http404("這個功能目前關閉")
+        return None

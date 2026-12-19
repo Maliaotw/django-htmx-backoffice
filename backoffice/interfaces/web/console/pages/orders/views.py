@@ -144,8 +144,8 @@ def _items(data):
     }
     items, errors, echo = [], [], []
     for code, qty in zip(codes, qtys, strict=False):
-        if not code and not qty:
-            continue
+        if not code:
+            continue  # 沒填 SKU 的列（例如預設那一列）當作空的
         echo.append({"sku": code, "quantity": qty})
         n = int(qty) if str(qty).isdigit() else 0
         if code not in skus:
@@ -161,6 +161,7 @@ class OrderCreateView(RequiredPermMixin, View):
     """代客下單：左邊客戶、品項、收件與付款；右邊價格明細（每次改動都重算，寫出套用了哪些規則）。"""
 
     required_perm = "orders.order.create"
+    feature = "pricing"
     template_name = "console/orders/create.html"
 
     def page(self, request, *, customer=None, echo=None, errors=(), values=None, status=200):
@@ -218,6 +219,7 @@ class QuoteView(RequiredPermMixin, View):
     """代客下單右邊的價格明細：客戶或品項一改就 hx-post 過來重算。"""
 
     required_perm = "pricing.quote.run"
+    feature = "pricing"
 
     def post(self, request):
         from django.shortcuts import render

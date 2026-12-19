@@ -1,0 +1,34 @@
+{% extends "shell/console.html" %}
+{% block title %}報表中心{% endblock %}
+{% block content %}
+<c-page-header title="報表中心" subtitle="依你的權限列出看得到的報表；資料範圍和其他頁一樣（例如北倉倉管只看北倉）。每張都能匯出 CSV，背景產生完到任務中心下載。" />
+{% if not groups and not show_ai %}
+<div class="rounded-box border border-base-300 bg-base-100"><c-empty title="還沒有你能看的報表">請管理者在權限矩陣幫你的角色加上報表需要的權限碼。</c-empty></div>
+{% endif %}
+<div class="space-y-6">
+  {% for group, items in groups %}
+  <section aria-labelledby="g-{{ forloop.counter }}">
+    <h2 id="g-{{ forloop.counter }}" class="mb-2 font-semibold">{{ group }}</h2>
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for d in items %}
+      <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:detail' d.key %}">
+        <p class="font-medium">{{ d.title }}</p>
+        <p class="mt-1 text-sm text-base-content/70">{{ d.description }}</p>
+        <p class="mt-2 text-xs text-base-content/50">需要 {{ d.perm }}</p>
+      </a></li>
+      {% endfor %}
+      {% if group == "售後" and show_ai %}
+      <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:ai-accuracy' %}">
+        <p class="font-medium">AI 分類準確率</p>
+        <p class="mt-1 text-sm text-base-content/70">客服採納或修改 AI 建議的比例、信心分數和正確率的關係。</p>
+        <p class="mt-2 text-xs text-base-content/50">需要 ai.report.view</p>
+      </a></li>
+      {% endif %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% if show_ai and not groups %}
+  <p><a class="link" href="{% url 'console:reports:ai-accuracy' %}">AI 分類準確率</a></p>
+  {% endif %}
+</div>
+{% endblock %}

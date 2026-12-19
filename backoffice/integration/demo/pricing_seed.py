@@ -70,8 +70,50 @@ def seed_pricing(staff) -> dict:
                 note="新辦公室裝修，一次採購居家用品約 60 件",
             )
         )
+    assisted = _assisted_orders(staff, business, accessories)
     return {
+        "assisted": assisted,
         "rules": len(made),
         "pending": sum(1 for r in made if r.status == "pending_approval"),
         "script3_customer": business[2].number if len(business) >= 3 else "",
     }
+
+
+def _assisted_orders(staff, business, accessories) -> int:
+    """兩筆代客下單，讓「代客下單與折扣」報表和訂單頁有東西看。庫存不夠的商品就跳過。"""
+    from backoffice.domain.catalog.models import SKU
+    from backoffice.foundation.core.exceptions import DomainError
+    from backoffice.integration.flows import services as flows
+
+    if not business or accessories is None:
+        return 0
+    skus = list(
+        SKU.objects.filter(
+            status=SKU.Status.ACTIVE, product__category__path__startswith=accessories.path
+        ).order_by("code")[:12]
+    )
+    gold = Customer.objects.filter(tier=Customer.Tier.GOLD).order_by("number").first()
+    plans = [
+        (staff["agent"], business[0], 6, "月結（企業客戶）", "電話訂購，月結"),
+        (staff["sales"], gold or business[0], 1, "電話刷卡（已授權）", "老客戶電話下單"),
+    ]
+    placed = 0
+    for actor, customer, qty, payment, note in plans:
+        for start in range(0, len(skus), 2):
+            items = [(sku, qty) for sku in skus[start : start + 2]]
+            try:
+                flows.place_order(
+                    actor,
+                    customer=customer,
+                    items=items,
+                    recipient_name=customer.name,
+                    recipient_phone="0912-000-000",
+                    shipping_address=f"{customer.city or '台北市'}示範路 1 號",
+                    payment_method=payment,
+                    note=note,
+                )
+            except DomainError:
+                continue
+            placed += 1
+            break
+    return placed

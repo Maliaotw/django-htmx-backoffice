@@ -38,6 +38,8 @@ REALMS = {
 def realm_for_path(path: str) -> Realm:
     if path.startswith("/superadmin/"):
         return REALMS[SUPERADMIN]
+    if path.startswith("/api/v1/portal/"):
+        return REALMS[PORTAL]  # 前台 API 用顧客的 session
     if path.startswith(("/console/", "/api/")):
         return REALMS[CONSOLE]
     return REALMS[PORTAL]

@@ -1,0 +1,49 @@
+{% extends "shell/console.html" %}
+{% load static %}
+{% block title %}{{ definition.title }}{% endblock %}
+{% block content %}
+<script src="{% static 'js/vendor/echarts.min.js' %}"></script>
+<a class="btn btn-ghost btn-sm mb-2" href="{% url 'console:reports:center' %}">← 報表中心</a>
+<c-page-header title="{{ definition.title }}" subtitle="{{ definition.description }}" />
+<form id="report-params" method="get" class="mb-4 flex flex-wrap items-end gap-3 rounded-box border border-base-300 bg-base-100 p-3">
+  {% for p, opts in options %}
+  <label class="text-sm">{{ p.label }}
+    <select name="{{ p.name }}" class="select select-sm mt-1 block" onchange="this.form.requestSubmit()">
+      {% for value, label in opts %}<option value="{{ value }}" {% for k, v in params.items %}{% if k == p.name and v == value %}selected{% endif %}{% endfor %}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <noscript><button class="btn btn-sm">套用</button></noscript>
+  {% if can_export %}
+  <div class="ml-auto flex items-center gap-2">
+    <div id="export-status" aria-live="polite"></div>
+    <button type="button" class="btn btn-sm btn-primary" hx-post="{% url 'console:reports:export' definition.key %}" hx-include="#report-params" hx-target="#export-status" hx-swap="innerHTML">匯出 CSV</button>
+  </div>
+  {% endif %}
+</form>
+{% for e in errors %}<div role="alert" class="alert alert-warning mb-3 text-sm">{{ e }}，先用預設值顯示。</div>{% endfor %}
+{% if result.summary %}
+<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{% for label, value in result.summary %}<c-stat label="{{ label }}" value="{{ value }}" />{% endfor %}</div>
+{% endif %}
+{% if result.note %}<div class="mb-4 rounded-box border border-base-300 bg-base-100"><c-empty title="{{ result.note }}">換個期間或倉庫看看。</c-empty></div>{% endif %}
+{% if result.rows %}
+<div class="grid gap-4 {% if chart_json %}xl:grid-cols-2{% endif %}">
+  {% if chart_json %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="chart-h">
+    <h2 id="chart-h" class="sr-only">圖表</h2>
+    <c-chart id="report-chart" :option="chart_json" caption="{{ definition.title }}（數字請看右邊或下面的表格）" height="320px">
+      <p class="text-sm text-base-content/70">數字在下面的表格。</p>
+    </c-chart>
+  </section>
+  {% endif %}
+  <section class="overflow-x-auto rounded-box border border-base-300 bg-base-100" aria-labelledby="table-h">
+    <h2 id="table-h" class="sr-only">表格</h2>
+    <table class="table table-sm">
+      <caption class="sr-only">{{ definition.title }}，共 {{ table|length }} 列</caption>
+      <thead><tr>{% for key, label in result.columns %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in table %}<tr>{% for cell in row %}<td class="tabular-nums">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

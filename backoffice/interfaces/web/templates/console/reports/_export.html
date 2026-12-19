@@ -1,0 +1,1 @@
+{% if error %}<span class="text-xs text-error">{{ error }}</span>{% else %}<span class="text-xs">已交給背景，<a class="link" href="{% url 'console:tasks:list' %}?highlight={{ run.pk }}">到任務中心看進度與下載</a></span>{% endif %}

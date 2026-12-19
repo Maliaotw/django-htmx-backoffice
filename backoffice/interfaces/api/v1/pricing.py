@@ -110,6 +110,7 @@ class RejectIn(serializers.Serializer):
 
 
 class PriceRuleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet):
+    feature = "pricing"
     serializer_class = PriceRuleOut
     lookup_url_kwarg = "price_rule_id"
     required_perms = {
@@ -255,6 +256,7 @@ class QuoteOut(serializers.Serializer):
 
 
 class QuoteViewSet(BaseViewSet):
+    feature = "pricing"
     required_perms = {"create": "pricing.quote.run"}
     api_tag = "pricing"
 
