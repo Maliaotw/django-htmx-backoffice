@@ -24,7 +24,10 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture
 def errors(page):
-    """收集瀏覽器裡的 JS 錯誤與失敗的請求；每個測試結束時必須是空的。"""
+    """收集瀏覽器裡的 JS 錯誤；測試結束時必須是空的。
+
+    403/404/422 這類是測試刻意觸發的回應，瀏覽器會記成 console error，所以略過。
+    """
     found: list[str] = []
     page.on("pageerror", lambda exc: found.append(f"pageerror: {exc}"))
     page.on(
@@ -32,16 +35,8 @@ def errors(page):
         lambda msg: found.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None,
     )
     yield found
-
-
-@pytest.fixture(autouse=True)
-def _no_js_errors(request):
-    yield
-    if "errors" in request.fixturenames:
-        found = request.getfixturevalue("errors")
-        # 403/404/422 是測試刻意觸發的，瀏覽器會把它記成 console error，略過這類
-        real = [e for e in found if not re.search(r"status of (401|403|404|412|422|429)", e)]
-        assert real == [], "\n".join(real)
+    real = [e for e in found if not re.search(r"status of (401|403|404|412|422|429)", e)]
+    assert real == [], "\n".join(real)
 
 
 def shot(page, name: str) -> None:

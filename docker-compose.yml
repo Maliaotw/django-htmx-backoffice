@@ -50,6 +50,13 @@ services:
     command: ["web"]
     ports:
       - "8000:8000"
+    healthcheck:
+      # migrate 與 seed_demo 跑完、gunicorn 回得了登入頁才算起好
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/accounts/login/', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
   worker:
     <<: *app
