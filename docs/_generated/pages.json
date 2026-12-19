@@ -1250,6 +1250,16 @@
     "feature": ""
   },
   {
+    "url_name": "superadmin:errors",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/errors/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "平台／錯誤紀錄",
+    "feature": ""
+  },
+  {
     "url_name": "superadmin:feature-toggle",
     "realm": "superadmin",
     "realm_label": "超級管理員",

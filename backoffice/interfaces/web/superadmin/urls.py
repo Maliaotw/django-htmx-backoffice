@@ -17,6 +17,7 @@ urlpatterns = [
     path("permissions/roles/new/", views.RoleCreateView.as_view(), name="role-create"),
     path("permissions/<str:code>/", views.PermissionImpactView.as_view(), name="permission-impact"),
     path("audit/", views.AuditListView.as_view(), name="audit"),
+    path("errors/", views.ErrorLogView.as_view(), name="errors"),
     path("settings/", views.SettingsEditView.as_view(), name="settings"),
     path("demo/", views.DemoDataView.as_view(), name="demo"),
     path("features/", views.FeaturesView.as_view(), name="features"),

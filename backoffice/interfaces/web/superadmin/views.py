@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
 from backoffice.foundation.accounts.models import Permission, Role, User
 from backoffice.foundation.accounts.services import roles as role_services
-from backoffice.foundation.core import catalog
+from backoffice.foundation.core import audit, catalog, errorlog
 from backoffice.foundation.core.models import AuditLog
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.interfaces.web.shared.forms import StyledFormMixin
@@ -219,6 +219,32 @@ class AuditListView(HtmxListView):
 
     def get_queryset(self):
         return AuditLog.objects.all()
+
+
+# ---------- 錯誤紀錄 ----------
+
+
+class ErrorLogView(RequiredPermMixin, TemplateView):
+    """最近的伺服器錯誤（500 與背景程式的 ERROR log），記在 Redis，只留 50 筆。"""
+
+    required_perm = LOGIN
+    menu = MenuItem("平台", "錯誤紀錄", icon="failed", order=20)
+    template_name = "superadmin/errors.html"
+
+    def get_context_data(self, **kwargs):
+        from datetime import datetime
+
+        ctx = super().get_context_data(**kwargs)
+        rows = []
+        for e in errorlog.recent():
+            rows.append({**e, "at": datetime.fromisoformat(e["at"])})
+        ctx["rows"] = rows
+        return ctx
+
+    def post(self, request):
+        errorlog.clear()
+        audit.record(request.user, "系統.清除錯誤紀錄", category="setting")
+        return trigger(HttpResponse(status=204), {"toast": toast("已清除錯誤紀錄"), "errors:changed": True})
 
 
 # ---------- 系統設定 ----------
