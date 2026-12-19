@@ -1,6 +1,5 @@
 """客戶分群：各分群卡片（人數、佔比、平均消費）、R×F 熱度圖、分群規則說明。點卡片或格子跳到篩好的客戶列表。"""
 
-from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.views import View
@@ -12,7 +11,7 @@ from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core import audit
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.integration.crm.tasks import compute_segments
-from backoffice.interfaces.web.shared.htmx import toast, trigger
+from backoffice.interfaces.web.shared.htmx import no_content, toast, trigger
 from backoffice.platform.tasks.services import submit
 
 
@@ -56,7 +55,7 @@ class RecomputeView(RequiredPermMixin, View):
         run = submit(request.user, compute_segments, _display_name="重算客戶分群（RFM）")
         audit.record(request.user, "客戶分群.重算", run, category="task", target_repr="手動重算")
         return trigger(
-            HttpResponse(status=204),
+            no_content(),
             {
                 "toast": toast(f"已開始重算分群（{timezone.localtime():%H:%M}），完成會通知你"),
                 "tasks:changed": True,

@@ -261,7 +261,7 @@ def test_adjust_modal_via_htmx(demo, shop, wh):
     r = c.post(url, {"direction": "out", "quantity": "9", "reason": "lost"}, **HX)
     assert r.status_code == 422 and "在庫只有 5" in r.content.decode()
     r = c.post(url, {"direction": "out", "quantity": "2", "reason": "lost"}, **HX)
-    assert r.status_code == 204 and "stock:changed" in json.loads(r["HX-Trigger"])
+    assert r.status_code == 200 and "stock:changed" in json.loads(r["HX-Trigger"])
     level.refresh_from_db()
     assert level.on_hand == 3
     south = stock(shop["tee"], wh["south"], 5)
@@ -292,14 +292,14 @@ def test_purchase_pages_create_order_receive(demo, shop, wh):
     )
     po = PurchaseOrder.objects.get()
     assert r.status_code == 302 and r["Location"].endswith(f"/{po.number}/")
-    assert p.post(f"/console/purchases/{po.number}/order/", **HX).status_code == 204
+    assert p.post(f"/console/purchases/{po.number}/order/", **HX).status_code == 200
     w = console(demo["warehouse"])
     line = po.lines.get()
     assert w.post(f"/console/purchases/{po.number}/order/", **HX).status_code == 403  # 倉管不能下單
     r = w.post(f"/console/purchases/{po.number}/receive/", {f"qty_{line.pk}": "6"}, **HX)
     assert r.status_code == 422
     r = w.post(f"/console/purchases/{po.number}/receive/", {f"qty_{line.pk}": "5"}, **HX)
-    assert r.status_code == 204
+    assert r.status_code == 200
     page = w.get(f"/console/purchases/{po.number}/").content.decode()
     assert "已入庫" in page and "收貨紀錄" in page
     assert po.number in w.get("/console/purchases/").content.decode()
@@ -310,7 +310,7 @@ def test_stocktake_pages(demo, shop, wh):
     w = console(demo["warehouse"])
     r = w.post("/console/stocktakes/new/", {"warehouse": "WH-N", "category": "", "note": ""}, **HX)
     count = StockCount.objects.get()
-    assert r.status_code == 204 and r["HX-Redirect"] == f"/console/stocktakes/{count.number}/"
+    assert r.status_code == 200 and r["HX-Redirect"] == f"/console/stocktakes/{count.number}/"
     page = w.get(f"/console/stocktakes/{count.number}/").content.decode()
     assert "盤點表" in page and "掃條碼" in page
     line = count.lines.get()
@@ -318,12 +318,12 @@ def test_stocktake_pages(demo, shop, wh):
     assert r.status_code == 422
     r = w.post(f"/console/stocktakes/{count.number}/", {"line": line.pk, "counted": "3"}, **HX)
     assert r.status_code == 200 and "已盤 1 / 1" in r.content.decode()
-    assert w.post(f"/console/stocktakes/{count.number}/submit/", **HX).status_code == 204
+    assert w.post(f"/console/stocktakes/{count.number}/submit/", **HX).status_code == 200
     assert w.post(f"/console/stocktakes/{count.number}/approve/", **HX).status_code == 403
     m = console(demo["manager"])
     assert "核准並調整庫存" in m.get(f"/console/stocktakes/{count.number}/").content.decode()
     r = m.post(f"/console/stocktakes/{count.number}/approve/", **HX)
-    assert r.status_code == 204 and "淨差 -1" in json.loads(r["HX-Trigger"])["toast"]["message"]
+    assert r.status_code == 200 and "淨差 -1" in json.loads(r["HX-Trigger"])["toast"]["message"]
 
 
 def test_products_show_available_stock_and_dashboard_cards(demo, shop, wh):

@@ -29,7 +29,7 @@ ECharts 不在 base 載入，只有用到圖表的頁面（`console/dashboard.ht
 
 | 狀態碼 | 是否換畫面 |
 | --- | --- |
-| 204 | 不換 |
+| 204，或 200 加 `HX-Reswap: none` | 不換。伺服器的「沒有內容」一律用 `no_content()` 回後者：示範站（Render）前面的代理對 204 回 5xx，瀏覽器會跳「伺服器出了點問題」，Django 卻沒有任何錯誤紀錄 |
 | 2xx、3xx | 換 |
 | 422、429 | 換（表單驗證失敗時把錯誤留在欄位旁） |
 | 401、403、404、409、412 | 不換 |
@@ -42,7 +42,7 @@ ECharts 不在 base 載入，只有用到圖表的頁面（`console/dashboard.ht
 - `is_htmx(request)`：`HX-Request` 標頭是不是 `"true"`。
 - `toast(message, level="success", **extra)`：Toast 的內容 dict。
 - `trigger(response, events)`：合併寫入 `HX-Trigger` 標頭，用 `ensure_ascii=True` 讓中文能放進標頭。
-- `done(message, *changed, level="success")`：回 204，觸發 `toast`、`modal:close` 與傳入的事件名稱（例如 `"people:changed"`）。
+- `done(message, *changed, level="success")`：回 `no_content()`（200 加 `HX-Reswap: none`），觸發 `toast`、`modal:close` 與傳入的事件名稱（例如 `"people:changed"`）。
 - `querystring(base, **updates)`：保留目前的網址參數，只改指定的。
 
 前端在 `body` 上監聽這些事件（`app.js`）：`toast` 推一則 Toast，`modal:close` 關掉 Modal，`theme:set` 套用主題。列表區塊用 `hx-trigger="<事件> from:body"` 監聽自己的 changed 事件並重抓。
@@ -52,7 +52,7 @@ ECharts 不在 base 載入，只有用到圖表的頁面（`console/dashboard.ht
 `shared/middleware.py` 的 `HtmxErrorMiddleware.process_exception()`：
 
 - `MissingPermission`、`WrongIdentity`：htmx 請求回 `errors/403_fragment.html`（403）並觸發錯誤 Toast；一般請求回 `errors/403.html`，頁面寫出缺哪個碼。
-- `DomainError`（含 `InvalidTransition`、`StaleVersion`）且是 htmx 請求：回 204 加錯誤 Toast，畫面不換。
+- `DomainError`（含 `InvalidTransition`、`StaleVersion`）且是 htmx 請求：回 `no_content()` 加錯誤 Toast，畫面不換。
 
 `FeatureGateMiddleware` 見 [platform.md](platform.md) 的功能開關。
 
@@ -95,14 +95,14 @@ ECharts 不在 base 載入，只有用到圖表的頁面（`console/dashboard.ht
 
 ### 批次動作
 
-`BatchActionView`：子類別給 `actions`（action key → 顯示名稱）、`get_queryset(ids)`、`perform(action, objects)`，`perform()` 回傳 `{"ok": 數量, "failed": [(名稱, 原因)]}`。回應是 204，Toast 寫出成功幾筆、失敗幾筆與前三個原因，並觸發 `batch:clear` 與 `changed_events`。勾選狀態由 Alpine 的 `selected` 管理，`@batch:clear.window` 清空。
+`BatchActionView`：子類別給 `actions`（action key → 顯示名稱）、`get_queryset(ids)`、`perform(action, objects)`，`perform()` 回傳 `{"ok": 數量, "failed": [(名稱, 原因)]}`。回應是 `no_content()`，Toast 寫出成功幾筆、失敗幾筆與前三個原因，並觸發 `batch:clear` 與 `changed_events`。勾選狀態由 Alpine 的 `selected` 管理，`@batch:clear.window` 清空。
 
 ## Modal 表單
 
 `ModalFormView`（`shared/htmx.py`）是新增與編輯共用的 Modal 表單：
 
 - `GET`：渲染 `shared/modal_form.html`（標題、非欄位錯誤、每個欄位用 `<c-field>`、取消與送出按鈕）。
-- `POST`：`form.is_valid()` 後呼叫 `form_valid(form)`。成功回 `done(get_success_message(), *changed_events)`，也就是 204 加 `HX-Trigger`（`toast`、`modal:close`、例如 `people:changed`）。表單驗證失敗，或 `form_valid()` 丟 `ValueError`（錯誤加到非欄位錯誤），就回 422 重繪表單。
+- `POST`：`form.is_valid()` 後呼叫 `form_valid(form)`。成功回 `done(get_success_message(), *changed_events)`，也就是 200 加 `HX-Reswap: none` 與 `HX-Trigger`（`toast`、`modal:close`、例如 `people:changed`）。表單驗證失敗，或 `form_valid()` 丟 `ValueError`（錯誤加到非欄位錯誤），就回 422 重繪表單。
 - 子類別給 `form_class`、`title`、`submit_label`、`changed_events`，需要時覆寫 `get_object()`、`get_form_kwargs()`。
 
 例子（`console/pages/people/views.py`）：

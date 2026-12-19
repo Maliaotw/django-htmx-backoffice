@@ -1,13 +1,13 @@
 """任務中心：我的任務（主管可切到部門）、進度輪詢、取消、重試、結果下載。"""
 
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, render
 from django.views import View
 
 from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core.registry import MenuItem
-from backoffice.interfaces.web.shared.htmx import Filter, HtmxListView, done, toast, trigger
+from backoffice.interfaces.web.shared.htmx import Filter, HtmxListView, done, no_content, toast, trigger
 from backoffice.platform.tasks import services
 from backoffice.platform.tasks.jobs import demo_report
 from backoffice.platform.tasks.models import TaskRun
@@ -58,7 +58,7 @@ class TaskCancelView(RequiredPermMixin, View):
         run = get_object_or_404(services.visible_runs(request.user, department=True), pk=pk)
         if services.cancel(request.user, run):
             return done(f"已取消：{run.display_name}", "tasks:changed")
-        return trigger(HttpResponse(status=204), {"toast": toast("這個任務已經結束", "warning")})
+        return trigger(no_content(), {"toast": toast("這個任務已經結束", "warning")})
 
 
 class TaskRetryView(RequiredPermMixin, View):
@@ -69,7 +69,7 @@ class TaskRetryView(RequiredPermMixin, View):
         try:
             services.retry(request.user, run)
         except ValueError as exc:
-            return trigger(HttpResponse(status=204), {"toast": toast(str(exc), "error")})
+            return trigger(no_content(), {"toast": toast(str(exc), "error")})
         return done(f"已重新排入：{run.display_name}", "tasks:changed")
 
 

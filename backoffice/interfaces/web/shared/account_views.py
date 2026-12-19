@@ -18,7 +18,7 @@ from backoffice.platform.notifications import services as notifications
 from backoffice.platform.notifications.channels import CHANNELS
 
 from .forms import StyledFormMixin
-from .htmx import Filter, HtmxListView, done, toast, trigger
+from .htmx import Filter, HtmxListView, done, no_content, toast, trigger
 
 
 class NotificationListView(HtmxListView):
@@ -68,7 +68,7 @@ class NotificationReadView(RequiredPermMixin, View):
             n = get_object_or_404(notifications.for_user(request.user), pk=pk)
             notifications.mark_read(request.user, [n.pk])
             if n.url and request.POST.get("go"):
-                response = HttpResponse(status=204)
+                response = no_content()
                 response["HX-Redirect"] = n.url
                 return response
             return done("已標為已讀", "notifications:changed")
@@ -152,7 +152,7 @@ class ProfileView(RequiredPermMixin, View):
                 user.theme = form.cleaned_data["theme"]
                 user.save(update_fields=["name", "theme"])
                 return trigger(
-                    HttpResponse(status=204),
+                    no_content(),
                     {"toast": toast("已更新個人資料"), "theme:set": {"theme": user.theme}},
                 )
             return render(

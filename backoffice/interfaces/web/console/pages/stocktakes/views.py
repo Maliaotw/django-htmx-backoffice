@@ -13,7 +13,14 @@ from backoffice.foundation.accounts.exceptions import MissingPermission
 from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
-from backoffice.interfaces.web.shared.htmx import Filter, HtmxListView, ModalFormView, done, is_htmx
+from backoffice.interfaces.web.shared.htmx import (
+    Filter,
+    HtmxListView,
+    ModalFormView,
+    done,
+    is_htmx,
+    no_content,
+)
 
 from ..stock.views import scope_label
 from .forms import OptionalReasonForm, ReasonForm, StockCountCreateForm
@@ -87,9 +94,9 @@ class StockCountCreateView(ModalFormView):
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
-        if response.status_code == 204:
+        if response.get("HX-Reswap") == "none" and getattr(self, "created", None):
             # 建好直接進盤點表
-            out = HttpResponse(status=204)
+            out = no_content()
             out["HX-Redirect"] = f"/console/stocktakes/{self.created.number}/"
             return out
         return response

@@ -82,7 +82,7 @@ def test_task_center_pages_and_polling(client, demo, django_capture_on_commit_ca
     login_as(client, demo["agent"])
     with django_capture_on_commit_callbacks(execute=False):
         r = client.post("/console/tasks/demo/", HTTP_HX_REQUEST="true")
-    assert r.status_code == 204
+    assert r.status_code == 200
     run_ = TaskRun.objects.get()
     row = client.get(f"/console/tasks/{run_.pk}/row/")
     assert row.status_code == 200  # 還在排隊：繼續輪詢

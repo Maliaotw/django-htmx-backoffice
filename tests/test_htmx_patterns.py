@@ -1,4 +1,4 @@
-"""htmx 模式：列表與片段同一支 view、OOB 分頁、Modal 表單 422/204、HX-Trigger、批次動作。"""
+"""htmx 模式：列表與片段同一支 view、OOB 分頁、Modal 表單 422／成功不換畫面、HX-Trigger、批次動作。"""
 
 import json
 
@@ -57,7 +57,7 @@ def test_modal_form_validation_and_success(client, demo):
     ok = client.post(
         "/console/settings/people/new/", {"name": "新同事", "email": "new@demo.test"}, HTTP_HX_REQUEST="true"
     )
-    assert ok.status_code == 204
+    assert ok.status_code == 200
     events = json.loads(ok["HX-Trigger"])
     assert events["toast"]["message"] == "已建立 新同事"
     assert "people:changed" in events and "modal:close" in events
@@ -80,7 +80,7 @@ def test_edit_records_field_diff_and_role_change_notifies(client, demo):
         },
         HTTP_HX_REQUEST="true",
     )
-    assert with_capture.status_code == 204
+    assert with_capture.status_code == 200
     log = AuditLog.objects.get(action="人員.修改")
     assert log.changes["name"] == ["陳客服", "陳客服（組長）"]
     assert log.changes["roles"] == [["客服專員"], ["客服主管"]]
@@ -136,3 +136,11 @@ def test_topbar_shows_readable_location(client, demo):
     html = r.content.decode()
     assert 'aria-current="page">部門、人員與角色<' in html
     assert "console:people" not in html
+
+
+def test_no_content_responses_are_200_with_reswap_none():
+    """示範站前面的代理對 204 回 5xx：htmx 的「沒有內容」一律回 200 加 HX-Reswap: none。"""
+    from backoffice.interfaces.web.shared.htmx import done, no_content
+
+    for response in (no_content(), done("好了")):
+        assert response.status_code == 200 and response["HX-Reswap"] == "none" and response.content == b""

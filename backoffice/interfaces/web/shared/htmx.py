@@ -33,12 +33,22 @@ def trigger(response: HttpResponse, events: dict[str, Any]) -> HttpResponse:
     return response
 
 
+def no_content() -> HttpResponse:
+    """htmx 用的「沒有內容」：回 200 加 HX-Reswap: none，不換畫面，只處理標頭（HX-Trigger、HX-Redirect）。
+
+    不用 204：示範站（Render）前面的代理對 204 回 5xx，瀏覽器收到的是錯誤，Django 這邊卻沒有任何錯誤紀錄。
+    """
+    response = HttpResponse(status=200)
+    response["HX-Reswap"] = "none"
+    return response
+
+
 def done(message: str, *changed: str, level: str = "success") -> HttpResponse:
-    """成功：回 204，讓 Modal 關閉、列表重抓、跳 Toast。"""
+    """成功：不換畫面，讓 Modal 關閉、列表重抓、跳 Toast。"""
     events: dict[str, Any] = {"toast": toast(message, level), "modal:close": {}}
     for name in changed:
         events[name] = {}
-    return trigger(HttpResponse(status=204), events)
+    return trigger(no_content(), events)
 
 
 class Filter:
@@ -216,7 +226,7 @@ class BatchActionView(RequiredPermMixin, View):
         action = request.POST.get("action", "")
         ids = request.POST.getlist("ids")
         if action not in self.actions or not ids:
-            return trigger(HttpResponse(status=204), {"toast": toast("請先勾選資料並選擇動作", "warning")})
+            return trigger(no_content(), {"toast": toast("請先勾選資料並選擇動作", "warning")})
         result = self.perform(action, list(self.get_queryset(ids)))
         failed = result.get("failed", [])
         label = self.actions[action]
@@ -226,7 +236,7 @@ class BatchActionView(RequiredPermMixin, View):
         events = {"toast": toast(msg, "warning" if failed else "success"), "batch:clear": {}}
         for name in self.changed_events:
             events[name] = {}
-        return trigger(HttpResponse(status=204), events)
+        return trigger(no_content(), events)
 
 
 def querystring(base: str, **updates) -> str:

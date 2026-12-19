@@ -24,7 +24,7 @@ from backoffice.foundation.accounts.realms import REALMS, realm_for_user
 from backoffice.foundation.accounts.services.users import touch_login
 
 from .forms import StyledFormMixin
-from .htmx import is_htmx
+from .htmx import is_htmx, no_content
 
 HANDOFF_SALT = "backoffice.realm-handoff"
 HANDOFF_TTL = 60
@@ -55,7 +55,7 @@ class LoginForm(StyledFormMixin, forms.Form):
 
 def _redirect(request, url: str) -> HttpResponse:
     if is_htmx(request):
-        response = HttpResponse(status=204)
+        response = no_content()
         response["HX-Redirect"] = url
         return response
     return HttpResponseRedirect(url)

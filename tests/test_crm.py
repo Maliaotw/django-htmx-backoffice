@@ -147,7 +147,7 @@ def test_interaction_modal_creates_and_refreshes_tab(demo, shop):
     url = f"/console/customers/{shop['me'].number}/interactions/new/"
     assert "新增互動紀錄" in c.get(url, **HX).content.decode()
     r = c.post(url, {"kind": "call_in", "summary": "詢問換貨進度", "body": ""}, **HX)
-    assert r.status_code == 204 and "customer:changed" in r.headers["HX-Trigger"]
+    assert r.status_code == 200 and "customer:changed" in r.headers["HX-Trigger"]
     assert Interaction.objects.filter(customer=shop["me"], summary="詢問換貨進度").exists()
     r = c.post(url, {"kind": "", "summary": ""}, **HX)
     assert r.status_code == 422
@@ -164,7 +164,7 @@ def test_segments_page_cards_heatmap_and_recompute(demo, crowd, run_on_commit):
     assert "R × F 熱度圖" in html and "冠軍客戶" in html and "需喚回" in html
     assert "/console/customers/?r=5&amp;f=" in html  # 格子連到篩好的列表
     r = run_on_commit(c.post, "/console/segments/recompute/", **HX)
-    assert r.status_code == 204 and "重算分群" in json.loads(r.headers["HX-Trigger"])["toast"]["message"]
+    assert r.status_code == 200 and "重算分群" in json.loads(r.headers["HX-Trigger"])["toast"]["message"]
     assert (
         TaskRun.objects.get(task_name="customers.compute_segments", owner=demo["sales"]).status == "succeeded"
     )
