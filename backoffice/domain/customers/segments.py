@@ -154,6 +154,6 @@ def explain(recency_days: int | None, frequency: int, monetary, window_days: int
     """分群說明：把數字轉成一句話，給業務看。"""
     if recency_days is None:
         return "這段期間沒有消費紀錄，還沒有分群。"
-    when = "今天" if recency_days == 0 else f"{recency_days} 天前"
+    when = "今天" if recency_days == 0 else f" {recency_days} 天前"
     months = max(1, round(window_days / 30))
-    return f"最近一次下單在 {when}，近 {months} 個月買了 {frequency} 次，共 NT${float(monetary):,.0f}。"
+    return f"最近一次下單是{when}，近 {months} 個月買了 {frequency} 次，共 NT${float(monetary):,.0f}。"

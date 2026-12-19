@@ -25,7 +25,9 @@ def test_51_sales_creates_customer_price(page, errors):
     row.get_by_role("link").first.click()
     page.wait_for_url(re.compile(r"/console/customers/C-\d+/$"))
     STATE["customer"] = page.url.rstrip("/").rsplit("/", 1)[-1]
-    expect(page.get_by_text("沒有專屬價")).to_be_visible()
+    page.get_by_role("tab", name="適用價格").click()
+    expect(page.get_by_role("tabpanel", name="適用價格")).to_contain_text("企業客戶折扣")  # 只有等級折扣
+    expect(page.get_by_role("tabpanel", name="適用價格")).not_to_contain_text("專屬")
     page.get_by_role("link", name="建立專屬價").click()
     page.wait_for_url(re.compile(r"/console/pricing/rules/new/"))
     page.get_by_label("名稱").fill(RULE)

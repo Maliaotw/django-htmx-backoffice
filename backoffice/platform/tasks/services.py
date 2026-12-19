@@ -92,12 +92,14 @@ def on_finished(run: TaskRun) -> None:
         return
     url = f"/console/tasks/?highlight={run.pk}"
     if run.status == TaskRun.Status.SUCCEEDED:
+        # 有結果檔（例如匯出）：通知直接附下載連結，不用再進任務中心找
+        has_file = bool(run.result_file)
         notify(
             [run.owner],
             "tasks.finished",
             f"任務完成：{run.display_name}",
-            f"耗時 {run.duration_display}",
-            url,
+            f"耗時 {run.duration_display}" + ("，按這則通知下載檔案" if has_file else ""),
+            f"/console/tasks/{run.pk}/download/" if has_file else url,
         )
     elif run.status == TaskRun.Status.FAILED:
         notify([run.owner], "tasks.failed", f"任務失敗：{run.display_name}", run.error[:200], url)

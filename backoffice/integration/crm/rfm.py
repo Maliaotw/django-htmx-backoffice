@@ -41,4 +41,6 @@ def metrics(*, at=None, window_days: int | None = None) -> list[Metrics]:
 
 def recompute(*, at=None, task_run_id=None):
     window = setting("customers.rfm_window_days")
-    return customers.save_segments(metrics(at=at, window_days=window), window_days=window, at=at, task_run_id=task_run_id)
+    return customers.save_segments(
+        metrics(at=at, window_days=window), window_days=window, at=at, task_run_id=task_run_id
+    )

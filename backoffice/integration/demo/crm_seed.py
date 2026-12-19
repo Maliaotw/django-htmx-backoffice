@@ -25,7 +25,13 @@ def seed_crm(staff) -> dict:
     demo = Customer.objects.filter(number="C-000000").first()
     if demo is not None:
         for actor, kind, summary, body, days in (
-            (agent, K.CALL_IN, "詢問保溫瓶換貨進度", "顧客來電確認換貨品寄出時間，已說明預計 2 天內出貨。", 3),
+            (
+                agent,
+                K.CALL_IN,
+                "詢問保溫瓶換貨進度",
+                "顧客來電確認換貨品寄出時間，已說明預計 2 天內出貨。",
+                3,
+            ),
             (sales, K.EMAIL, "寄送金卡會員年度優惠", "附上金卡會員專屬 95 折與新品預購連結。", 12),
             (agent, K.NOTE, "偏好晚上 7 點後聯絡", "", 40),
         ):
@@ -33,7 +39,9 @@ def seed_crm(staff) -> dict:
                 actor, demo, kind=kind, summary=summary, body=body, occurred_at=now - timedelta(days=days)
             )
             made += 1
-    at_risk = Customer.objects.filter(segment="at_risk").order_by("-segment_snapshots__monetary").distinct()[:3]
+    at_risk = (
+        Customer.objects.filter(segment="at_risk").order_by("-segment_snapshots__monetary").distinct()[:3]
+    )
     for i, customer in enumerate(at_risk):
         customers.add_interaction(
             sales,

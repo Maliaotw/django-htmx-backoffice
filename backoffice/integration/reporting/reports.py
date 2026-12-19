@@ -509,13 +509,19 @@ def segment_list(user, segment):
 
     run = customer_selectors.latest_run()
     if run is None:
-        return Result(columns=[("number", "客戶編號")], rows=[], note="還沒有算過分群，到「客戶分群」按重算。")
-    qs = SegmentSnapshot.objects.filter(run=run).select_related("customer")
-    if segment != "all":
-        qs = qs.filter(segment=segment)
-    qs = qs.order_by("-m_score", "-monetary")
+        note = "還沒有算過分群，到「客戶分群」按重算。"
+        return Result(columns=[("number", "客戶編號")], rows=[], note=note)
+    if segment == "all":
+        qs = (
+            SegmentSnapshot.objects.filter(run=run)
+            .select_related("customer")
+            .order_by("-m_score", "-monetary")
+        )
+    else:
+        qs = customer_selectors.segment_members(run, segment)
+    snaps = list(qs)
     rows = []
-    for s in qs:
+    for s in snaps:
         c = s.customer
         rows.append(
             {
@@ -531,7 +537,7 @@ def segment_list(user, segment):
                 "phone": mask_phone(c.phone),
             }
         )
-    total = sum((s.monetary for s in qs), Decimal(0))
+    total = sum((s.monetary for s in snaps), Decimal(0))
     return Result(
         columns=[
             ("number", "客戶編號"),

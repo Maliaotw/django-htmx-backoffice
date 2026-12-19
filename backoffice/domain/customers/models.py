@@ -69,7 +69,11 @@ class Interaction(TimeStampedModel):
     occurred_at = models.DateTimeField("發生時間", default=timezone.now, db_index=True)
     follow_up_on = models.DateField("待追蹤日期", null=True, blank=True)
     created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+", verbose_name="記錄人"
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="記錄人",
     )
 
     class Meta:

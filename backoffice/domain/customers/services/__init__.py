@@ -9,7 +9,6 @@ from django.utils import timezone
 from backoffice.foundation.accounts.permissions import authorize
 from backoffice.foundation.core import audit
 from backoffice.foundation.core.exceptions import DomainError
-
 from backoffice.platform.sysconfig.services import get as setting
 
 from .. import segments
@@ -86,7 +85,13 @@ def add_interaction(
         created_by=actor,
     )
     # 稽核不記內容（可能有個資），只記類型和摘要長度以外的事實
-    audit.record(actor, "客戶.新增互動", customer, category="crm", target_repr=f"{customer.name}：{item.get_kind_display()}")
+    audit.record(
+        actor,
+        "客戶.新增互動",
+        customer,
+        category="crm",
+        target_repr=f"{customer.name}：{item.get_kind_display()}",
+    )
     return item
 
 

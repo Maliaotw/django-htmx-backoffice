@@ -79,7 +79,9 @@ def segment_info(customer: Customer) -> SegmentInfo:
         monetary=latest.monetary,
         previous=previous if previous and previous.key != latest.segment else None,
         scored_at=latest.run.computed_at,
-        explanation=segments.explain(latest.recency_days, latest.frequency, latest.monetary, latest.run.window_days),
+        explanation=segments.explain(
+            latest.recency_days, latest.frequency, latest.monetary, latest.run.window_days
+        ),
     )
 
 
@@ -108,7 +110,12 @@ def build(user, customer: Customer, *, limit: int = 20) -> Overview:
     )
     timeline = [
         TimelineItem(
-            "order", o.placed_at, f"下單 {o.number}", f"NT${o.total:,.0f}・{o.get_status_display()}", o.number, obj=o
+            "order",
+            o.placed_at,
+            f"下單 {o.number}",
+            f"NT${o.total:,.0f}・{o.get_status_display()}",
+            o.number,
+            obj=o,
         )
         for o in order_rows
     ]

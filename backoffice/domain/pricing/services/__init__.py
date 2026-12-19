@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from backoffice.domain.customers import segments
 from backoffice.foundation.accounts.models import User
 from backoffice.foundation.accounts.permissions import authorize, has_perm
 from backoffice.foundation.core import audit
@@ -22,8 +23,6 @@ from backoffice.foundation.core.exceptions import DomainError, InvalidTransition
 from backoffice.foundation.core.ids import next_number
 from backoffice.platform.notifications.services import notify
 from backoffice.platform.sysconfig.services import get as setting
-
-from backoffice.domain.customers import segments
 
 from ..models import PriceRule
 

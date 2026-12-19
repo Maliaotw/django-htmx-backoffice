@@ -96,3 +96,14 @@ def snapshots_for(customer: Customer, limit: int = 2) -> list[SegmentSnapshot]:
 
 def interactions_for(customer: Customer) -> QuerySet[Interaction]:
     return customer.interactions.select_related("created_by").order_by("-occurred_at")
+
+
+def segment_members(run: SegmentRun | None, key: str) -> QuerySet[SegmentSnapshot]:
+    """某次計算裡某一群的客戶，依消費分數、金額高到低。沒有計算過就是空的。"""
+    if run is None:
+        return SegmentSnapshot.objects.none()
+    return (
+        SegmentSnapshot.objects.filter(run=run, segment=key)
+        .select_related("customer")
+        .order_by("-m_score", "-monetary", "customer__number")
+    )

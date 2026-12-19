@@ -8,7 +8,9 @@ r.permission(
     module=__name__,
     description="電話、Email、地址顯示全文；每次查看都寫稽核",
 )
-r.permission("customers.segment.view", "看客戶分群", module=__name__, description="分群頁、RFM 熱度圖、依分群篩客戶")
+r.permission(
+    "customers.segment.view", "看客戶分群", module=__name__, description="分群頁、RFM 熱度圖、依分群篩客戶"
+)
 r.permission(
     "customers.interaction.view",
     "看客戶互動紀錄",
@@ -50,4 +52,10 @@ r.setting(
     max_value=90,
     module=__name__,
     help="客戶頁用來顯示「上次在哪一群」；更舊的快照會刪掉。",
+)
+r.permission(
+    "customers.segment.recompute",
+    "手動重算客戶分群",
+    module=__name__,
+    description="平常每晚自動重算；手動重算交給任務中心",
 )

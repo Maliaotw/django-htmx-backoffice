@@ -228,5 +228,6 @@ SPECTACULAR_SETTINGS = {
         "ReturnReceiptStatusEnum": "backoffice.domain.inventory.models.ReturnReceipt.Status",
         "PriceRuleStatusEnum": "backoffice.domain.pricing.models.PriceRule.Status",
         "PriceRuleKindEnum": "backoffice.domain.pricing.models.PriceRule.Kind",
+        "InteractionKindEnum": "backoffice.domain.customers.models.Interaction.Kind",
     },
 }

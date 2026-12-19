@@ -1,7 +1,15 @@
 {% extends "shell/console.html" %}
 {% block title %}客戶列表{% endblock %}
 {% block content %}
-<c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="RFM 分群與完整的客戶 360 頁在第 3 期。" />
+<c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="{% if can_segment %}分群每晚依 RFM 重算；從「客戶分群」點進來會帶好篩選。{% else %}按姓名看客戶 360 頁。{% endif %}">
+  {% if export_segment %}<c-slot name="actions">
+    <form hx-post="{% url 'console:reports:export' 'customers.segment_list' %}" hx-target="#export-result" hx-swap="innerHTML">
+      <input type="hidden" name="segment" value="{{ export_segment.key }}">
+      <button class="btn btn-sm btn-primary">匯出「{{ export_segment.label }}」名單</button>
+    </form>
+    <span id="export-result" aria-live="polite"></span>
+  </c-slot>{% endif %}
+</c-page-header>
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
   <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
@@ -12,6 +20,7 @@
     </select>
   {% endfor %}
   <input type="hidden" name="sort" value="{{ sort }}">
+  {% if active_filters %}<a class="btn btn-ghost btn-sm" href="{{ list_url }}">清除篩選</a>{% endif %}
 </form>
 {% partialdef table inline %}
 <div id="list-region" class="rounded-box border border-base-300 bg-base-100">
@@ -19,13 +28,14 @@
     {% if rows %}
     <table class="table table-zebra">
       <caption class="sr-only">客戶列表，共 {{ page_obj.paginator.count }} 筆</caption>
-      <thead><tr><c-th key="name" label="姓名" /><th scope="col">等級</th><th scope="col">縣市</th><th scope="col">手機</th>
+      <thead><tr><c-th key="name" label="姓名" /><th scope="col">等級</th>{% if can_segment %}<th scope="col">分群</th>{% endif %}<th scope="col">縣市</th><th scope="col">手機</th>
         <c-th key="orders" label="訂單數" /><c-th key="spent" label="累計消費" /><c-th key="last" label="最近下單" /><th scope="col" class="text-right">未結工單</th></tr></thead>
       <tbody>
         {% for c in rows %}{% with contact=contacts|get_item:c.pk %}
         <tr>
           <td><a class="link link-hover font-medium" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><div class="text-xs text-base-content/60">{{ c.number }}</div></td>
           <td><c-badge tone="{% if c.tier == 'gold' or c.tier == 'business' %}primary{% endif %}">{{ c.get_tier_display }}</c-badge></td>
+          {% if can_segment %}<td>{% if c.segment %}<c-badge tone="{{ c.segment|segment_tone }}">{{ c.get_segment_display }}</c-badge><div class="text-xs text-base-content/60 tabular-nums">RFM {{ c.r_score }}{{ c.f_score }}{{ c.m_score }}</div>{% else %}<span class="text-xs text-base-content/50">未分群</span>{% endif %}</td>{% endif %}
           <td class="text-sm">{{ c.city }}</td>
           <td class="font-mono text-xs">{{ contact.phone }}</td>
           <td class="text-right tabular-nums">{{ c.order_count }}</td>

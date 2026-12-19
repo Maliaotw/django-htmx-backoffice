@@ -44,6 +44,20 @@
 {% endif %}
 {% endif %}
 
+{% if segment_cards %}
+<section class="mb-4" aria-labelledby="seg-h">
+  <div class="mb-2 flex flex-wrap items-center gap-2"><h2 id="seg-h" class="font-semibold">客戶分群</h2><a class="link text-sm" href="{% url 'console:segments:index' %}">看全部分群</a></div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    {% for c in segment_cards %}<a href="{% url 'console:customers:list' %}?segment={{ c.segment.key }}" class="block"><c-stat label="{{ c.segment.label }}" value="{{ c.count }} 位" hint="佔 {{ c.share }}%" /></a>{% endfor %}
+  </div>
+  {% if at_risk_top %}
+  <div class="mt-3 rounded-box border border-base-300 bg-base-100 p-4">
+    <h3 class="font-medium">即將流失的高價值客戶</h3>
+    <ul class="mt-1 divide-y divide-base-300 text-sm">{% for c in at_risk_top %}<li class="flex flex-wrap items-center gap-2 py-2"><a class="link link-hover" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><c-badge>{{ c.get_tier_display }}</c-badge><span class="tabular-nums text-base-content/60">RFM {{ c.r_score }}{{ c.f_score }}{{ c.m_score }}</span></li>{% endfor %}</ul>
+    <a class="link mt-1 inline-block text-sm" href="{% url 'console:customers:list' %}?segment=at_risk">看整份「需喚回」名單並匯出</a>
+  </div>{% endif %}
+</section>
+{% endif %}
 {% if sales %}
 <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
   <c-stat label="營收（{{ range_label }}）" value="{{ sales.revenue|money }}" hint="{% if sales.revenue_change is not None %}比前期 {% if sales.revenue_change >= 0 %}+{% endif %}{{ sales.revenue_change }}%{% endif %}" />
