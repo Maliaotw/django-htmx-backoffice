@@ -9,3 +9,4 @@ staticfiles
 .ruff_cache
 .import_linter_cache
 backoffice/interfaces/web/static_src/vendor
+site

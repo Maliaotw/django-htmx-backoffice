@@ -314,7 +314,7 @@ class DemoDataView(RequiredPermMixin, View):
                 HttpResponse(status=204), {"toast": toast("10 分鐘內已經重置過，請稍後再試", "warning")}
             )
         audit.record(request.user, "示範資料.手動重置", category="system", target_repr="示範資料")
-        reset_demo.delay(manual=True)
+        reset_demo.delay(manual=True, requested_by=request.user.name)
         return trigger(
             HttpResponse(status=204),
             {"toast": toast("已排入重置，約 1 分鐘後完成；完成後所有人都要重新登入")},

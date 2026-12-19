@@ -73,3 +73,15 @@ def test_daily_reset_task_only_runs_on_demo_site(settings):
     assert reset_demo.run() == "略過：不是示範站"  # 排程觸發，但不是示範站
     settings.ENVIRONMENT = "prod"
     assert reset_demo.run(manual=True) == "略過：不是示範站"  # 正式環境手動也不跑
+
+
+def test_reset_leaves_one_audit_entry_after_wiping(db, settings, monkeypatch):
+    from backoffice.foundation.core.models import AuditLog
+    from backoffice.integration.demo import reset
+    from backoffice.integration.demo.tasks import reset_demo
+
+    settings.ENVIRONMENT = "demo"
+    monkeypatch.setattr(reset, "seed_all", lambda **kw: {"tickets": 0})
+    reset_demo.run(manual=True, requested_by="系統管理者")
+    entry = AuditLog.objects.get(action="示範資料.重置完成")
+    assert "系統管理者 手動觸發" in entry.target_repr

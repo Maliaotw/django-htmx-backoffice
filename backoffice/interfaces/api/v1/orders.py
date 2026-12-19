@@ -1,7 +1,7 @@
 from django.db.models import Q
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import mixins, serializers
+from rest_framework import exceptions, mixins, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -11,6 +11,7 @@ from backoffice.domain.orders import selectors
 from backoffice.domain.orders.models import Order, OrderLine, Shipment
 from backoffice.domain.orders.services import CARRIERS, PAYMENT_METHODS
 from backoffice.integration.flows import services as flows
+from backoffice.platform.sysconfig.services import feature_enabled
 
 from ..common import IDEMPOTENCY_KEY, idempotent
 from .base import BaseViewSet
@@ -148,6 +149,10 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet
         operation_id="createOrder",
     )
     def create(self, request):
+        # 代客下單屬於「價格規則與代客下單」功能開關；列表與查詢不受影響
+        if not feature_enabled("pricing"):
+            raise exceptions.NotFound()
+
         def compute():
             body = OrderIn(data=request.data)
             body.is_valid(raise_exception=True)

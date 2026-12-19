@@ -1,0 +1,1362 @@
+[
+  {
+    "url_name": "console:api_docs:guide",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/api/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "平台／API 使用說明",
+    "feature": ""
+  },
+  {
+    "url_name": "console:api_docs:token-create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/api/tokens/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:api_docs:token-revoke",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/api/tokens/<uuid:pk>/revoke/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:customers:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/customers/<str:number>/",
+    "required_perm": "customers.customer.view",
+    "perm_name": "檢視客戶",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:customers:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/customers/",
+    "required_perm": "customers.customer.view",
+    "perm_name": "檢視客戶",
+    "menu": "客戶／客戶列表",
+    "feature": ""
+  },
+  {
+    "url_name": "console:customers:reveal",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/customers/<str:number>/reveal/",
+    "required_perm": "customers.pii.view",
+    "perm_name": "看客戶個資全文",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:dashboard",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "首頁／儀表板",
+    "feature": ""
+  },
+  {
+    "url_name": "console:dataio:apply",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/data/imports/<str:number>/apply/",
+    "required_perm": "dataio.import.run",
+    "perm_name": "批次匯入",
+    "menu": "",
+    "feature": "dataio"
+  },
+  {
+    "url_name": "console:dataio:discard",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/data/imports/<str:number>/discard/",
+    "required_perm": "dataio.import.run",
+    "perm_name": "批次匯入",
+    "menu": "",
+    "feature": "dataio"
+  },
+  {
+    "url_name": "console:dataio:home",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/data/",
+    "required_perm": "dataio.import.run",
+    "perm_name": "批次匯入",
+    "menu": "平台／匯入匯出",
+    "feature": "dataio"
+  },
+  {
+    "url_name": "console:dataio:import",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/data/imports/<str:number>/",
+    "required_perm": "dataio.import.run",
+    "perm_name": "批次匯入",
+    "menu": "",
+    "feature": "dataio"
+  },
+  {
+    "url_name": "console:dataio:template",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/data/template/<str:key>/",
+    "required_perm": "dataio.import.run",
+    "perm_name": "批次匯入",
+    "menu": "",
+    "feature": "dataio"
+  },
+  {
+    "url_name": "console:dataio:upload",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/data/upload/",
+    "required_perm": "dataio.import.run",
+    "perm_name": "批次匯入",
+    "menu": "",
+    "feature": "dataio"
+  },
+  {
+    "url_name": "console:handoff",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/auth/handoff/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:login",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/login/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:logout",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/logout/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:me",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/me/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:notifications",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/notifications/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "平台／通知中心",
+    "feature": ""
+  },
+  {
+    "url_name": "console:notifications-bell",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/notifications/bell/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:notifications-read",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/notifications/<uuid:pk>/read/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:notifications-read-all",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/notifications/read/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:orders:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/orders/new/",
+    "required_perm": "orders.order.create",
+    "perm_name": "代客下單",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:orders:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/orders/<str:number>/",
+    "required_perm": "orders.order.view",
+    "perm_name": "檢視訂單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:orders:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/orders/",
+    "required_perm": "orders.order.view",
+    "perm_name": "檢視訂單",
+    "menu": "訂單／訂單列表",
+    "feature": ""
+  },
+  {
+    "url_name": "console:orders:quote",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/orders/new/quote/",
+    "required_perm": "pricing.quote.run",
+    "perm_name": "報價試算",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:orders:ship",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/orders/<str:number>/ship/",
+    "required_perm": "orders.order.ship",
+    "perm_name": "出貨",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:people:batch",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/people/batch/",
+    "required_perm": "accounts.user.edit",
+    "perm_name": "管理人員",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:people:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/people/new/",
+    "required_perm": "accounts.user.edit",
+    "perm_name": "管理人員",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:people:departments",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/people/departments/",
+    "required_perm": "accounts.user.view",
+    "perm_name": "檢視人員與部門",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:people:edit",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/people/<uuid:pk>/edit/",
+    "required_perm": "accounts.user.edit",
+    "perm_name": "管理人員",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:people:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/people/",
+    "required_perm": "accounts.user.view",
+    "perm_name": "檢視人員與部門",
+    "menu": "設定／部門、人員與角色",
+    "feature": ""
+  },
+  {
+    "url_name": "console:people:roles",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/people/roles/",
+    "required_perm": "accounts.user.view",
+    "perm_name": "檢視人員與部門",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:pricing:approve",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/<str:number>/approve/",
+    "required_perm": "pricing.rule.approve",
+    "perm_name": "核准價格規則",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/new/",
+    "required_perm": "pricing.rule.view",
+    "perm_name": "檢視價格與折扣規則",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/<str:number>/",
+    "required_perm": "pricing.rule.view",
+    "perm_name": "檢視價格與折扣規則",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:disable",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/<str:number>/disable/",
+    "required_perm": "pricing.rule.edit",
+    "perm_name": "建立與修改價格規則",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/",
+    "required_perm": "pricing.rule.view",
+    "perm_name": "檢視價格與折扣規則",
+    "menu": "價格／價格與折扣規則",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:reject",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/<str:number>/reject/",
+    "required_perm": "pricing.rule.approve",
+    "perm_name": "核准價格規則",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:simulate",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/rules/simulate/",
+    "required_perm": "pricing.quote.run",
+    "perm_name": "報價試算",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:pricing:tiers",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/tiers/",
+    "required_perm": "pricing.rule.view",
+    "perm_name": "檢視價格與折扣規則",
+    "menu": "價格／會員等級",
+    "feature": "pricing"
+  },
+  {
+    "url_name": "console:products:batch",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/products/batch/",
+    "required_perm": "catalog.sku.edit",
+    "perm_name": "編輯商品",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:products:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/products/new/",
+    "required_perm": "catalog.sku.create",
+    "perm_name": "新增商品",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:products:edit",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/products/<str:code>/",
+    "required_perm": "catalog.sku.view",
+    "perm_name": "檢視商品與 SKU",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:products:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/products/",
+    "required_perm": "catalog.sku.view",
+    "perm_name": "檢視商品與 SKU",
+    "menu": "庫存／商品列表",
+    "feature": ""
+  },
+  {
+    "url_name": "console:purchases:cancel",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/purchases/<str:number>/cancel/",
+    "required_perm": "inventory.po.edit",
+    "perm_name": "建立與下單進貨單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:purchases:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/purchases/new/",
+    "required_perm": "inventory.po.edit",
+    "perm_name": "建立與下單進貨單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:purchases:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/purchases/<str:number>/",
+    "required_perm": "inventory.po.view",
+    "perm_name": "檢視進貨單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:purchases:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/purchases/",
+    "required_perm": "inventory.po.view",
+    "perm_name": "檢視進貨單",
+    "menu": "庫存／進貨單",
+    "feature": ""
+  },
+  {
+    "url_name": "console:purchases:order",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/purchases/<str:number>/order/",
+    "required_perm": "inventory.po.edit",
+    "perm_name": "建立與下單進貨單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:purchases:receive",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/purchases/<str:number>/receive/",
+    "required_perm": "inventory.po.receive",
+    "perm_name": "收貨入庫",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:reports:ai-accuracy",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/reports/ai-accuracy/",
+    "required_perm": "ai.report.view",
+    "perm_name": "看 AI 分類準確率",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:reports:center",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/reports/",
+    "required_perm": "dataio.report.view",
+    "perm_name": "開報表中心",
+    "menu": "報表／報表中心",
+    "feature": "reports"
+  },
+  {
+    "url_name": "console:reports:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/reports/<str:key>/",
+    "required_perm": "dataio.report.view",
+    "perm_name": "開報表中心",
+    "menu": "",
+    "feature": "reports"
+  },
+  {
+    "url_name": "console:reports:export",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/reports/<str:key>/export/",
+    "required_perm": "dataio.export.run",
+    "perm_name": "匯出報表",
+    "menu": "",
+    "feature": "reports"
+  },
+  {
+    "url_name": "console:returns:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/returns/",
+    "required_perm": "aftersales.ticket.view",
+    "perm_name": "檢視工單",
+    "menu": "售後／退換貨進度",
+    "feature": ""
+  },
+  {
+    "url_name": "console:settings:index",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/settings/",
+    "required_perm": "sysconfig.setting.view",
+    "perm_name": "檢視系統設定",
+    "menu": "設定／系統設定",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stock:adjust",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/<uuid:pk>/adjust/",
+    "required_perm": "inventory.stock.adjust",
+    "perm_name": "調整庫存",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stock:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/",
+    "required_perm": "inventory.stock.view",
+    "perm_name": "檢視庫存與異動紀錄",
+    "menu": "庫存／庫存總覽",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stock:movements",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/movements/",
+    "required_perm": "inventory.stock.view",
+    "perm_name": "檢視庫存與異動紀錄",
+    "menu": "庫存／庫存異動紀錄",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stock:safety",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/<uuid:pk>/safety/",
+    "required_perm": "inventory.stock.adjust",
+    "perm_name": "調整庫存",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stock:transfer",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/<uuid:pk>/transfer/",
+    "required_perm": "inventory.stock.transfer",
+    "perm_name": "倉庫間調撥",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stockreturns:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/returns/<str:number>/",
+    "required_perm": "inventory.return.inspect",
+    "perm_name": "退貨驗收",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stockreturns:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stock/returns/",
+    "required_perm": "inventory.return.inspect",
+    "perm_name": "退貨驗收",
+    "menu": "庫存／退貨驗收",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:approve",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/<str:number>/approve/",
+    "required_perm": "inventory.stocktake.approve",
+    "perm_name": "核准盤點差異並調整庫存",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:cancel",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/<str:number>/cancel/",
+    "required_perm": "inventory.stocktake.edit",
+    "perm_name": "建立盤點單與填寫實盤數",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/new/",
+    "required_perm": "inventory.stocktake.edit",
+    "perm_name": "建立盤點單與填寫實盤數",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/<str:number>/",
+    "required_perm": "inventory.stocktake.view",
+    "perm_name": "檢視盤點單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/",
+    "required_perm": "inventory.stocktake.view",
+    "perm_name": "檢視盤點單",
+    "menu": "庫存／盤點",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:return",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/<str:number>/return/",
+    "required_perm": "inventory.stocktake.approve",
+    "perm_name": "核准盤點差異並調整庫存",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:stocktakes:submit",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/stocktakes/<str:number>/submit/",
+    "required_perm": "inventory.stocktake.edit",
+    "perm_name": "建立盤點單與填寫實盤數",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:cancel",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/cancel/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:demo",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/demo/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:download",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/download/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "平台／任務中心",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:retry",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/retry/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:row",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/row/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:ai-rerun",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/ai/rerun/",
+    "required_perm": "ai.classify.run",
+    "perm_name": "重新跑 AI 分類",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:ai-review",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/ai/review/",
+    "required_perm": "aftersales.ticket.edit",
+    "perm_name": "修改工單分類、審核 AI 建議",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:approve",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/approve/",
+    "required_perm": "aftersales.ticket.approve",
+    "perm_name": "核准或駁回退換貨",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:assign",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/assign/",
+    "required_perm": "aftersales.ticket.assign",
+    "perm_name": "分派工單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:attachment",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/attachments/<uuid:pk>/",
+    "required_perm": "aftersales.ticket.view",
+    "perm_name": "檢視工單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:batch",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/batch/",
+    "required_perm": "aftersales.ticket.view",
+    "perm_name": "檢視工單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:classify",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/classify/",
+    "required_perm": "aftersales.ticket.edit",
+    "perm_name": "修改工單分類、審核 AI 建議",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:close",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/close/",
+    "required_perm": "aftersales.ticket.close",
+    "perm_name": "結案",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:close-note",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/close-note/",
+    "required_perm": "aftersales.ticket.close",
+    "perm_name": "結案",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/new/",
+    "required_perm": "aftersales.ticket.create",
+    "perm_name": "代客建立工單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/",
+    "required_perm": "aftersales.ticket.view",
+    "perm_name": "檢視工單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:exchange-sku",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/exchange-sku/",
+    "required_perm": "aftersales.ticket.edit",
+    "perm_name": "修改工單分類、審核 AI 建議",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:list",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/",
+    "required_perm": "aftersales.ticket.view",
+    "perm_name": "檢視工單",
+    "menu": "售後／工單收件匣",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:refund",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/refund/",
+    "required_perm": "orders.refund.create",
+    "perm_name": "退款",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:refund-approve",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/refund/approve/",
+    "required_perm": "aftersales.ticket.approve",
+    "perm_name": "核准或駁回退換貨",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:refund-reject",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/refund/reject/",
+    "required_perm": "aftersales.ticket.approve",
+    "perm_name": "核准或駁回退換貨",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:reject",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/reject/",
+    "required_perm": "aftersales.ticket.approve",
+    "perm_name": "核准或駁回退換貨",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:reply",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/reply/",
+    "required_perm": "aftersales.ticket.reply",
+    "perm_name": "回覆顧客與內部備註",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:request-approval",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/request-approval/",
+    "required_perm": "aftersales.ticket.edit",
+    "perm_name": "修改工單分類、審核 AI 建議",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:request-info",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/request-info/",
+    "required_perm": "aftersales.ticket.edit",
+    "perm_name": "修改工單分類、審核 AI 建議",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tickets:workbench",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/workbench/",
+    "required_perm": "aftersales.ticket.view",
+    "perm_name": "檢視工單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "docs",
+    "realm": "",
+    "realm_label": "",
+    "route": "/docs/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "docs-file",
+    "realm": "",
+    "realm_label": "",
+    "route": "/docs/<path:path>",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:apply",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/orders/<str:number>/return/",
+    "required_perm": "portal.ticket.create",
+    "perm_name": "申請售後與回覆客服",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:attachment",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/tickets/attachments/<uuid:pk>/",
+    "required_perm": "portal.ticket.create",
+    "perm_name": "申請售後與回覆客服",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:contact",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/tickets/new/",
+    "required_perm": "portal.ticket.create",
+    "perm_name": "申請售後與回覆客服",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:demo-login",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/demo-login/<slug:key>/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:handoff",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/handoff/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:home",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:login",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/login/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:logout",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/logout/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:me",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:notifications",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/notifications/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "平台／通知中心",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:notifications-bell",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/notifications/bell/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:notifications-read",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/notifications/<uuid:pk>/read/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:notifications-read-all",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/notifications/read/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:order-detail",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/orders/<str:number>/",
+    "required_perm": "portal.order.view",
+    "perm_name": "看自己的訂單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:orders",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/orders/",
+    "required_perm": "portal.order.view",
+    "perm_name": "看自己的訂單",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:profile",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/profile/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:register",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/register/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:ticket-detail",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/tickets/<str:number>/",
+    "required_perm": "portal.ticket.create",
+    "perm_name": "申請售後與回覆客服",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:tickets",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/me/tickets/",
+    "required_perm": "portal.ticket.create",
+    "perm_name": "申請售後與回覆客服",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:audit",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/audit/",
+    "required_perm": "accounts.audit.view",
+    "perm_name": "查詢稽核紀錄",
+    "menu": "設定／稽核紀錄",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:demo",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/demo/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "設定／示範資料",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:feature-toggle",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/features/<str:name>/",
+    "required_perm": "sysconfig.setting.edit",
+    "perm_name": "修改系統設定",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:features",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/features/",
+    "required_perm": "sysconfig.setting.edit",
+    "perm_name": "修改系統設定",
+    "menu": "設定／功能開關",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:handoff",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/auth/handoff/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:login",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/login/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:logout",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/logout/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:me",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/me/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:notifications",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/notifications/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "平台／通知中心",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:notifications-bell",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/notifications/bell/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:notifications-read",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/notifications/<uuid:pk>/read/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:notifications-read-all",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/notifications/read/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:overview",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "首頁／系統總覽",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:permission-impact",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/permissions/<str:code>/",
+    "required_perm": "accounts.role.edit",
+    "perm_name": "編輯角色與權限碼",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:permissions",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/permissions/",
+    "required_perm": "accounts.role.edit",
+    "perm_name": "編輯角色與權限碼",
+    "menu": "設定／權限矩陣",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:permissions-save",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/permissions/save/",
+    "required_perm": "accounts.role.edit",
+    "perm_name": "編輯角色與權限碼",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:role-create",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/permissions/roles/new/",
+    "required_perm": "accounts.role.edit",
+    "perm_name": "編輯角色與權限碼",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:settings",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/settings/",
+    "required_perm": "sysconfig.setting.edit",
+    "perm_name": "修改系統設定",
+    "menu": "設定／系統設定",
+    "feature": ""
+  }
+]

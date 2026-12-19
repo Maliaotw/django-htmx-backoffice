@@ -144,6 +144,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [WEB_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+# 文件站（mkdocs build 的輸出），由 /docs/ 提供；見 docs/guides/writing-docs.md
+DOCS_SITE_DIR = Path(os.environ.get("DOCS_SITE_DIR", BASE_DIR / "site"))
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},

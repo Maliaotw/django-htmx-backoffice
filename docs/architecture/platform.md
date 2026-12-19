@@ -1,0 +1,292 @@
+---
+summary: 任務中心、通知、系統設定與功能開關、報表與匯入匯出、AI 閘道
+kind: explanation
+status: stable
+updated: 2026-12-19
+audience: developer
+---
+
+# 平台功能
+
+`backoffice/platform/` 底下的五個 app 提供業務模組共用的功能：任務中心、通知、系統設定與功能開關、報表與匯入匯出、AI 閘道。業務模組只「宣告」或「呼叫」，不用改平台程式。
+
+## 任務中心（`platform/tasks`）
+
+### `TaskRun`
+
+每次背景任務都對應一列 `TaskRun`（`platform/tasks/models.py`），畫面、API 與通知看的都是它：
+
+| 欄位 | 說明 |
+| --- | --- |
+| `task_name`、`display_name` | Celery 任務名稱與給人看的名稱 |
+| `owner`、`department` | 建立者與建立者的部門；範圍規則 `tasks.taskrun` 用 `department` |
+| `status` | `queued` 排隊中、`running` 執行中、`succeeded` 完成、`failed` 失敗、`cancelled` 已取消；`TaskRun.ACTIVE` 是前兩種 |
+| `progress`、`progress_note` | 0 到 100 與說明 |
+| `params`、`result` | 參數與結果（JSON） |
+| `result_file` | 結果檔，存在 `task-results/%Y/%m/` |
+| `error`、`retries` | 錯誤訊息與手動重試次數 |
+| `started_at`、`finished_at`、`duration_ms` | 時間與耗時 |
+
+### `TrackedTask` 與 `submit()`
+
+任務用 `TrackedTask` 當基底（`platform/tasks/base.py`），送出用 `services.submit()`，不要直接 `.delay()`。實際的例子（`platform/tasks/jobs.py`）：
+
+```python
+@shared_task(
+    bind=True,
+    base=TrackedTask,
+    name="tasks.demo_report",
+    display_name="示範：產生測試報表",
+    non_reentrant=True,
+    lock_params=("owner",),
+)
+def demo_report(self, rows: int = 50, seconds: float = 6.0, owner: str = "", fail: bool = False):
+    ...
+    self.progress(step * 10, f"處理第 {step + 1} 段")
+    ...
+    run = self.run_record
+    if run is not None:
+        run.result_file.save(name, ContentFile(("\ufeff" + buffer.getvalue()).encode()), save=True)
+    return {"rows": rows}
+```
+
+送出（`console/pages/tasks/views.py` 的 `DemoTaskView`）：
+
+```python
+services.submit(
+    request.user, demo_report, owner=str(request.user.pk), fail=fail, _display_name="示範：產生測試報表"
+)
+```
+
+`submit(user, task, **params)` 建一列 `TaskRun`（`_display_name` 會被取出當名稱，其他參數存進 `params`），在交易提交後才 `apply_async(kwargs={**params, "run_id": ...})`。
+
+`TrackedTask.__call__()` 做的事：
+
+1. 取出 `run_id` 找到紀錄；沒有 `run_id`（beat 或直接呼叫）就自己建一列。紀錄不是 `queued`（例如已取消）就不執行。
+2. `non_reentrant=True` 時用 `cache.add()` 搶鎖，鍵是 `lock_key()`：任務名稱加 `lock_params` 指定的參數值，`lock_timeout` 預設 30 分鐘。搶不到就把這次標成已取消，錯誤寫「同一個任務正在執行，這次已略過」。
+3. 標成 `running`，把紀錄放在 `self.run_record` 給任務函式用。
+4. 任務丟 `TaskCancelled` 記成已取消，其他例外記成失敗並寫錯誤，成功記結果（不是 dict 的回傳值包成 `{"value": ...}`）。
+5. 結束時呼叫 `services.on_finished()`，有建立者時發 `tasks.finished` 或 `tasks.failed` 通知，連結到 `/console/tasks/?highlight=<id>`。
+
+`self.progress(percent, note)` 更新進度，同時讀一次狀態，使用者已按取消就丟 `TaskCancelled` 中止。`_finish()` 不會把已取消的紀錄覆寫成完成或失敗。
+
+### 取消、重試、結果檔
+
+`platform/tasks/services.py`：
+
+- `cancel(user, run)`：只對進行中的紀錄生效，標成已取消並 `app.control.revoke()`，寫稽核 `任務.取消`。
+- `retry(user, run)`：只有失敗或已取消可以重試，清掉進度與結果、`retries + 1`，重新排入，寫稽核 `任務.重試`。
+- 本人可以取消、重試自己的任務；別人的任務要 `authorize(user, "tasks.run.manage", run)`。
+- `visible_runs(user, department=)`：預設只看自己的；切到部門且有 `tasks.run.manage` 時用 `scoped()` 看部門內的。
+- `result_available(run)`：有結果檔，且還沒超過 `finished_at + tasks.result_retention_days` 天。下載頁（`TaskDownloadView`）每次都重新檢查。
+
+畫面在 `/console/tasks/`：執行中的列每 2 秒輪詢 `TaskRowView`，結束時回 286 讓 htmx 停止輪詢，並觸發 `tasks:changed`。API 是 `/api/v1/tasks`（`interfaces/api/v1/platform.py` 的 `TaskViewSet`）。
+
+### 週期任務
+
+`platform/tasks/schedule.py` 的 `@periodic` 宣告「讀哪個系統設定當執行時間」，`hour_setting`（每天整點）和 `every_minutes_setting`（每 N 分鐘）要剛好給一個。beat 啟動時 `SettingsScheduler.setup_schedule()` 呼叫 `build_schedule()` 組出排程，所以改了時間設定要重啟 beat。
+
+```python
+@periodic(every_minutes_setting="aftersales.sla_check_minutes")
+@shared_task(
+    bind=True,
+    base=TrackedTask,
+    name="aftersales.flag_overdue",
+    display_name="檢查逾時工單",
+    non_reentrant=True,
+)
+def flag_overdue(self):
+    return {"flagged": services.flag_overdue()}
+```
+
+目前的週期任務：
+
+| 任務 | 設定 |
+| --- | --- |
+| `tasks.purge_results`（清理過期結果檔） | `tasks.purge_hour` |
+| `aftersales.flag_overdue` | `aftersales.sla_check_minutes` |
+| `inventory.check_low_stock`（`domain/inventory/tasks.py`） | `inventory.low_stock_hour` |
+| `integration/demo/tasks.py` 的 `reset_demo` | `demo.reset_hour` |
+
+啟動方式：`docker/entrypoint.sh` 的 `beat` 角色用 `-S backoffice.platform.tasks.schedule:SettingsScheduler`；`Procfile.all-in-one` 讓 worker 用 `-B --scheduler ...SettingsScheduler` 一起跑 beat。
+
+## 通知中心（`platform/notifications`）
+
+- 通知類型要先在 `registry.py` 用 `notification_type()` 宣告；`notify()` 碰到沒宣告的類型丟 `KeyError`。
+- `services.notify(recipients, type_key, title, body="", url="")`：每位收件人建一列 `Notification`。收件人的偏好（`NotificationPreference`）沒設定時用類型的 `default_channels`。偏好裡有 `email` 且系統設定 `notifications.email_enabled` 開著，就在交易提交後用 `EmailChannel().send()` 寄信，寄信失敗只寫 log。
+- `set_preferences()` 一定會保留 `site`，站內通知不能關。
+- 讀取都走 `for_user(user)`，也就是 `scoped()` 加上範圍規則 `notifications.notification`（`owner_field="recipient"`），只看得到自己的。`unread_count()`、`mark_read()` 也一樣。
+- `handlers.py` 訂閱 `accounts.permissions_changed`，轉成 `accounts.role_changed` 通知。
+
+例子（`domain/aftersales/services`）：
+
+```python
+notify([ticket.assignee], "aftersales.flow", f"工單 {ticket.number} 主管已{label}", reason, ...)
+```
+
+畫面：頂列的鈴鐺（`cotton/topbar.html`）在載入、每 30 秒、收到 `notifications:changed` 時打 `notifications-bell`；`NotificationBellView` 回未讀數，帶 `panel` 參數時回最近 8 則。三個入口都有 `notifications/` 列表與標為已讀的網址。
+
+## 系統設定與功能開關（`platform/sysconfig`）
+
+### 設定
+
+各 app 在 `registry.py` 用 `setting()` 宣告鍵、型別、預設值、群組與上下限。`Setting` model 只存被改過的值，沒存的鍵用註冊表的預設值。
+
+`platform/sysconfig/services.py`：
+
+- `get(key)`：讀值。全部已存的值快取在 `bo:sysconfig`（300 秒）。讀沒宣告的鍵丟 `KeyError`。
+- `coerce(definition, raw)`：轉成宣告的型別。`int` 檢查 `min_value`、`max_value`，`choice` 檢查是否在選項內，`str` 不能空白，`decimal` 存成字串；不合就丟 `InvalidSetting`。
+- `set_many(actor, values)`：先 `authorize(actor, "sysconfig.setting.edit")`，全部驗證過才寫入；有錯時 `InvalidSetting.errors` 是 `{key: 訊息}`。只寫有變的值，寫一筆 `系統設定.修改` 稽核（`changes` 是每個鍵的前後值），清快取。
+- `grouped()`：依群組列出設定，給設定頁用。
+
+修改只在超管的 `/superadmin/settings/`（`SettingsEditView`，要 `sysconfig.setting.edit`）；後台的 `/console/settings/`（`SettingsView`，要 `sysconfig.setting.view`）唯讀。
+
+### 功能開關
+
+`platform/sysconfig/registry.py` 的 `FEATURES` 宣告四個開關，每個都產生一個 `features.<名稱>` 的布林設定，預設開：
+
+| 名稱 | 標題 | 控制範圍 |
+| --- | --- | --- |
+| `pricing` | 價格規則與代客下單 | 價格選單、建立價格規則、代客下單頁與相關 API |
+| `reports` | 報表中心 | 報表中心、各報表頁、報表 CSV 匯出與報表 API |
+| `dataio` | 批次匯入 | 匯入匯出頁與匯入 API |
+| `portal_api` | 前台 API | `/api/v1/portal/` 底下的端點 |
+
+view 和 ViewSet 都是加一個類別屬性宣告自己屬於哪個功能，例如 `console/pages/reports/views.py`：
+
+```python
+class ReportCenterView(RequiredPermMixin, TemplateView):
+    required_perm = "dataio.report.view"
+    feature = "reports"
+    menu = MenuItem("報表", "報表中心", icon="chart", order=0)
+```
+
+API 也一樣（`interfaces/api/v1/dataio.py` 的 `ReportViewSet` 有 `feature = "reports"`）。
+
+`feature_enabled(name)` 判斷開關，沒宣告 `feature` 就當開著。關掉時：
+
+- 畫面：`interfaces/web/shared/middleware.py` 的 `FeatureGateMiddleware.process_view()` 讀 view 的 `feature`，關著就丟 `Http404`。`/api/` 開頭的請求不經過這裡。
+- API：`HasPerm._check()` 丟 `NotFound("這個功能目前關閉")`，回 404 problem+json。
+- 選單：`shared/menu.py` 的 `build()` 跳過 `feature_enabled()` 不成立的頁面。
+- 模板：`shared/context.py` 把每個開關的狀態放在 `features`。
+- 資料不會刪除。
+
+超管頁 `/superadmin/features/`（`FeaturesView`、`FeatureToggleView`，要 `sysconfig.setting.edit`）用資源目錄算出每個開關控制幾個頁面、幾支 API，切換時呼叫 `set_many()`，只重繪該張卡片（`superadmin/features.html#card`）。
+
+## 報表與匯入匯出（`platform/dataio`）
+
+### 報表註冊表
+
+`platform/dataio/reports.py` 只管宣告、參數、權限與輸出格式；報表本身寫在 `integration/reporting/reports.py`，因為要跨模組查資料。
+
+- `@report(key, title, *, group, perm, description="", params=())`：`group` 必須是 `GROUP_ORDER` 之一（銷售、售後、庫存、客戶），同一個 key 宣告兩個不同函式會丟錯。
+- 報表函式簽名是 `fn(user, **params)`，回傳 `Result(columns, rows, chart=None, summary=[], note="")`。`columns` 是 `[(key, 標題)]`，`chart` 是 ECharts 的 option dict。
+- `Param(name, label, choices=(), default="", choices_for=None)`：`choices_for(user)` 可以給動態選項。`clean()` 不在選項內丟 `InvalidParams`。
+- `ReportDef.allowed(user)`：要有 `dataio.report.view` 加上報表自己的 `perm`。
+- `run(user, key, raw_params)`：`authorize()` 兩個碼、清理參數、執行。
+- `to_csv(result)`：UTF-8 加 BOM。
+
+新增一張報表就是在 `integration/reporting/reports.py` 加一個函式（實際的例子）：
+
+```python
+DAYS = Param("days", "期間", choices=(("7", "近 7 天"), ("30", "近 30 天"), ("90", "近 90 天")), default="30")
+
+
+@report(
+    "sales.daily_revenue",
+    "每日營收",
+    group="銷售",
+    perm="orders.order.view",
+    params=[DAYS],
+    description="已付款的一般訂單（不含換貨出貨單、已取消），依付款日加總。",
+)
+def daily_revenue(user, days):
+    ...
+    return Result(
+        columns=[("day", "日期"), ("orders", "訂單數"), ("revenue", "營收（元）"), ("aov", "客單價（元）")],
+        rows=rows,
+        chart=chart,
+        summary=[("營收合計", f"NT${_money(total)}"), ...],
+    )
+```
+
+報表中心（`/console/reports/`，`ReportCenterView`）、報表頁（`/console/reports/<key>/`，`ReportView`）、CSV 匯出與 API（`/api/v1/reports`）都讀同一份註冊表，不用另外改。資料範圍沿用各模組的 selectors；例如倉庫參數 `WAREHOUSE` 的選項來自 `inventory.warehouses(user)`。目前宣告了 9 張：`sales.daily_revenue`、`sales.category_ranking`、`sales.assisted_orders`、`aftersales.reasons`、`aftersales.sla`、`aftersales.refunds`、`inventory.low_stock`、`inventory.movements`、`customers.tiers`。AI 分類準確率是另外的 `AIAccuracyView`（要 `ai.report.view`），不在註冊表裡。
+
+### 匯出流程
+
+1. 報表頁按「匯出 CSV」，`ExportView`（要 `dataio.export.run`）呼叫 `services.export_report(user, key, params)`。
+2. `export_report()` 檢查 `dataio.export.run`、`dataio.report.view` 與報表的 `perm`，清理參數，用 `submit()` 送出 `dataio.export_report` 任務，寫稽核 `報表.匯出`。
+3. 任務（`platform/dataio/tasks.py`）用 `run.owner` 的身分重跑報表，所以資料範圍和畫面一樣；沒有建立者就丟錯。結果用 `to_csv()` 存成 `result_file`。
+4. 完成後任務中心通知，使用者到任務中心下載，保留天數照 `tasks.result_retention_days`。
+
+### 匯入格式
+
+`platform/dataio/imports.py` 宣告格式，實作寫在 `integration/reporting/imports.py`：
+
+```python
+@import_format(
+    "catalog.sku_price",
+    "SKU 售價批次調整",
+    perm="catalog.sku.edit",
+    columns=[
+        Column("sku", "SKU", required=True, help="例如 AP-TEE-001-01"),
+        Column("price", "新售價", required=True, help="整數元，例如 590"),
+    ],
+    ...
+)
+class SkuPrice:
+    def check(self, user, row):   # 只讀，錯誤丟 RowError，回傳 Change
+        ...
+    def apply(self, user, values):
+        catalog.update_sku(user, _sku(values["sku"]), list_price=Decimal(values["price"]))
+```
+
+- `check(user, row)` 回傳 `Change(target, summary, values, unchanged=False)`，`unchanged=True` 表示這列不用改。
+- `apply(user, values)` 一定要呼叫模組的 service，權限與稽核都在那裡。
+- `ImportFormat.allowed(user)`：要有 `dataio.import.run` 加上格式自己的 `perm`。
+
+目前有兩種：`catalog.sku_price`（要 `catalog.sku.edit`）與 `inventory.safety_stock`（要 `inventory.stock.adjust`，用 `scoped()` 限定自己負責的倉庫）。
+
+### 匯入流程與 `ImportJob` 狀態
+
+`platform/dataio/services.py`：
+
+1. `create_import(user, format_key, filename, data)`：檢查碼，`_read_rows()` 讀檔（上限 `MAX_BYTES` 2 MB，UTF-8 或含 BOM，欄名用代碼或中文標籤都認得，筆數上限是設定 `dataio.import_max_rows`），每列跑 `check()`，存成 `ImportJob`（狀態 `preview`）。這一步不寫任何業務資料。
+2. 使用者看預覽：每列的 `target`、`summary`、`error`；`Http404` 會顯示成「找不到，或不在你的資料範圍」。
+3. `apply_import(user, job)`：只有上傳者本人，狀態要是 `preview` 且有可套用的列，送出 `dataio.apply_import` 任務，狀態轉 `queued`。
+4. `discard_import(user, job)`：本人放棄，狀態轉 `discarded`。
+5. 背景任務呼叫 `run_import()`：每列重新 `check()`（資料可能在預覽後變了），每列各自一個交易 `apply()`，單列失敗不影響其他列；結束時狀態轉 `applied`，`summary` 記 `applied`、`skipped`、`failed`。任務本身出錯時狀態轉 `failed`。
+
+| `ImportJob.Status` | 顯示 |
+| --- | --- |
+| `preview` | 待確認 |
+| `queued` | 套用中 |
+| `applied` | 已套用 |
+| `failed` | 失敗 |
+| `discarded` | 已放棄 |
+
+`template_csv(fmt)` 依格式的欄位與 `sample` 產生範本。範圍規則 `dataio.importjob` 是 `owner_field="uploaded_by"`，`jobs_for(user)` 只列自己的。
+
+## AI 閘道（`platform/ai`）
+
+業務 app 只呼叫 `platform/ai/gateway.py`，閘道負責供應商切換、個資遮罩、schema 驗證、每日成本上限與呼叫紀錄。AI 只回傳建議，不碰業務資料。
+
+`classify_ticket(data, *, target_type, target_id, task_run_id)` 的步驟：
+
+1. `_check_budget()`：`ai.enabled` 關著丟 `AIUnavailable`；`spent_today()`（今天 `AICall.cost_usd` 加總）達到 `ai.daily_cost_cap_usd` 時，寫一列 `status=blocked` 的 `AICall`，用 `ai.budget_exceeded` 通知所有啟用中的超管，再丟 `AIUnavailable`。
+2. 遮罩：`subject` 和 `body` 經過 `foundation/core/pii.py` 的 `scrub_text()`，電話換成 `[電話]`、Email 換成 `[Email]`。
+3. `get_client(setting("ai.provider"))` 取得 client，呼叫 `client.classify_ticket(data)`。
+4. 驗證：`TicketClassification.model_validate(completion.data)`，不合 schema 記成 `invalid`；client 丟例外記成 `error`。
+5. 記錄 token、成本、耗時、`request_id`，存 `AICall`，回傳 `Result(classification, call)`。
+
+schema 在 `platform/ai/schemas.py`：輸入 `TicketClassificationInput`（`subject`、`body`、`customer_type`、`customer_tier`、`order_summary`、`departments`），輸出 `TicketClassification`（`type`、`sub_reason`、`priority` 1 到 4、`department_code`、`rationale` 最多 300 字、`confidence` 0 到 1）。
+
+`platform/ai/clients.py`：
+
+- `LLMClient` 是 `Protocol`，要有 `provider`、`model` 與 `classify_ticket(data) -> Completion`。
+- `FakeLLMClient`（`provider = "fake"`、`model = "fake-rules-v1"`）用關鍵字計分決定子原因、類型、急迫度與部門，`cost_usd` 固定 0。
+- `get_client()` 目前只認 `fake`，系統設定 `ai.provider` 的選項也只有它。換真模型要實作一個符合 `LLMClient` 的 client，並在 `get_client()` 與設定選項加上它。
+
+呼叫端是 `domain/aftersales/tasks.py`：`ticket.created` 事件送出 `aftersales.classify_ticket` 任務（`non_reentrant`，`lock_params=("ticket_id",)`）；`run_classification()` 最多試 `MAX_ATTEMPTS = 2` 次，`AIUnavailable` 時把建議標成無法使用，兩次都失敗就標成失敗並丟錯，工單照常由人處理。
+
+超管系統總覽用 `usage_summary(days)` 顯示呼叫數、成功與失敗、token、成本、今日花費與上限。

@@ -138,6 +138,7 @@ class ReportViewSet(BaseViewSet):
 
 
 class ExportViewSet(mixins.ListModelMixin, BaseViewSet):
+    feature = "reports"
     serializer_class = TaskOut
     required_perms = {"list": "dataio.export.run"}
     api_tag = "reports"

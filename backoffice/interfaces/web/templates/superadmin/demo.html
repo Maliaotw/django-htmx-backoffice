@@ -18,7 +18,7 @@
         hx-confirm="確定要重置示範資料嗎？所有人改過的資料、設定和 API 權杖都會清掉，大家要重新登入。">{% csrf_token %}
     <button class="btn btn-error btn-outline btn-sm">立即重置示範資料</button>
   </form>
-  <p class="mt-2 text-xs text-base-content/60">重置在背景跑，約 1 分鐘；10 分鐘內只能按一次。每次重置都會寫進稽核紀錄。</p>
+  <p class="mt-2 text-xs text-base-content/60">重置在背景跑，約 1 分鐘；10 分鐘內只能按一次。重置會清掉舊的稽核紀錄，完成後留一筆「示範資料.重置完成」，寫明是誰觸發的。</p>
 </section>
 {% endif %}
 {% endblock %}

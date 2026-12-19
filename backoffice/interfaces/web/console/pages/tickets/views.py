@@ -388,9 +388,16 @@ class AIReviewView(_ActionView):
         decision = request.POST.get("decision", "")
         if decision == "pick":
             suggestion = AISuggestion.objects.get(ticket=ticket)
+            # 沒勾的欄位維持工單目前的值（畫面左邊），不是 AI 的值
+            current = {
+                "type": ticket.type,
+                "sub_reason": ticket.sub_reason,
+                "priority": ticket.priority,
+                "department": str(ticket.department_id) if ticket.department_id else None,
+            }
             final = {}
             for field, value in suggestion.values().items():
-                final[field] = value if request.POST.get(f"take_{field}") else request.POST.get(field) or None
+                final[field] = value if request.POST.get(f"take_{field}") else current.get(field)
             decision = (
                 "accept" if all(request.POST.get(f"take_{f}") for f in suggestion.values()) else "modify"
             )

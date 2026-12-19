@@ -12,3 +12,4 @@ backoffice/interfaces/web/static/css/app.css
 .import_linter_cache/
 celerybeat-schedule*
 .DS_Store
+site/

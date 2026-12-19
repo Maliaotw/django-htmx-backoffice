@@ -17,14 +17,19 @@ def _customers() -> int:
 
 
 @shared_task(name="demo.reset", ignore_result=True)
-def reset_demo(manual: bool = False):
+def reset_demo(manual: bool = False, requested_by: str = ""):
     """每天排程跑（只在示範站註冊排程），或超管在「示範資料」頁手動觸發。正式環境一律不跑。"""
     env = getattr(settings, "ENVIRONMENT", "dev")
     if env == "prod" or (not manual and env != "demo"):
         return "略過：不是示範站"
+    from backoffice.foundation.core import audit
+
     from . import reset
 
     stats = reset.seed_all(customers=_customers(), log=lambda m: None)
+    # 重置會清掉所有稽核紀錄，所以完成後再記一筆，留下這次是誰觸發的
+    who = f"（{requested_by} 手動觸發）" if manual and requested_by else "（每日排程）" if not manual else ""
+    audit.record(None, "示範資料.重置完成", category="system", target_repr=f"示範資料{who}")
     return f"已重置：{stats}"
 
 
