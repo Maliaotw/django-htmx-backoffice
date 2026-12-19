@@ -355,7 +355,9 @@
     "pages": [
       "console /console/orders/new/"
     ],
-    "api": []
+    "api": [
+      "POST /api/v1/orders"
+    ]
   },
   "orders.order.ship": {
     "name": "出貨",
@@ -364,7 +366,9 @@
     "pages": [
       "console /console/orders/<str:number>/ship/"
     ],
-    "api": []
+    "api": [
+      "POST /api/v1/orders/{order_id}/ship"
+    ]
   },
   "orders.order.view": {
     "name": "檢視訂單",
@@ -420,7 +424,7 @@
       "console /console/pricing/rules/simulate/"
     ],
     "api": [
-      "POST /api/v1/quotes"
+      "POST /api/v1/pricing/quote"
     ]
   },
   "pricing.rule.approve": {
@@ -431,7 +435,10 @@
       "console /console/pricing/rules/<str:number>/approve/",
       "console /console/pricing/rules/<str:number>/reject/"
     ],
-    "api": []
+    "api": [
+      "POST /api/v1/price-rules/{price_rule_id}/approve",
+      "POST /api/v1/price-rules/{price_rule_id}/reject"
+    ]
   },
   "pricing.rule.edit": {
     "name": "建立與修改價格規則",
@@ -440,7 +447,11 @@
     "pages": [
       "console /console/pricing/rules/<str:number>/disable/"
     ],
-    "api": []
+    "api": [
+      "PATCH /api/v1/price-rules/{price_rule_id}",
+      "POST /api/v1/price-rules",
+      "POST /api/v1/price-rules/{price_rule_id}/submit"
+    ]
   },
   "pricing.rule.view": {
     "name": "檢視價格與折扣規則",

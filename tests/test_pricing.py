@@ -253,7 +253,7 @@ def test_api_price_rules_and_quote(demo, shop, biz):
     rule(demo["ops"], name="企業 92 折")
     c = api(demo["agent"])
     r = c.post(
-        "/api/v1/quotes",
+        "/api/v1/pricing/quote",
         {"customer": "C-000900", "items": [{"sku_code": "AP-COAT-001", "quantity": 1}]},
         format="json",
     )
@@ -263,3 +263,44 @@ def test_api_price_rules_and_quote(demo, shop, biz):
     assert c.get("/api/v1/price-rules").status_code == 403  # 客服專員沒有 pricing.rule.view
     items = api(demo["sales"]).get("/api/v1/price-rules?status=active").json()["items"]
     assert [x["name"] for x in items] == ["企業 92 折"]
+
+
+def test_api_rule_lifecycle_and_order(demo, shop, biz):
+    from tests.test_inventory import api
+
+    sales, ops = api(demo["sales"]), api(demo["ops"])
+    r = sales.post(
+        "/api/v1/price-rules",
+        {"name": "API 85 折", "kind": "customer", "customer": "C-000900", "percent_off": "15"},
+        format="json",
+    )
+    assert r.status_code == 201 and r.json()["status"] == "pending_approval"
+    rule_id, etag = r.json()["id"], r["ETag"]
+    assert ops.post(f"/api/v1/price-rules/{rule_id}/approve").json()["state"] == "生效中"
+    # 改規則要 If-Match：沒帶 428、過期 412
+    assert (
+        sales.patch(f"/api/v1/price-rules/{rule_id}", {"percent_off": "5"}, format="json").status_code == 428
+    )
+    r = sales.patch(f"/api/v1/price-rules/{rule_id}", {"percent_off": "5"}, format="json", HTTP_IF_MATCH=etag)
+    assert r.status_code == 412
+    etag = sales.get(f"/api/v1/price-rules/{rule_id}")["ETag"]
+    r = sales.patch(f"/api/v1/price-rules/{rule_id}", {"percent_off": "5"}, format="json", HTTP_IF_MATCH=etag)
+    assert r.status_code == 200 and r.json()["discount_label"] == "95 折" and r.json()["status"] == "active"
+    # 代客下單：價格由規則算，呼叫端不能給價
+    agent = api(demo["agent"])
+    body = {
+        "customer": "C-000900",
+        "items": [{"sku_code": "AP-COAT-001", "quantity": 1}],
+        "recipient_name": "王小姐",
+        "recipient_phone": "02-1234-5678",
+        "shipping_address": "台北市",
+        "payment_method": "月結（企業客戶）",
+    }
+    r = agent.post("/api/v1/orders", body, format="json", HTTP_IDEMPOTENCY_KEY="k1")
+    assert r.status_code == 201 and r.json()["lines"][0]["unit_price"]["amount"] == "5681.00"
+    again = agent.post("/api/v1/orders", body, format="json", HTTP_IDEMPOTENCY_KEY="k1")
+    assert again.json()["id"] == r.json()["id"] and Order.objects.filter(channel="phone").count() == 1
+    order_id = r.json()["id"]
+    keeper = api(demo["warehouse"])
+    assert keeper.post(f"/api/v1/orders/{order_id}/ship", {}, format="json").json()["status"] == "shipped"
+    assert keeper.post(f"/api/v1/orders/{order_id}/ship", {}, format="json").status_code == 409

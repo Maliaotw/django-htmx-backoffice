@@ -20,7 +20,7 @@ router.register("stock-adjustments", inventory.StockAdjustmentViewSet, basename=
 router.register("purchase-orders", inventory.PurchaseOrderViewSet, basename="purchase-order")
 router.register("return-receipts", inventory.ReturnReceiptViewSet, basename="return-receipt")
 router.register("price-rules", pricing.PriceRuleViewSet, basename="price-rule")
-router.register("quotes", pricing.QuoteViewSet, basename="quote")
+router.register("pricing/quote", pricing.QuoteViewSet, basename="quote")
 
 app_name = "api"
 
