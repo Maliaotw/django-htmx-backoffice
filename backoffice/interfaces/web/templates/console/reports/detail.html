@@ -43,7 +43,7 @@
     <table class="table table-sm">
       <caption class="sr-only">{{ definition.title }}，共 {{ table|length }} 列</caption>
       <thead><tr>{% for key, label in result.columns %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
-      <tbody>{% for row in table %}<tr>{% for cell in row %}<td class="tabular-nums">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      <tbody>{% for row in table %}<tr>{% for cell in row %}<td class="tabular-nums">{{ cell|num }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table>
   </section>
 </div>

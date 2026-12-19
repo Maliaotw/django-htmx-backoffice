@@ -506,13 +506,24 @@ def _report_scores(question: str, reports) -> list[tuple[int, int, object, list[
             if found and any(t in text for t in targets):
                 score += len(found)
                 hits += found
-        # 標題裡的兩字詞直接出現在問題裡也算
+        # 標題裡的兩字詞直接出現在問題裡也算；但跨在兩個已命中詞中間的不算
+        # （「退貨原因」裡的「貨原」不是一個詞）
+        covered = set()
+        for h in hits:
+            start = question.find(h)
+            while start != -1:
+                covered.update(range(start, start + len(h)))
+                start = question.find(h, start + 1)
         title = spec.title.replace(" ", "")
         for i in range(len(title) - 1):
             pair = title[i : i + 2]
-            if pair in question and not any(pair in h or h in pair for h in hits):
-                score += 1
-                hits.append(pair)
+            at = question.find(pair)
+            if at == -1 or any(pair in h or h in pair for h in hits):
+                continue
+            if {at, at + 1} <= covered:
+                continue
+            score += 1
+            hits.append(pair)
         scored.append((score, -order, spec, hits))
     scored.sort(key=lambda s: (s[0], s[1]), reverse=True)
     return scored

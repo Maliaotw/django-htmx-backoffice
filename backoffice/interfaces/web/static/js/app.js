@@ -73,6 +73,13 @@
     });
   });
 
+  function compactNumber(v) {
+    var a = Math.abs(v);
+    if (a >= 1e8) return Number((v / 1e8).toFixed(1)) + "億";
+    if (a >= 1e4) return Number((v / 1e4).toFixed(1)) + "萬";
+    return Number(v).toLocaleString("zh-TW");
+  }
+
   window.bo = {
     chart: function (el, option) {
       if (!window.echarts) return;
@@ -83,6 +90,13 @@
       var label = el.getAttribute("aria-label") || "";
       option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
       if (option.color === undefined) option.color = ["#7c3aed", "#0f766e", "#d97706"];
+      // 數值軸：大數字用「萬／億」縮寫、重疊的刻度自動藏掉，手機寬度才不會擠成一串
+      [].concat(option.xAxis || [], option.yAxis || []).forEach(function (axis) {
+        if (axis.type !== "value") return;
+        axis.axisLabel = axis.axisLabel || {};
+        if (axis.axisLabel.formatter === undefined) axis.axisLabel.formatter = compactNumber;
+        if (axis.axisLabel.hideOverlap === undefined) axis.axisLabel.hideOverlap = true;
+      });
       chart.setOption(option);
       new ResizeObserver(function () { chart.resize(); }).observe(el);
     },

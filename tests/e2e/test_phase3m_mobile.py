@@ -79,6 +79,8 @@ def test_m01_console_menu_pages_fit_a_phone(phone, role):
         "els => [...new Set(els.map(e => e.getAttribute('href')))]"
     )
     assert len(hrefs) >= 2, hrefs
+    phone.keyboard.press("Escape")  # Esc 關選單
+    expect(menu).not_to_be_in_viewport()
     for href in hrefs:
         phone.goto(f"{BASE_URL}{href}")
         expect(phone.get_by_role("heading", level=1).first).to_be_visible()
@@ -94,6 +96,16 @@ def test_m02_superadmin_pages_fit_a_phone(phone):
         phone.goto(f"{BASE_URL}/superadmin/{path}")
         expect(phone.get_by_role("heading", level=1).first).to_be_visible()
         fits(phone, f"超管 /superadmin/{path}")
+
+
+def test_m03_report_chart_axis_is_readable_on_a_phone(phone):
+    demo_login(phone, "店長")
+    phone.goto(f"{BASE_URL}/console/reports/sales.category_ranking/?days=90")
+    labels = phone.locator("figure svg text")
+    expect(labels.filter(has_text="萬").first).to_be_attached()  # 金額軸用「萬」縮寫，不會擠成一串
+    expect(phone.get_by_role("cell", name=re.compile(r"^\d{1,3}(,\d{3})+$")).first).to_be_visible()
+    fits(phone, "品類銷售排行")
+    shot(phone, "m03-report-chart")
 
 
 # ── 前台：顧客整段在手機上用 ─────────────────────────
