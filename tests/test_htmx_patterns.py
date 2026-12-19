@@ -1,4 +1,4 @@
-"""htmx 模式：列表與片段同一支 view、OOB 分頁、Modal 表單 422/200（HX-Reswap: none）、HX-Trigger、批次動作。"""
+"""htmx 模式：列表與片段同一支 view、OOB 分頁、Modal 表單 422／成功不換畫面、HX-Trigger、批次動作。"""
 
 import json
 
