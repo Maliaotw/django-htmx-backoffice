@@ -33,7 +33,7 @@ def test_71_sales_segments_to_customer_360(page, errors):
     rows.first.get_by_role("link").first.click()
     page.wait_for_url(re.compile(r"/console/customers/C-\d+/$"))
     expect(page.get_by_role("heading", name="分群")).to_be_visible()
-    expect(page.locator("aside")).to_contain_text("需喚回")
+    expect(page.locator("main aside")).to_contain_text("需喚回")
     page.get_by_role("tab", name="互動紀錄").click()
     page.wait_for_url(re.compile(r"tab=interactions"))
     page.get_by_role("button", name="新增互動紀錄").click()
