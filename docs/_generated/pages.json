@@ -524,8 +524,8 @@
     "realm": "console",
     "realm_label": "後台",
     "route": "/console/reports/ask/",
-    "required_perm": "dataio.report.view",
-    "perm_name": "開報表中心",
+    "required_perm": "ai.report_query.run",
+    "perm_name": "用中文問報表",
     "menu": "",
     "feature": "reports"
   },
