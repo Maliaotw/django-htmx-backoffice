@@ -1,0 +1,10 @@
+{
+  "include": ["backoffice", "config", "tests"],
+  "exclude": ["**/migrations", ".venv", "site", "staticfiles"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "warning",
+  "reportOptionalMemberAccess": "warning"
+}

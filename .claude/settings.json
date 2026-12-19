@@ -6,9 +6,27 @@
         "source": "github",
         "repo": "cursor/plugins"
       }
+    },
+    "django-ai-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "vintasoftware/django-ai-plugins"
+      }
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
     }
   },
   "enabledPlugins": {
-    "pstack@cursor-plugins": true
+    "pstack@cursor-plugins": true,
+    "django-expert@django-ai-plugins": true,
+    "django-celery-expert@django-ai-plugins": true,
+    "cdrf-expert@django-ai-plugins": true,
+    "django-safe-migration@django-ai-plugins": true,
+    "django-reviewer@django-ai-plugins": true,
+    "pyright-lsp@claude-plugins-official": true
   }
 }
