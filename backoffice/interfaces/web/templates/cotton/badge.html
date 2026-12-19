@@ -1,0 +1,2 @@
+<c-vars tone="neutral" />
+<span class="badge badge-sm whitespace-nowrap {% if tone == 'success' %}badge-success{% elif tone == 'warning' %}badge-warning{% elif tone == 'error' %}badge-error{% elif tone == 'info' %}badge-info{% elif tone == 'primary' %}badge-primary{% elif tone == 'ai' %}badge-secondary badge-outline border-dashed{% else %}badge-ghost{% endif %}">{{ slot }}</span>

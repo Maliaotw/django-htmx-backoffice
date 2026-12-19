@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}沒有權限{% endblock %}
+{% block body %}
+<main id="main" class="grid min-h-screen place-items-center p-6">
+  <div class="max-w-md text-center">
+    <p class="text-5xl font-bold text-base-content/30">403</p>
+    <h1 class="mt-2 text-xl font-semibold">你沒有權限看這一頁</h1>
+    <p class="mt-2 text-base-content/70">{{ message }}</p>
+    {% if code %}<p class="mt-1 text-sm">需要的權限碼：<code>{{ code }}</code>，可以請主管幫你加入有這個碼的角色。</p>{% endif %}
+    <a class="btn btn-primary mt-4" href="{{ realm.home|default:'/' }}">回首頁</a>
+  </div>
+</main>
+{% endblock %}

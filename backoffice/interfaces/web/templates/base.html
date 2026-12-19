@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="zh-Hant-TW" data-theme-pref="{{ user_theme|default:default_theme|default:'system' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ shop_name }}{% endblock %} · {{ shop_name }}</title>
+  <script>
+    // 先決定主題，避免閃一下亮色：個人設定 > 這台瀏覽器的選擇 > 系統
+    (function () {
+      var pref = document.documentElement.dataset.themePref;
+      var local = localStorage.getItem("bo-theme");
+      var choice = local || pref;
+      var dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "shop-dark" : "shop-light";
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/vendor/htmx.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  <script defer src="{% static 'js/vendor/alpine.min.js' %}"></script>
+</head>
+<body class="min-h-screen bg-base-200 text-base-content antialiased"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-sm">跳到主要內容</a>
+  {% block body %}{% endblock %}
+  <c-modal />
+  <c-toast-stack />
+</body>
+</html>

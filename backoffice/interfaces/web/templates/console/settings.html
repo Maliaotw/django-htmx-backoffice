@@ -1,0 +1,16 @@
+{% extends "shell/console.html" %}
+{% block title %}系統設定{% endblock %}
+{% block content %}
+<c-page-header title="系統設定" />
+<c-readonly-bar>修改系統設定要用超級管理員入口。</c-readonly-bar>
+<div class="grid gap-4 lg:grid-cols-2">
+  {% for group, items in groups %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="g-{{ forloop.counter }}">
+    <h2 id="g-{{ forloop.counter }}" class="mb-2 font-semibold">{{ group }}</h2>
+    <dl class="divide-y divide-base-300">
+      {% for d, value in items %}<div class="grid grid-cols-2 gap-2 py-2 text-sm"><dt>{{ d.label }}</dt><dd><input class="input input-sm w-full" value="{% if d.type == 'bool' %}{{ value|yesno:'開,關' }}{% else %}{{ value }}{% endif %}" readonly aria-label="{{ d.label }}"></dd></div>{% endfor %}
+    </dl>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

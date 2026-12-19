@@ -1,0 +1,18 @@
+{% extends "shell/console.html" %}
+{% block title %}部門{% endblock %}
+{% block content %}
+<c-page-header title="部門、人員與角色" subtitle="部門是樹狀；角色的資料範圍（本部門、本部門與下層、全部）依這棵樹判斷。" />
+{% include "console/people/_tabs.html" %}
+<div class="rounded-box border border-base-300 bg-base-100">
+  <table class="table">
+    <caption class="sr-only">部門樹</caption>
+    <thead><tr><th scope="col">部門</th><th scope="col">主管</th><th scope="col" class="text-right">人數</th></tr></thead>
+    <tbody>
+      {% for d in departments %}
+        <tr><td style="padding-left: {{ d.depth|add:1 }}rem">{% icon "building" %} {{ d.name }}</td><td>{{ d.manager|default:"" }}</td><td class="text-right tabular-nums">{{ d.member_count }}</td></tr>
+      {% empty %}<tr><td colspan="3"><c-empty title="還沒有部門">執行 manage.py seed_demo 建立示範組織。</c-empty></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

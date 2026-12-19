@@ -1,0 +1,22 @@
+<header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-base-300 bg-base-100/95 px-4 backdrop-blur">
+  <button type="button" class="btn btn-ghost btn-sm btn-square lg:hidden" @click="nav = true" aria-label="開啟選單">{% icon "menu" %}</button>
+  <nav class="min-w-0 flex-1 truncate text-sm text-base-content/70" aria-label="目前位置">{% for part in breadcrumb %}{% if not forloop.first %}<span class="mx-1.5 text-base-content/40" aria-hidden="true">›</span>{% endif %}{% if forloop.last %}<span class="text-base-content" aria-current="page">{{ part }}</span>{% else %}{{ part }}{% endif %}{% endfor %}</nav>
+  {% with ns=realm.key %}
+  <div hx-get="{% url ns|add:':notifications-bell' %}" hx-trigger="load, every 30s, notifications:changed from:body" hx-swap="innerHTML">
+    <span class="btn btn-ghost btn-sm btn-square" aria-hidden="true">{% icon "bell" %}</span>
+  </div>
+  <label class="btn btn-ghost btn-sm btn-square" title="切換亮色／暗色">
+    <input type="checkbox" class="hidden" @change="window.bo.toggleTheme()" aria-label="切換亮色／暗色">{% icon "sun" %}
+  </label>
+  <div class="dropdown dropdown-end">
+    <button type="button" class="btn btn-ghost btn-sm gap-2" aria-haspopup="menu">
+      <span class="avatar avatar-placeholder"><span class="w-7 rounded-full bg-primary text-primary-content text-xs">{{ request.user.name|slice:":1" }}</span></span>
+      <span class="hidden sm:inline">{{ request.user.name }}</span>
+    </button>
+    <ul class="dropdown-content menu z-30 mt-2 w-48 rounded-box border border-base-300 bg-base-100 p-2 shadow" role="menu">
+      <li><a href="{% url ns|add:':me' %}">個人資料與權限</a></li>
+      <li><button type="button" hx-post="{% url ns|add:':logout' %}">{% icon "logout" %}登出</button></li>
+    </ul>
+  </div>
+  {% endwith %}
+</header>

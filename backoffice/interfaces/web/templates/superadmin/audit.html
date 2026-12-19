@@ -1,0 +1,35 @@
+{% extends "shell/superadmin.html" %}
+{% block title %}稽核紀錄{% endblock %}
+{% block content %}
+<c-page-header title="稽核紀錄" :count="page_obj.paginator.count" subtitle="誰在何時改了什麼。資料只能新增，不能修改或刪除。" />
+<form class="mb-3 flex flex-wrap gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q]" role="search">
+  <input class="input input-sm w-64" type="search" name="q" value="{{ q }}" placeholder="搜尋操作者、動作或對象" aria-label="搜尋稽核紀錄">
+  {% for f in filters %}<select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}"><option value="">全部{{ f.label }}</option>
+    {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endfor %}
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="overflow-x-auto rounded-box border border-base-300 bg-base-100" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+  {% if rows %}
+  <table class="table table-sm">
+    <caption class="sr-only">稽核紀錄</caption>
+    <thead><tr><c-th key="created_at" label="時間" /><c-th key="actor" label="操作者" /><c-th key="action" label="動作" /><th scope="col">對象</th><th scope="col">變更內容</th><th scope="col">來源</th></tr></thead>
+    <tbody>
+      {% for a in rows %}
+      <tr>
+        <td class="whitespace-nowrap tabular-nums">{{ a.created_at|date:"Y/m/d H:i:s" }}</td>
+        <td>{{ a.actor_label }}</td><td>{{ a.action }}</td><td>{{ a.target_repr }}</td>
+        <td>{% if a.changes %}<details><summary class="cursor-pointer text-xs">{{ a.changes|length }} 項</summary>
+          <ul class="text-xs">{% for k, v in a.changes.items %}<li><code>{{ k }}</code>：{{ v|json_attr }}</li>{% endfor %}</ul></details>{% endif %}
+          {% if a.reason %}<p class="text-xs text-base-content/70">原因：{{ a.reason }}</p>{% endif %}</td>
+        <td class="text-xs">{{ a.get_channel_display }}{% if a.ip %} · {{ a.ip }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif q or active_filters %}<c-no-results />{% else %}<c-empty title="還沒有稽核紀錄" />{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<div x-data="{ nav: false }" class="min-h-screen lg:flex">
+  <aside class="fixed inset-y-0 left-0 z-40 w-60 -translate-x-full border-r border-base-300 bg-neutral text-neutral-content transition-transform lg:static lg:translate-x-0"
+         :style="nav ? 'transform: translateX(0)' : ''" aria-label="超級管理員選單">
+    <div class="flex h-14 items-center gap-2 border-b border-white/10 px-4">
+      {% icon "shield" "size-5" %}<span class="font-semibold">超級管理員</span>
+    </div>
+    <nav class="p-2">
+      {% for group in menu_groups %}
+        <p class="px-2 pt-3 pb-1 text-xs text-neutral-content/60">{{ group.label }}</p>
+        <ul class="menu w-full p-0">
+          {% for item in group.entries %}
+            <li><a href="{{ item.url }}" {% if item.active %}aria-current="page" class="menu-active"{% endif %}>{% icon item.icon %}{{ item.label }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
+    </nav>
+  </aside>
+  <div x-show="nav" @click="nav = false" class="fixed inset-0 z-30 bg-black/30 lg:hidden" x-cloak></div>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <c-topbar />
+    <main id="main" class="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

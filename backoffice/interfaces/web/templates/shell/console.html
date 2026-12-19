@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<div x-data="{ nav: false, mini: localStorage.getItem('bo-nav-mini') === '1' }" class="min-h-screen lg:flex">
+  {% if demo_mode %}<c-demo-banner />{% endif %}
+  <aside :class="mini ? 'lg:w-16' : 'lg:w-60'"
+         class="fixed inset-y-0 left-0 z-40 w-60 -translate-x-full border-r border-base-300 bg-base-100 transition-transform lg:static lg:translate-x-0"
+         :style="nav ? 'transform: translateX(0)' : ''" aria-label="主選單">
+    <div class="flex h-14 items-center gap-2 border-b border-base-300 px-4">
+      <span class="grid size-8 place-items-center rounded-box bg-primary font-bold text-primary-content">晴</span>
+      <span x-show="!mini" class="font-semibold">{{ shop_name }}</span>
+    </div>
+    <nav class="overflow-y-auto p-2">
+      {% for group in menu_groups %}
+        <details open class="group mb-1">
+          <summary class="flex cursor-pointer list-none items-center px-2 py-1 text-xs font-medium text-base-content/60" x-show="!mini">{{ group.label }}</summary>
+          <ul class="menu w-full p-0">
+            {% for item in group.entries %}
+              <li>
+                <a href="{{ item.url }}" {% if item.active %}aria-current="page" class="menu-active border-l-4 border-primary"{% endif %} title="{{ item.label }}">
+                  {% icon item.icon %}<span x-show="!mini">{{ item.label }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% endfor %}
+    </nav>
+    <button type="button" class="btn btn-ghost btn-sm m-2 hidden lg:flex" @click="mini = !mini; localStorage.setItem('bo-nav-mini', mini ? '1' : '0')"
+            :aria-label="mini ? '展開選單' : '收合選單'">{% icon "menu" %}</button>
+  </aside>
+  <div x-show="nav" @click="nav = false" class="fixed inset-0 z-30 bg-black/30 lg:hidden" x-cloak></div>
+  <div class="flex min-w-0 flex-1 flex-col">
+    <c-topbar />
+    <main id="main" class="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

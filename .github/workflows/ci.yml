@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: backoffice
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/backoffice
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Ruff（風格與常見錯誤）
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: import-linter（分層規則）
+        run: uv run lint-imports
+      - name: Django system checks（view 都宣告了權限碼、碼都存在、正式環境沒開示範登入）
+        run: uv run python manage.py check --fail-level WARNING
+      - name: migration 沒漏
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: permissions.lock 是最新的
+        run: uv run python manage.py permissions_lock --check
+      - name: pytest
+        run: uv run pytest
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 建映像檔（含 CSS 編譯與 collectstatic）
+        run: docker build -t django-htmx-backoffice:ci .
+
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: 安裝 Playwright 的 Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: docker compose 起整套服務（web、worker、beat、Postgres、Redis）
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: 端到端測試（真的瀏覽器打真的服務）
+        env:
+          E2E_BASE_URL: http://localhost:8000
+          E2E_SCREENSHOT_DIR: e2e-artifacts
+        run: uv run pytest tests/e2e -v --tracing retain-on-failure --output e2e-artifacts/traces
+      - name: 服務 log
+        if: always()
+        run: |
+          mkdir -p e2e-artifacts
+          docker compose ps
+          docker compose logs --no-color --tail 200 web worker beat 2>&1 | tee e2e-artifacts/compose.log || true
+      - name: 截圖存到 e2e-evidence 分支（每次覆蓋，方便不下載 artifact 也能看）
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          cp -r e2e-artifacts /tmp/evidence
+          cd /tmp/evidence
+          git init -q -b e2e-evidence
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "e2e evidence for ${{ github.event.pull_request.head.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" e2e-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts
+          path: e2e-artifacts

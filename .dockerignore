@@ -1,0 +1,11 @@
+.git
+.venv
+.bin
+.env
+media
+staticfiles
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.import_linter_cache
+backoffice/interfaces/web/static_src/vendor

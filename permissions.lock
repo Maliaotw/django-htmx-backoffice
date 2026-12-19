@@ -1,0 +1,63 @@
+{
+  "accounts.audit.view": {
+    "name": "查詢稽核紀錄",
+    "identity": "superadmin",
+    "sensitive": false,
+    "pages": [
+      "superadmin /superadmin/audit/ [選單 設定/稽核紀錄]"
+    ]
+  },
+  "accounts.role.edit": {
+    "name": "編輯角色與權限碼",
+    "identity": "superadmin",
+    "sensitive": true,
+    "pages": [
+      "superadmin /superadmin/permissions/ [選單 設定/權限矩陣]",
+      "superadmin /superadmin/permissions/<str:code>/",
+      "superadmin /superadmin/permissions/roles/new/",
+      "superadmin /superadmin/permissions/save/"
+    ]
+  },
+  "accounts.user.edit": {
+    "name": "管理人員",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/settings/people/<uuid:pk>/edit/",
+      "console /console/settings/people/batch/",
+      "console /console/settings/people/new/"
+    ]
+  },
+  "accounts.user.view": {
+    "name": "檢視人員與部門",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/settings/people/ [選單 設定/部門、人員與角色]",
+      "console /console/settings/people/departments/",
+      "console /console/settings/people/roles/"
+    ]
+  },
+  "sysconfig.setting.edit": {
+    "name": "修改系統設定",
+    "identity": "superadmin",
+    "sensitive": true,
+    "pages": [
+      "superadmin /superadmin/settings/ [選單 設定/系統設定]"
+    ]
+  },
+  "sysconfig.setting.view": {
+    "name": "檢視系統設定",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/settings/ [選單 設定/系統設定]"
+    ]
+  },
+  "tasks.run.manage": {
+    "name": "管理部門的任務",
+    "identity": "console",
+    "sensitive": false,
+    "pages": []
+  }
+}

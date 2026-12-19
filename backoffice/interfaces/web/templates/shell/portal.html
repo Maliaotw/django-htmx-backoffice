@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="border-b border-base-300 bg-base-100">
+  <div class="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4">
+    <a href="/" class="flex items-center gap-2 font-semibold">
+      <span class="grid size-8 place-items-center rounded-box bg-primary text-primary-content">晴</span>{{ shop_name }}
+    </a>
+    {% if request.user.is_authenticated and request.user.identity == "portal" %}
+      <nav class="flex gap-1 text-sm" aria-label="會員選單">
+        <a class="btn btn-ghost btn-sm" href="{% url 'portal:orders' %}">我的訂單</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'portal:notifications' %}">通知</a>
+        <a class="btn btn-ghost btn-sm" href="{% url 'portal:profile' %}">個人資料</a>
+      </nav>
+      <form class="ml-auto" hx-post="{% url 'portal:logout' %}"><button class="btn btn-ghost btn-sm">{% icon "logout" %}登出</button></form>
+    {% else %}
+      <a class="btn btn-primary btn-sm ml-auto" href="{% url 'portal:login' %}">登入</a>
+    {% endif %}
+  </div>
+</header>
+<main id="main" class="mx-auto w-full max-w-5xl p-4 lg:p-6">{% block content %}{% endblock %}</main>
+{% endblock %}

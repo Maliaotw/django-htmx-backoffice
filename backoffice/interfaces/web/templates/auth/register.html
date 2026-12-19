@@ -1,0 +1,12 @@
+{% extends "shell/portal.html" %}
+{% block title %}註冊{% endblock %}
+{% block content %}
+<div class="card mx-auto max-w-md border border-base-300 bg-base-100"><div class="card-body">
+  <h1 class="card-title text-2xl">註冊為顧客</h1>
+  <form method="post" novalidate>{% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert alert-error text-sm">{{ e }}</div>{% endfor %}
+    <c-field :field="form.name" /><c-field :field="form.email" /><c-field :field="form.password" />
+    <button class="btn btn-primary mt-4 w-full">註冊並登入</button>
+  </form>
+</div></div>
+{% endblock %}

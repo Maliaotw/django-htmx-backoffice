@@ -1,0 +1,86 @@
+/* Tailwind v4 + DaisyUI 5（standalone CLI，不需要 Node）。scripts/build-css.sh 會下載固定版本的 CLI 與外掛。 */
+@import "tailwindcss";
+@source "../templates";
+@source "../shared";
+@plugin "./vendor/daisyui.mjs" {
+  themes: false;
+}
+
+/* 主色深青、AI 專用紫色，其餘顏色只表達狀態 */
+@plugin "./vendor/daisyui-theme.mjs" {
+  name: "shop-light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: oklch(99.5% 0.002 230);
+  --color-base-200: oklch(97% 0.005 230);
+  --color-base-300: oklch(91% 0.008 230);
+  --color-base-content: oklch(26% 0.02 240);
+  --color-primary: oklch(47% 0.085 200);
+  --color-primary-content: oklch(98.5% 0.01 200);
+  --color-secondary: oklch(50% 0.2 295);
+  --color-secondary-content: oklch(98% 0.01 295);
+  --color-accent: oklch(62% 0.12 190);
+  --color-accent-content: oklch(98% 0.01 190);
+  --color-neutral: oklch(30% 0.02 240);
+  --color-neutral-content: oklch(96% 0.005 240);
+  --color-info: oklch(55% 0.13 245);
+  --color-info-content: oklch(98% 0.01 245);
+  --color-success: oklch(52% 0.13 155);
+  --color-success-content: oklch(98% 0.01 155);
+  --color-warning: oklch(75% 0.15 75);
+  --color-warning-content: oklch(25% 0.05 75);
+  --color-error: oklch(52% 0.19 25);
+  --color-error-content: oklch(98% 0.01 25);
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.625rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "./vendor/daisyui-theme.mjs" {
+  name: "shop-dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: oklch(26% 0.015 240);
+  --color-base-200: oklch(22% 0.015 240);
+  --color-base-300: oklch(32% 0.015 240);
+  --color-base-content: oklch(93% 0.008 240);
+  --color-primary: oklch(68% 0.09 200);
+  --color-primary-content: oklch(20% 0.03 200);
+  --color-secondary: oklch(70% 0.16 295);
+  --color-secondary-content: oklch(20% 0.04 295);
+  --color-accent: oklch(72% 0.1 190);
+  --color-accent-content: oklch(20% 0.03 190);
+  --color-neutral: oklch(20% 0.015 240);
+  --color-neutral-content: oklch(90% 0.008 240);
+  --color-info: oklch(70% 0.12 245);
+  --color-info-content: oklch(20% 0.03 245);
+  --color-success: oklch(70% 0.13 155);
+  --color-success-content: oklch(20% 0.03 155);
+  --color-warning: oklch(80% 0.14 75);
+  --color-warning-content: oklch(22% 0.05 75);
+  --color-error: oklch(68% 0.17 25);
+  --color-error-content: oklch(20% 0.04 25);
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.625rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+
+html { scroll-padding-top: 4rem; scroll-padding-bottom: 5rem; }
+body { line-height: 1.6; font-size: 14px; }
+[x-cloak] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+@view-transition { navigation: auto; }

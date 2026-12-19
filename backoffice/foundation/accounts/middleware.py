@@ -1,0 +1,58 @@
+import time
+
+from django.conf import settings
+from django.contrib.sessions.backends.base import UpdateError
+from django.contrib.sessions.exceptions import SessionInterrupted
+from django.contrib.sessions.middleware import SessionMiddleware
+from django.utils.cache import patch_vary_headers
+from django.utils.http import http_date
+
+from .realms import cookie_settings, realm_for_path
+
+
+class RealmSessionMiddleware(SessionMiddleware):
+    """依網址決定入口，每個入口用自己的 session cookie。
+
+    前台登入的顧客 session 打不了後台，後台帳號的 session 也進不了超管。
+    """
+
+    def process_request(self, request):
+        request.realm = realm_for_path(request.path_info)
+        request.session = self.SessionStore(request.COOKIES.get(request.realm.cookie_name))
+
+    def process_response(self, request, response):
+        try:
+            accessed = request.session.accessed
+            modified = request.session.modified
+            empty = request.session.is_empty()
+        except AttributeError:
+            return response
+        name = request.realm.cookie_name
+        opts = cookie_settings()
+        if name in request.COOKIES and empty:
+            response.delete_cookie(name, path=opts["path"], domain=opts["domain"], samesite=opts["samesite"])
+            need_vary = True
+        else:
+            need_vary = accessed
+            if (modified or settings.SESSION_SAVE_EVERY_REQUEST) and not empty:
+                if request.session.get_expire_at_browser_close():
+                    max_age = expires = None
+                else:
+                    max_age = request.session.get_expiry_age()
+                    expires = http_date(time.time() + max_age)
+                if response.status_code < 500:
+                    try:
+                        request.session.save()
+                    except UpdateError as exc:
+                        raise SessionInterrupted("session 在請求完成前被刪除") from exc
+                    response.set_cookie(
+                        name,
+                        request.session.session_key,
+                        max_age=max_age,
+                        expires=expires,
+                        **opts,
+                    )
+                    need_vary = True
+        if need_vary:
+            patch_vary_headers(response, ("Cookie",))
+        return response

@@ -1,0 +1,22 @@
+{% extends "shell/console.html" %}
+{% block title %}儀表板{% endblock %}
+{% block content %}
+<c-page-header title="早安，{{ request.user.name }}" subtitle="這裡是第 0 期的平台卡片；訂單、工單等業務卡片會依你的權限在第 1 期出現。" />
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <c-stat label="執行中的任務" :value="running" />
+  <c-stat label="失敗的任務" :value="failed" hint="到任務中心可以重試" />
+  <c-stat label="未讀通知" :value="unread" />
+  <c-stat label="我有的權限碼" :value="perm_count" hint="個人資料頁列出每一個" />
+</div>
+<section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="recent-tasks">
+  <div class="mb-2 flex items-center"><h2 id="recent-tasks" class="flex-1 font-semibold">最近的任務</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'console:tasks:list' %}">到任務中心</a></div>
+  {% if recent_runs %}
+    <ul class="divide-y divide-base-300">
+      {% for run in recent_runs %}<li class="flex items-center gap-3 py-2"><span class="flex-1">{{ run.display_name }}</span><c-badge tone="{{ run.status|task_tone }}">{{ run.get_status_display }}</c-badge></li>{% endfor %}
+    </ul>
+  {% else %}
+    <c-empty title="還沒有任務">到任務中心按「執行示範任務」看看進度條、取消和完成通知。</c-empty>
+  {% endif %}
+</section>
+{% endblock %}

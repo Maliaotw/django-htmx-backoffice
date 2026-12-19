@@ -1,0 +1,29 @@
+from django.urls import path
+
+from backoffice.interfaces.web.shared import account_views, auth_views
+
+from . import views
+
+app_name = "superadmin"
+
+urlpatterns = [
+    path("", views.OverviewView.as_view(), name="overview"),
+    path("login/", auth_views.LoginView.as_view(), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("auth/handoff/", auth_views.HandoffView.as_view(), name="handoff"),
+    path("me/", account_views.ProfileView.as_view(), name="me"),
+    path("permissions/", views.PermissionMatrixView.as_view(), name="permissions"),
+    path("permissions/save/", views.MatrixSaveView.as_view(), name="permissions-save"),
+    path("permissions/roles/new/", views.RoleCreateView.as_view(), name="role-create"),
+    path("permissions/<str:code>/", views.PermissionImpactView.as_view(), name="permission-impact"),
+    path("audit/", views.AuditListView.as_view(), name="audit"),
+    path("settings/", views.SettingsEditView.as_view(), name="settings"),
+    path("notifications/", account_views.NotificationListView.as_view(), name="notifications"),
+    path("notifications/bell/", account_views.NotificationBellView.as_view(), name="notifications-bell"),
+    path("notifications/read/", account_views.NotificationReadView.as_view(), name="notifications-read-all"),
+    path(
+        "notifications/<uuid:pk>/read/",
+        account_views.NotificationReadView.as_view(),
+        name="notifications-read",
+    ),
+]

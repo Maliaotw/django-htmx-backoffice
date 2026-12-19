@@ -1,0 +1,29 @@
+{% extends "shell/superadmin.html" %}
+{% block title %}系統設定{% endblock %}
+{% block content %}
+<c-page-header title="系統設定" subtitle="每段各自儲存，改值會寫進稽核。設定鍵由各模組在 registry.py 宣告。" />
+<div class="grid gap-4 lg:grid-cols-2">
+{% for group, items in groups %}
+  {% partialdef group inline %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="mb-2 font-semibold">{{ group }}</h2>
+    <form hx-post="{% url 'superadmin:settings' %}" hx-target="closest section" hx-swap="outerHTML" novalidate>{% csrf_token %}
+      <input type="hidden" name="group" value="{{ group }}">
+      {% for d, value in items %}
+        <div class="fieldset">
+          <label class="fieldset-legend" for="s-{{ d.key }}">{{ d.label }}</label>
+          {% if d.type == "bool" %}<input id="s-{{ d.key }}" type="checkbox" class="toggle" name="{{ d.key }}" {% if value %}checked{% endif %}>
+          {% elif d.type == "choice" %}<select id="s-{{ d.key }}" class="select w-full" name="{{ d.key }}">{% for v, l in d.choices %}<option value="{{ v }}" {% if v == value %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          {% elif d.type == "text" %}<textarea id="s-{{ d.key }}" class="textarea w-full" name="{{ d.key }}">{{ value }}</textarea>
+          {% else %}<input id="s-{{ d.key }}" class="input w-full" name="{{ d.key }}" value="{{ value }}" {% if d.type == "int" %}inputmode="numeric"{% endif %} {% if errors|get_item:d.key %}aria-invalid="true" aria-describedby="e-{{ d.key }}"{% endif %}>{% endif %}
+          {% if d.help %}<p class="label text-xs">{{ d.help }}</p>{% endif %}
+          {% with err=errors|get_item:d.key %}{% if err %}<p id="e-{{ d.key }}" class="text-sm text-error">{{ err }}</p>{% endif %}{% endwith %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary btn-sm mt-3">儲存「{{ group }}」</button>
+    </form>
+  </section>
+  {% endpartialdef %}
+{% endfor %}
+</div>
+{% endblock %}

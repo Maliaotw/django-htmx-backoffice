@@ -1,0 +1,47 @@
+{% extends realm_shell %}
+{% block title %}通知中心{% endblock %}
+{% block content %}
+{% with ns=realm.key %}
+<c-page-header title="通知中心" :count="page_obj.paginator.count">
+  <c-slot name="actions"><button class="btn" hx-post="{% url ns|add:':notifications-read-all' %}" hx-swap="none">全部標為已讀</button></c-slot>
+</c-page-header>
+<div class="mb-3 flex flex-wrap items-center gap-2">
+  <div role="tablist" class="tabs tabs-box tabs-sm">
+    <a role="tab" class="tab {% if tab != 'unread' %}tab-active{% endif %}" href="?tab=all">全部</a>
+    <a role="tab" class="tab {% if tab == 'unread' %}tab-active{% endif %}" href="?tab=unread">未讀</a>
+  </div>
+  <form hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% for f in filters %}<select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}"><option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endfor %}
+  </form>
+</div>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100" x-data="{ selected: [] }"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  <form hx-post="{% url realm.key|add:':notifications-read-all' %}" hx-swap="none">
+    <div x-show="selected.length" x-cloak class="flex items-center gap-2 border-b border-base-300 bg-base-200 px-4 py-2">
+      <span class="text-sm">已選 <span x-text="selected.length"></span> 則</span><button class="btn btn-sm">標為已讀</button>
+    </div>
+    {% if rows %}
+    <ul class="divide-y divide-base-300">
+      {% for n in rows %}
+      <li class="flex items-start gap-3 px-4 py-3">
+        <input type="checkbox" class="checkbox checkbox-sm mt-1" name="ids" value="{{ n.pk }}" x-model="selected" aria-label="勾選 {{ n.title }}">
+        <div class="min-w-0 flex-1">
+          <p class="font-medium">{% if not n.is_read %}<span class="mr-1 inline-block size-2 rounded-full bg-primary" aria-label="未讀"></span>{% endif %}{{ n.title }}</p>
+          <p class="text-sm text-base-content/70">{{ n.body }}</p>
+          <p class="text-xs text-base-content/60">{{ type_labels|get_item:n.type }} · {{ n.created_at|date:"Y/m/d H:i" }}{% if n.url %} · <a class="link" href="{{ n.url }}">前往</a>{% endif %}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif active_filters %}<c-no-results />
+    {% else %}<c-empty title="沒有通知">任務完成、權限變更時會在這裡通知你。</c-empty>{% endif %}
+  </form>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endwith %}
+{% endblock %}

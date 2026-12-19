@@ -1,0 +1,17 @@
+<h2 id="modal-title" class="text-lg font-semibold">確認權限變更</h2>
+<p class="mt-1 text-sm">新增 {{ summary.added }} 格、移除 {{ summary.removed }} 格，影響 {{ summary.users|length }} 人。</p>
+<ul class="mt-3 max-h-60 space-y-1 overflow-y-auto text-sm">
+  {% for role, perm, grant in rows %}<li>{% if grant %}<c-badge tone="success">新增</c-badge>{% else %}<c-badge tone="error">移除</c-badge>{% endif %} {{ role.name }}：<code>{{ perm.code }}</code> {{ perm.name }}</li>{% endfor %}
+</ul>
+{% if summary.users %}<p class="mt-3 text-xs text-base-content/70">受影響：{% for u in summary.users|slice:":10" %}{{ u.name }}{% if not forloop.last %}、{% endif %}{% endfor %}{% if summary.users|length > 10 %} 等 {{ summary.users|length }} 人{% endif %}</p>{% endif %}
+<form hx-post="{% url 'superadmin:permissions-save' %}" hx-swap="none" class="mt-3">
+  {% csrf_token %}
+  <input type="hidden" name="confirm" value="1"><input type="hidden" name="version" value="{{ version }}">
+  <input type="hidden" name="changes" value="{{ changes_json }}">
+  <label class="fieldset"><span class="fieldset-legend">變更原因（必填，會寫進稽核）</span>
+    <textarea class="textarea w-full" name="reason" required rows="2"></textarea></label>
+  <div class="modal-action">
+    <button type="button" class="btn btn-ghost" onclick="document.getElementById('modal').close()">返回修改</button>
+    <button class="btn btn-primary">確認儲存</button>
+  </div>
+</form>

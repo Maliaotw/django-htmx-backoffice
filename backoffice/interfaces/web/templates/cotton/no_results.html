@@ -1,0 +1,7 @@
+<div class="flex flex-col items-center gap-2 py-10 text-center" role="status">
+  <p class="font-medium">沒有符合條件的資料</p>
+  {% if active_filters or q %}
+    <p class="text-sm text-base-content/70">目前條件：{% if q %}搜尋「{{ q }}」{% endif %}{% for f, cs in active_filters %} {{ f.label }}：{% for c in cs %}{{ c.1 }}{% if not forloop.last %}、{% endif %}{% endfor %}{% endfor %}</p>
+  {% endif %}
+  <a class="btn btn-sm" href="{{ list_url }}" hx-get="{{ list_url }}">清除篩選</a>
+</div>

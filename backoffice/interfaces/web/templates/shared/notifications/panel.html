@@ -1,0 +1,15 @@
+{% with ns=realm.key %}
+<ul class="max-h-96 divide-y divide-base-300 overflow-y-auto">
+  {% for n in items %}
+    <li><button type="button" class="flex w-full gap-2 p-3 text-left hover:bg-base-200" hx-post="{% url ns|add:':notifications-read' n.pk %}" hx-vals='{"go": "1"}' hx-swap="none">
+      {% if not n.is_read %}<span class="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="未讀"></span>{% else %}<span class="size-2 shrink-0"></span>{% endif %}
+      <span class="min-w-0"><span class="block font-medium">{{ n.title }}</span><span class="block truncate text-sm text-base-content/70">{{ n.body }}</span>
+      <span class="text-xs text-base-content/60">{{ n.created_at|timesince }}前</span></span>
+    </button></li>
+  {% empty %}<li class="p-4 text-sm text-base-content/60">沒有通知</li>{% endfor %}
+</ul>
+<div class="flex border-t border-base-300 p-2">
+  <button class="btn btn-ghost btn-sm" hx-post="{% url ns|add:':notifications-read-all' %}" hx-swap="none">全部標為已讀</button>
+  <a class="btn btn-ghost btn-sm ml-auto" href="{% url ns|add:':notifications' %}">查看全部</a>
+</div>
+{% endwith %}

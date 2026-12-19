@@ -1,0 +1,43 @@
+# Render Blueprint：免費網站服務（web + Celery worker + beat 同一個容器）＋ 免費 Key Value（Redis）。
+# 資料庫用 Neon 免費方案（Render 的免費 Postgres 30 天後會刪除）：DATABASE_URL 在建立時由你貼上。
+services:
+  - type: web
+    name: backoffice
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerCommand: /app/docker/entrypoint.sh all-in-one
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: backoffice-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: demo
+      - key: DEMO_MODE
+        value: "1"
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://*.onrender.com
+      - key: DB_CONN_MAX_AGE
+        value: "0"
+      - key: DB_DISABLE_SERVER_SIDE_CURSORS
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: WORKER_CONCURRENCY
+        value: "1"
+
+  - type: keyvalue
+    name: backoffice-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction
+    ipAllowList: []

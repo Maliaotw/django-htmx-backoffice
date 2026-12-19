@@ -1,0 +1,96 @@
+"""有效權限：角色的碼聯集，快取在 cache（正式環境是 Redis），角色或部門一改就失效。
+
+authorize() 是唯一的寫入前檢查：碼和資料範圍一起判斷。畫面與 API 都只呼叫 service，
+service 開頭呼叫 authorize()，所以同一個人從哪裡做都一樣。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from django.core.cache import cache
+from django.http import Http404
+
+from backoffice.foundation.core import registry
+
+from .exceptions import MissingPermission
+
+CACHE_PREFIX = "bo:perms:"
+CACHE_TTL = 60 * 60
+SCOPE_RANK = {"own_dept": 0, "dept_tree": 1, "all": 2}
+
+
+def _cache_key(user_id) -> str:
+    return f"{CACHE_PREFIX}{user_id}"
+
+
+def _compute(user) -> dict[str, str]:
+    """{權限碼: 最寬的資料範圍}。超管不吃一般 RBAC，擁有所有超管身分的碼。"""
+    from .models import Permission, Role
+
+    if not user.is_active:
+        return {}
+    if user.is_superadmin:
+        codes = Permission.objects.filter(identity=registry.SUPERADMIN, deprecated=False)
+        return {c: "all" for c in codes.values_list("code", flat=True)}
+    result: dict[str, str] = {}
+    rows = Role.permissions.through.objects.filter(
+        role__users=user,
+        role__identity=user.identity,
+        permission__identity=user.identity,
+        permission__deprecated=False,
+    ).values_list("permission_id", "role__scope")
+    for code, scope in rows:
+        previous = result.get(code)
+        if previous is None or SCOPE_RANK[scope] > SCOPE_RANK[previous]:
+            result[code] = scope
+    return result
+
+
+def grants(user) -> dict[str, str]:
+    if not getattr(user, "is_authenticated", False):
+        return {}
+    cached = getattr(user, "_bo_grants", None)
+    if cached is not None:
+        return cached
+    key = _cache_key(user.pk)
+    data = cache.get(key)
+    if data is None:
+        data = _compute(user)
+        cache.set(key, data, CACHE_TTL)
+    user._bo_grants = data
+    return data
+
+
+def effective_codes(user) -> frozenset[str]:
+    return frozenset(grants(user))
+
+
+def has_perm(user, code: str) -> bool:
+    if code == registry.PUBLIC:
+        return True
+    if code == registry.LOGIN:
+        return bool(getattr(user, "is_authenticated", False))
+    return code in grants(user)
+
+
+def scope_for(user, code: str) -> str | None:
+    return grants(user).get(code)
+
+
+def authorize(user, code: str, obj=None) -> None:
+    """沒碼 → 403（MissingPermission）；有碼但物件不在範圍內 → 404，不讓人猜出它存在。"""
+    if not has_perm(user, code):
+        raise MissingPermission(code)
+    if obj is not None:
+        from .scoping import scoped
+
+        model = type(obj)
+        if not scoped(user, model._default_manager.filter(pk=obj.pk), code).exists():
+            raise Http404
+
+
+def invalidate(user_ids: Iterable) -> None:
+    keys = [_cache_key(uid) for uid in user_ids]
+    if keys:
+        cache.delete_many(keys)
