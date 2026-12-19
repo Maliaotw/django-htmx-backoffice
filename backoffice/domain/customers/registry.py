@@ -8,3 +8,46 @@ r.permission(
     module=__name__,
     description="電話、Email、地址顯示全文；每次查看都寫稽核",
 )
+r.permission("customers.segment.view", "看客戶分群", module=__name__, description="分群頁、RFM 熱度圖、依分群篩客戶")
+r.permission(
+    "customers.interaction.view",
+    "看客戶互動紀錄",
+    module=__name__,
+    description="來電、去電、Email、業務拜訪、備註",
+)
+r.permission("customers.interaction.create", "新增客戶互動紀錄", module=__name__)
+
+G = "客戶"
+r.setting(
+    "customers.rfm_hour",
+    "每天幾點重算客戶分群（0–23）",
+    type="int",
+    default=3,
+    group=G,
+    min_value=0,
+    max_value=23,
+    module=__name__,
+    help="beat 啟動時讀取。依最近購買、購買次數、消費金額替每位客戶打 1–5 分並分群。",
+)
+r.setting(
+    "customers.rfm_window_days",
+    "分群看幾天內的訂單",
+    type="int",
+    default=365,
+    group=G,
+    min_value=30,
+    max_value=1095,
+    module=__name__,
+    help="只算這段期間內已付款的一般訂單；期間內沒消費的客戶不分群。",
+)
+r.setting(
+    "customers.rfm_keep_runs",
+    "保留幾次分群紀錄",
+    type="int",
+    default=14,
+    group=G,
+    min_value=2,
+    max_value=90,
+    module=__name__,
+    help="客戶頁用來顯示「上次在哪一群」；更舊的快照會刪掉。",
+)

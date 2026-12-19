@@ -23,6 +23,8 @@ from backoffice.foundation.core.ids import next_number
 from backoffice.platform.notifications.services import notify
 from backoffice.platform.sysconfig.services import get as setting
 
+from backoffice.domain.customers import segments
+
 from ..models import PriceRule
 
 S = PriceRule.Status
@@ -32,6 +34,7 @@ EDITABLE_FIELDS = (
     "percent_off",
     "customer",
     "tier",
+    "segment",
     "category",
     "sku",
     "min_qty",
@@ -59,10 +62,14 @@ def _validate(rule: PriceRule) -> None:
         raise DomainError("客戶專屬價要選客戶")
     if rule.kind == PriceRule.Kind.TIER and not rule.tier:
         raise DomainError("等級折扣要選等級")
+    if rule.kind == PriceRule.Kind.SEGMENT and rule.segment not in segments.BY_KEY:
+        raise DomainError("分群活動要選分群")
     if rule.kind != PriceRule.Kind.CUSTOMER:
         rule.customer = None
     if rule.kind != PriceRule.Kind.TIER:
         rule.tier = ""
+    if rule.kind != PriceRule.Kind.SEGMENT:
+        rule.segment = ""
     if rule.kind == PriceRule.Kind.QUANTITY and rule.min_qty < 2:
         raise DomainError("數量級距至少要 2 件以上")
     if rule.ends_at and rule.starts_at and rule.ends_at <= rule.starts_at:
@@ -317,6 +324,8 @@ def _matches(rule: PriceRule, customer, sku, qty: int) -> str | None:
     if rule.kind == PriceRule.Kind.CUSTOMER and (customer is None or rule.customer_id != customer.pk):
         return "skip"
     if rule.kind == PriceRule.Kind.TIER and (customer is None or rule.tier != customer.tier):
+        return "skip"
+    if rule.kind == PriceRule.Kind.SEGMENT and (customer is None or rule.segment != customer.segment):
         return "skip"
     if rule.sku_id and rule.sku_id != sku.pk:
         return "skip"

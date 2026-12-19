@@ -15,7 +15,9 @@ from django.utils import timezone
 
 from backoffice.domain.aftersales import selectors as tickets
 from backoffice.domain.aftersales.models import Ticket
-from backoffice.domain.customers.models import Customer
+from backoffice.domain.customers import segments as segment_defs
+from backoffice.domain.customers.models import Customer, SegmentSnapshot
+from backoffice.domain.customers.pii import mask_email, mask_phone
 from backoffice.domain.inventory import selectors as inventory
 from backoffice.domain.inventory.models import StockMovement
 from backoffice.domain.orders.models import Order, OrderLine, Refund
@@ -482,4 +484,72 @@ def tiers(user, days):
             [r["tier"] for r in rows], [float(spend[v]["revenue"]) for v, _ in Customer.Tier.choices], "營收"
         ),
         summary=[("客戶數", f"{sum(counts.values()):,}")],
+    )
+
+
+SEGMENT = Param(
+    "segment",
+    "分群",
+    choices=(("all", "全部分群"), *segment_defs.CHOICES),
+    default="all",
+)
+
+
+@report(
+    "customers.segment_list",
+    "分群客戶名單",
+    group="客戶",
+    perm="customers.segment.view",
+    params=[SEGMENT],
+    description="最近一次 RFM 分群的客戶名單：最近一次下單幾天前、下單次數、消費金額與 R／F／M 分數。"
+    "手機與 Email 一律遮罩，匯出給行銷用也不會帶出全文。",
+)
+def segment_list(user, segment):
+    from backoffice.domain.customers import selectors as customer_selectors
+
+    run = customer_selectors.latest_run()
+    if run is None:
+        return Result(columns=[("number", "客戶編號")], rows=[], note="還沒有算過分群，到「客戶分群」按重算。")
+    qs = SegmentSnapshot.objects.filter(run=run).select_related("customer")
+    if segment != "all":
+        qs = qs.filter(segment=segment)
+    qs = qs.order_by("-m_score", "-monetary")
+    rows = []
+    for s in qs:
+        c = s.customer
+        rows.append(
+            {
+                "number": c.number,
+                "name": c.name,
+                "tier": c.get_tier_display(),
+                "segment": segment_defs.label(s.segment),
+                "recency": s.recency_days,
+                "frequency": s.frequency,
+                "monetary": _money(s.monetary),
+                "rfm": f"{s.r_score}{s.f_score}{s.m_score}",
+                "email": mask_email(c.email),
+                "phone": mask_phone(c.phone),
+            }
+        )
+    total = sum((s.monetary for s in qs), Decimal(0))
+    return Result(
+        columns=[
+            ("number", "客戶編號"),
+            ("name", "姓名"),
+            ("tier", "等級"),
+            ("segment", "分群"),
+            ("recency", "最近下單（天前）"),
+            ("frequency", "下單次數"),
+            ("monetary", "消費金額（元）"),
+            ("rfm", "RFM 分數"),
+            ("email", "Email（遮罩）"),
+            ("phone", "手機（遮罩）"),
+        ],
+        rows=rows,
+        summary=[
+            ("客戶數", f"{len(rows):,}"),
+            ("消費合計（元）", _money(total)),
+            ("分群時間", f"{timezone.localtime(run.computed_at):%Y/%m/%d %H:%M}"),
+        ],
+        note="" if rows else "這個分群目前沒有客戶。",
     )

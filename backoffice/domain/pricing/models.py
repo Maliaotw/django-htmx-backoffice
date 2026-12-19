@@ -19,6 +19,7 @@ class PriceRule(TimeStampedModel):
         CUSTOMER = "customer", "客戶專屬價"
         TIER = "tier", "等級折扣"
         QUANTITY = "quantity", "數量級距"
+        SEGMENT = "segment", "分群活動"
 
     class Status(models.TextChoices):
         DRAFT = "draft", "草稿"
@@ -45,6 +46,9 @@ class PriceRule(TimeStampedModel):
         verbose_name="客戶",
     )
     tier = models.CharField("適用等級", max_length=10, blank=True)
+    segment = models.CharField(
+        "適用分群", max_length=20, blank=True, help_text="依客戶目前的 RFM 分群套用；分群每晚重算"
+    )
     category = models.ForeignKey(
         "catalog.Category",
         null=True,
@@ -108,6 +112,10 @@ class PriceRule(TimeStampedModel):
             from backoffice.domain.customers.models import Customer
 
             who = dict(Customer.Tier.choices).get(self.tier, self.tier) + "會員"
+        elif self.kind == self.Kind.SEGMENT:
+            from backoffice.domain.customers.segments import label
+
+            who = f"「{label(self.segment)}」分群"
         else:
             who = "所有客戶"
         what = self.sku.code if self.sku_id else (self.category.name if self.category_id else "全部商品")

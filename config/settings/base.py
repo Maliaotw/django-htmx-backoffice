@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "backoffice.domain.aftersales",
     # integration
     "backoffice.integration.flows",
+    "backoffice.integration.crm",
     "backoffice.integration.reporting",
     "backoffice.integration.demo",
     # interfaces

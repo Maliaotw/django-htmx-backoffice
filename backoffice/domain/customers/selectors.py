@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from django.db.models import QuerySet
+from django.db.models import Avg, Count, QuerySet
 
 from backoffice.foundation.accounts.permissions import has_perm
 
-from . import pii
-from .models import Customer
+from . import pii, segments
+from .models import Customer, Interaction, SegmentRun, SegmentSnapshot
 
 
 def customers() -> QuerySet[Customer]:
@@ -40,3 +40,59 @@ def masked_contact(customer: Customer) -> Contact:
         pii.mask_address(customer.address),
         True,
     )
+
+
+# ── 分群 ──────────────────────────────────────────────
+
+
+def latest_run() -> SegmentRun | None:
+    return SegmentRun.objects.order_by("-computed_at").first()
+
+
+def segment_overview(run: SegmentRun | None = None) -> list[dict]:
+    """每個分群的人數、佔比、平均消費、平均 R／F（分群頁卡片用）。"""
+    run = run if run is not None else latest_run()
+    if run is None:
+        return []
+    stats = {
+        row["segment"]: row
+        for row in SegmentSnapshot.objects.filter(run=run)
+        .values("segment")
+        .annotate(n=Count("pk"), avg_m=Avg("monetary"), avg_r=Avg("recency_days"), avg_f=Avg("frequency"))
+    }
+    total = run.customers or 1
+    out = []
+    for seg in segments.SEGMENTS:
+        row = stats.get(seg.key, {})
+        n = row.get("n", 0)
+        out.append(
+            {
+                "segment": seg,
+                "count": n,
+                "share": round(n * 100 / total, 1),
+                "avg_monetary": row.get("avg_m"),
+                "avg_recency": round(row["avg_r"]) if row.get("avg_r") is not None else None,
+                "avg_frequency": round(row["avg_f"], 1) if row.get("avg_f") is not None else None,
+            }
+        )
+    return out
+
+
+def rf_heatmap(run: SegmentRun | None = None) -> list[list[int]]:
+    """R（列，5 在上）× F（欄，1 在左）的人數矩陣。"""
+    run = run if run is not None else latest_run()
+    grid = [[0] * 5 for _ in range(5)]
+    if run is None:
+        return grid
+    for row in SegmentSnapshot.objects.filter(run=run).values("r_score", "f_score").annotate(n=Count("pk")):
+        grid[5 - row["r_score"]][row["f_score"] - 1] = row["n"]
+    return grid
+
+
+def snapshots_for(customer: Customer, limit: int = 2) -> list[SegmentSnapshot]:
+    """最近幾次的分數，第一筆是最新的；用來看「上次在哪一群」。"""
+    return list(customer.segment_snapshots.select_related("run").order_by("-run__computed_at")[:limit])
+
+
+def interactions_for(customer: Customer) -> QuerySet[Interaction]:
+    return customer.interactions.select_related("created_by").order_by("-occurred_at")

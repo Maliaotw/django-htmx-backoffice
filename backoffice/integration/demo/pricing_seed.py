@@ -1,6 +1,7 @@
 """定價示範資料：全部走 service（建立 → 送出 → 超過門檻的由營運主管核准），稽核和通知跟線上一樣。
 
 - 等級折扣：銀卡 97 折、金卡 95 折、企業客戶 92 折
+- 分群活動：「需喚回」客戶 9 折（業務建立，沒超過門檻直接生效）
 - 數量級距：3C 配件同品項 5 件以上再 95 折（可疊加）
 - 客戶專屬價：森野設計年度合約 88 折（已核准）、光合室內設計春季專案 8 折（等營運主管核准）
 - demo 腳本 3 的主角：鹿角咖啡有限公司（企業客戶），還沒有專屬價，讓審閱者自己建一條 85 折
@@ -34,6 +35,17 @@ def seed_pricing(staff) -> dict:
                 ops, name=f"{label}折扣", kind="tier", tier=tier, percent_off=Decimal(pct), priority=50
             )
         )
+    made.append(
+        pricing.create_rule(
+            sales,
+            name="需喚回客戶回流 9 折",
+            kind="segment",
+            segment="at_risk",
+            percent_off=Decimal("10"),
+            priority=60,
+            note="每晚分群後，落在「需喚回」的客戶自動適用；回到其他分群就不再適用",
+        )
+    )
     accessories = Category.objects.filter(code="accessories").first()
     made.append(
         pricing.create_rule(
