@@ -1104,8 +1104,8 @@
     "realm": "portal",
     "realm_label": "前台",
     "route": "/me/",
-    "required_perm": "__public__",
-    "perm_name": "",
+    "required_perm": "portal.order.view",
+    "perm_name": "看自己的訂單",
     "menu": "",
     "feature": ""
   },

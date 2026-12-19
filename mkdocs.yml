@@ -107,6 +107,7 @@ nav:
           - manual/scenarios/feature-flag.md
       - 前台:
           - manual/portal/index.md
+          - manual/portal/home.md
           - manual/portal/orders.md
           - manual/portal/apply.md
           - manual/portal/tickets.md

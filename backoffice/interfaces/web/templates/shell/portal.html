@@ -7,6 +7,7 @@
     </a>
     {% if request.user.is_authenticated and request.user.identity == "portal" %}
       <nav class="order-last -mx-2 flex w-full gap-1 overflow-x-auto text-sm sm:order-none sm:mx-0 sm:w-auto" aria-label="會員選單">
+        <a class="btn btn-ghost btn-sm" href="{% url 'portal:me' %}">會員首頁</a>
         <a class="btn btn-ghost btn-sm" href="{% url 'portal:orders' %}">我的訂單</a>
         <a class="btn btn-ghost btn-sm" href="{% url 'portal:tickets' %}">客服工單</a>
         <a class="btn btn-ghost btn-sm" href="{% url 'portal:notifications' %}">通知</a>

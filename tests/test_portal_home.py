@@ -1,0 +1,49 @@
+"""前台會員首頁：等級、優惠（不露出後台分群名稱）、進行中的售後、最近訂單。"""
+
+from decimal import Decimal
+
+from django.utils import timezone
+
+from backoffice.domain.pricing.models import PriceRule
+from tests.conftest import login_as
+
+
+def _rule(kind, **kw):
+    n = PriceRule.objects.count() + 1
+    return PriceRule.objects.create(
+        number=f"PR-T-{n:04d}",
+        name=f"內部名稱 {n}",
+        kind=kind,
+        status=PriceRule.Status.ACTIVE,
+        percent_off=Decimal("10"),
+        starts_at=timezone.now() - timezone.timedelta(days=1),
+        **kw,
+    )
+
+
+def test_member_home_shows_tier_offers_tickets_and_orders(demo, shop, client):
+    me = shop["me"]
+    me.tier, me.segment = "gold", "at_risk"
+    me.save(update_fields=["tier", "segment"])
+    _rule(PriceRule.Kind.TIER, tier="gold")
+    _rule(PriceRule.Kind.SEGMENT, segment="at_risk")
+    _rule(PriceRule.Kind.SEGMENT, segment="champions")  # 不是他的分群
+    _rule(PriceRule.Kind.CUSTOMER, customer=shop["other"])  # 別人的專屬價
+    login_as(client, demo["customer"], "portal")
+    page = client.get("/me/").content.decode()
+    assert "金卡會員" in page and "金卡會員優惠" in page and "會員回饋優惠" in page
+    assert page.count("9 折") == 2
+    # 顧客看不到後台的分群名稱與規則名稱
+    assert "需喚回" not in page and "內部名稱" not in page
+    assert "最近的訂單" in page and "進行中的售後" in page
+
+
+def test_root_and_login_land_on_member_home(demo, client):
+    login_as(client, demo["customer"], "portal")
+    assert client.get("/").url == "/me/"
+    assert client.get("/me/").status_code == 200
+
+
+def test_staff_cannot_open_member_home(demo, client):
+    login_as(client, demo["agent"], "console")
+    assert client.get("/me/").status_code == 302

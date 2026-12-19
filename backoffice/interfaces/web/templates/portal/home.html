@@ -1,0 +1,72 @@
+{% extends "shell/portal.html" %}
+{% block title %}會員首頁{% endblock %}
+{% block content %}
+{% if not customer %}
+<div class="rounded-box border border-base-300 bg-base-100"><c-empty title="這個帳號還沒有會員資料">第一次下單後就會建立。</c-empty></div>
+{% else %}
+<div class="flex flex-wrap items-end gap-3">
+  <div class="min-w-0 flex-1">
+    <h1 class="text-2xl font-semibold">{{ greeting }}，{{ customer.name }}</h1>
+    <p class="mt-1 text-sm text-base-content/70">累計 {{ order_count }} 筆訂單</p>
+  </div>
+  <span class="badge badge-primary badge-lg" data-testid="tier">{{ customer.get_tier_display }}會員</span>
+</div>
+
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="offers">
+    <h2 id="offers" class="font-semibold">你現在有的優惠</h2>
+    {% if offers %}
+      <ul class="mt-3 space-y-2">
+        {% for o in offers %}
+          <li class="flex flex-wrap items-baseline gap-x-2 rounded-box bg-base-200/60 p-3">
+            <span class="font-medium">{{ o.title }}</span>
+            <span class="text-sm">{{ o.what }} {{ o.discount }}</span>
+            {% if o.conditions %}<span class="w-full text-xs text-base-content/60">{{ o.conditions|join:"，" }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="mt-2 text-xs text-base-content/60">結帳時自動套用最划算的那一個；同一品項不會重複打折。</p>
+    {% else %}
+      <p class="mt-2 text-sm text-base-content/70">目前沒有專屬優惠，有新的活動會在這裡出現。</p>
+    {% endif %}
+  </section>
+
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="aftersales">
+    <div class="flex items-center"><h2 id="aftersales" class="flex-1 font-semibold">進行中的售後</h2>
+      <a class="btn btn-ghost btn-sm" href="{% url 'portal:tickets' %}">全部工單</a></div>
+    {% if open_tickets %}
+      <ul class="mt-2 divide-y divide-base-300">
+        {% for t in open_tickets %}
+          <li class="flex flex-wrap items-center gap-2 py-2">
+            <a class="link link-hover tabular-nums" href="{% url 'portal:ticket-detail' t.number %}">{{ t.number }}</a>
+            <span class="min-w-0 flex-1 truncate text-sm">{{ t.subject }}</span>
+            <span class="badge badge-info badge-sm">{{ t.get_status_display }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="mt-2 text-sm text-base-content/70">沒有進行中的售後。商品有問題可以從訂單申請退換貨。</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="recent">
+  <div class="flex items-center"><h2 id="recent" class="flex-1 font-semibold">最近的訂單</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'portal:orders' %}">全部訂單</a></div>
+  {% if recent_orders %}
+    <ul class="mt-2 divide-y divide-base-300">
+      {% for o in recent_orders %}
+        <li class="flex flex-wrap items-center gap-2 py-2">
+          <a class="link link-hover tabular-nums" href="{% url 'portal:order-detail' o.number %}">{{ o.number }}</a>
+          <span class="text-sm text-base-content/60">{{ o.placed_at|date:"Y/m/d" }}</span>
+          <c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge>
+          <span class="ml-auto font-semibold tabular-nums">{{ o.total|money }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="mt-2 text-sm text-base-content/70">還沒有訂單。</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

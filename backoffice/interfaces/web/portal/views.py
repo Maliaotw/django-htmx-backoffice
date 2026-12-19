@@ -16,6 +16,8 @@ from backoffice.domain.aftersales import services as aftersales
 from backoffice.domain.aftersales.models import Ticket, TicketAttachment
 from backoffice.domain.customers.selectors import for_user_account
 from backoffice.domain.orders import selectors as orders
+from backoffice.domain.pricing import selectors as pricing
+from backoffice.domain.pricing.models import PriceRule
 from backoffice.foundation.accounts.access import PUBLIC, RequiredPermMixin
 from backoffice.foundation.core.exceptions import DomainError
 from backoffice.platform.sysconfig.services import get as setting
@@ -25,8 +27,73 @@ STEPS = [("placed", "已成立"), ("shipped", "已出貨"), ("delivered", "已�
 
 
 class HomeView(RequiredPermMixin, RedirectView):
+    """網站首頁：登入的顧客到會員首頁，沒登入的到登入頁（由 /me/ 的權限檢查導過去）。"""
+
     required_perm = PUBLIC
-    url = "/me/orders/"
+    url = "/me/"
+
+
+OPEN_TICKET = (
+    *Ticket.OPEN,
+    Ticket.Status.APPROVED,
+    Ticket.Status.AWAITING_RECEIPT,
+    Ticket.Status.INSPECTED,
+    Ticket.Status.AWAITING_REFUND,
+)
+
+# 顧客看到的優惠名稱：不露出後台的分群名稱（顧客不需要知道自己被分在「需喚回」）
+OFFER_TITLES = {
+    PriceRule.Kind.CUSTOMER: "你的專屬優惠",
+    PriceRule.Kind.SEGMENT: "會員回饋優惠",
+    PriceRule.Kind.QUANTITY: "多件優惠",
+}
+
+
+def _offer(rule: PriceRule, customer) -> dict:
+    if rule.kind == PriceRule.Kind.TIER:
+        title = f"{customer.get_tier_display()}會員優惠"
+    else:
+        title = OFFER_TITLES.get(rule.kind, "優惠")
+    if rule.sku_id:
+        what = rule.sku.product.name
+    elif rule.category_id:
+        what = rule.category.name
+    else:
+        what = "全館商品"
+    conditions = [f"同品項 {rule.min_qty} 件以上"] if rule.min_qty > 1 else []
+    if rule.ends_at:
+        conditions.append(f"到 {timezone.localtime(rule.ends_at):%Y/%m/%d}")
+    return {"title": title, "what": what, "discount": rule.discount_label, "conditions": conditions}
+
+
+def _greeting() -> str:
+    hour = timezone.localtime().hour
+    return "早安" if hour < 11 else "午安" if hour < 18 else "晚安"
+
+
+class MemberHomeView(RequiredPermMixin, TemplateView):
+    """會員首頁：等級、我現在有的優惠、進行中的售後、最近的訂單。"""
+
+    required_perm = "portal.order.view"
+    template_name = "portal/home.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        customer = for_user_account(self.request.user)
+        ctx["customer"] = customer
+        ctx["greeting"] = _greeting()
+        if customer is None:
+            return ctx
+        rules = [
+            r for r in pricing.applicable_to(customer) if r.kind != PriceRule.Kind.QUANTITY or r.min_qty > 1
+        ]
+        ctx["offers"] = [_offer(r, customer) for r in rules]
+        ctx["open_tickets"] = list(
+            tickets.for_customer(customer).filter(status__in=OPEN_TICKET).order_by("-created_at")[:5]
+        )
+        ctx["recent_orders"] = list(orders.for_customer(customer).order_by("-placed_at")[:3])
+        ctx["order_count"] = orders.for_customer(customer).count()
+        return ctx
 
 
 def _customer(request):
@@ -63,15 +130,7 @@ class MyOrdersView(RequiredPermMixin, TemplateView):
         customer = for_user_account(self.request.user)
         rows = list(orders.for_customer(customer).order_by("-placed_at")[:30])
         open_by_order = {}
-        for t in tickets.for_customer(customer).filter(
-            status__in=(
-                *Ticket.OPEN,
-                Ticket.Status.APPROVED,
-                Ticket.Status.AWAITING_RECEIPT,
-                Ticket.Status.INSPECTED,
-                Ticket.Status.AWAITING_REFUND,
-            )
-        ):
+        for t in tickets.for_customer(customer).filter(status__in=OPEN_TICKET):
             open_by_order.setdefault(t.order_id, t)
         ctx["orders"] = [
             {"order": o, "ticket": open_by_order.get(o.pk), "can_apply": _can_apply(o)} for o in rows
