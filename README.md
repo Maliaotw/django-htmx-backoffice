@@ -51,6 +51,23 @@ uv run python manage.py runserver
 uv run celery -A config worker -l info   # 另一個終端機：任務中心需要
 ```
 
+## 第 2 期 2c：定價與代客下單
+
+| 項目 | 內容 |
+| --- | --- |
+| 價格規則 | 客戶專屬價、等級折扣、數量級距；可設分類或單一 SKU、期間、優先序、能不能疊加。折扣一律用「打幾折」表示，業務、主管、顧客看到的說法一樣 |
+| 核准門檻 | 折扣超過系統設定 `pricing.approval_percent`（預設 10%，也就是比 9 折更低）送出後轉「待核准」並通知營運主管；不能核准自己建立的規則；改了已生效的規則要重新送出 |
+| 怎麼算 | 不可疊加的規則只取最優惠的一條，可疊加的依優先序再往下打折；每一步都記下來，沒套用的規則也寫出原因（例如「同品項要 5 件以上」「已經套用更優惠的…」） |
+| 試算 | 規則編輯頁右邊：用表單上還沒存的內容加上現在生效的規則算一次；有成本權限的人看得到低於成本的警告 |
+| 代客下單 | 客服或業務替電話、企業客戶下單；改客戶或品項就重算右邊的價格明細，顯示「為什麼是這個價」和出貨倉可用量；送出時用當下規則再算一次（不信任畫面數字），庫存不夠整張不建，建好就預留庫存 |
+| 分層 | `pricing` 只認得商品和客戶；定價、訂單、庫存互不 import，代客下單由 `integration/flows.place_order` 在同一個交易裡試算、建單、預留 |
+| 角色 | 新增「營運主管」（核准折扣、看成本）；業務可以建規則與代客下單，客服專員可以代客下單 |
+| API | `/price-rules`（列表、單筆）、`/quotes`（報價試算，回每一步的規則與說明） |
+| 示範資料 | 銀卡 97 折、金卡 95 折、企業客戶 92 折、3C 配件 5 件以上再 95 折（可疊加）、森野設計年度合約 88 折（已核准）、光合室內設計 8 折（等核准） |
+
+試試看（規格的 demo 腳本 3）：「業務」登入 → 客戶搜尋「鹿角咖啡」→ 建立專屬價 85 折、先試算再送出 →
+「營運主管」登入，儀表板核准 → 「客服專員」代客下單，右邊寫出套用了哪幾條規則。
+
 ## 第 2 期 2b：退換貨流程
 
 核准之後的退貨、換貨由 `integration/flows` 串起來：售後只管工單狀態，庫存只管數量，兩邊互不 import，
@@ -187,13 +204,14 @@ flowchart TB
   end
   api[api REST API（DRF，只有這層能 import DRF）]
   subgraph integration
-    flows[flows 跨模組流程：退換貨、換貨預留、出貨]
+    flows[flows 跨模組流程：退換貨、換貨預留、出貨、代客下單]
     demo[demo 示範資料（可以用所有業務 app）]
   end
   subgraph domain
     aftersales[aftersales 售後工單、AI 建議與審核]
     orders[orders 訂單與出貨]
-    inventory[inventory 倉庫、庫存流水帳、進貨、盤點]
+    inventory[inventory 倉庫、庫存流水帳、進貨、盤點、退貨驗收]
+    pricing[pricing 價格規則、核准、報價試算]
     catalog[catalog 商品、供應商]
     customers[customers 客戶]
   end
@@ -214,6 +232,8 @@ flowchart TB
   orders --> customers
   flows --> aftersales
   flows --> inventory
+  flows --> pricing
+  pricing --> catalog
   accounts --> core
 ```
 

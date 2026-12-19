@@ -1,0 +1,72 @@
+{% extends "shell/console.html" %}
+{% block title %}{% if rule %}價格規則 {{ rule.number }}{% else %}建立價格規則{% endif %}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:pricing:list' %}">← 價格與折扣規則</a>
+  <h1 class="text-2xl font-semibold">{% if rule %}{{ rule.name }}{% else %}建立價格規則{% endif %}</h1>
+  {% if rule %}<span class="text-sm tabular-nums text-base-content/60">{{ rule.number }}</span>
+  {% with state=rule.state_label %}<c-badge tone="{% if state == '生效中' %}success{% elif state == '待核准' or state == '排程中' %}warning{% elif state == '已退回' %}error{% else %}neutral{% endif %}">{{ state }}</c-badge>{% endwith %}{% endif %}
+  <div class="ml-auto flex flex-wrap gap-2">
+    {% if can_decide %}
+    <button class="btn btn-success btn-sm" hx-post="{% url 'console:pricing:approve' rule.number %}" hx-confirm="核准後「{{ rule.name }}」（{{ rule.discount_label }}）立刻生效，代客下單和報價都會用到。確定嗎？">核准</button>
+    <button class="btn btn-error btn-outline btn-sm" hx-get="{% url 'console:pricing:reject' rule.number %}" hx-target="#modal-content" hx-swap="innerHTML">退回</button>
+    {% endif %}
+    {% if can_disable %}<button class="btn btn-ghost btn-sm text-error" hx-post="{% url 'console:pricing:disable' rule.number %}" hx-confirm="停用後這條規則就不會再套用，確定嗎？">停用</button>{% endif %}
+  </div>
+</div>
+{% if rule.status == "pending_approval" %}
+<div role="status" class="alert alert-warning mb-4 text-sm">折扣 {{ rule.discount_label }} 超過 {{ threshold }}% 的門檻，等營運主管核准。{% if own_pending %}這條是你建立的，要由另一位主管核准。{% endif %}{% if rule.note %} 說明：{{ rule.note }}{% endif %}</div>
+{% elif rule.status == "rejected" %}
+<div role="alert" class="alert alert-error mb-4 text-sm">{{ rule.decided_by.name }} 退回：{{ rule.decision_reason }}。改好後可以再送出。</div>
+{% elif rule.decided_by %}
+<p class="mb-4 text-sm text-base-content/70">{{ rule.decided_by.name }} 於 {{ rule.decided_at|date:"Y/m/d H:i" }} 核准。{% if rule.created_by %}建立：{{ rule.created_by.name }}。{% endif %}</p>
+{% endif %}
+<div class="grid gap-4 lg:grid-cols-[1fr_380px]">
+  <form id="rule-form" class="rounded-box border border-base-300 bg-base-100 p-4" hx-post="{{ request.path }}" hx-target="#main" hx-select="#main" hx-swap="outerHTML"
+        x-data="{ kind: '{{ form.kind.value|default:'customer' }}' }" {% if not can_edit %}inert{% endif %}>
+    {% csrf_token %}
+    {% if rule %}<input type="hidden" name="version" value="{{ rule.version }}"><input type="hidden" name="rule_number" value="{{ rule.number }}">{% endif %}
+    {% for e in form.non_field_errors %}<div role="alert" class="alert alert-error mb-3 text-sm">{{ e }}</div>{% endfor %}
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      <c-field :field="form.name" />
+      <div x-on:change="kind = $event.target.value"><c-field :field="form.kind" /></div>
+      <div x-show="kind === 'customer'"><c-field :field="form.customer" /></div>
+      <div x-show="kind === 'tier'"><c-field :field="form.tier" /></div>
+      <c-field :field="form.discount" />
+      <c-field :field="form.category" />
+      <c-field :field="form.sku" />
+      <c-field :field="form.min_qty" />
+      <c-field :field="form.starts_at" />
+      <c-field :field="form.ends_at" />
+      <c-field :field="form.priority" />
+      <div class="self-end"><c-field :field="form.stackable" /></div>
+    </div>
+    <c-field :field="form.note" />
+    <datalist id="customer-options">{% for c in customers %}<option value="{{ c.number }}">{{ c.name }}（{{ c.get_tier_display }}）</option>{% endfor %}</datalist>
+    <datalist id="sku-options">{% for s in skus %}<option value="{{ s.code }}">{{ s }}</option>{% endfor %}</datalist>
+    <p class="mt-2 text-xs text-base-content/70">折扣比 {{ threshold }}% 更多（例如填 85 折）送出後要營運主管核准；{{ threshold }}% 以內直接生效。</p>
+    {% if can_edit %}
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button class="btn btn-primary" name="action" value="submit">{% if rule.status == "active" %}儲存並重新送出{% else %}送出{% endif %}</button>
+      <button class="btn" name="action" value="draft">存成草稿</button>
+    </div>
+    {% endif %}
+  </form>
+  <aside class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="sim-h">
+    <h2 id="sim-h" class="font-semibold">試算</h2>
+    <p class="text-xs text-base-content/70">用左邊還沒存的內容加上現在生效的規則，算一次顧客會拿到的價格。</p>
+    <form id="sim-form" class="space-y-2" hx-post="{% url 'console:pricing:simulate' %}" hx-include="#rule-form" hx-target="#sim-result" hx-swap="innerHTML">
+      {% csrf_token %}
+      <label class="block text-sm">試算的客戶<input name="sim_customer" list="customer-options" value="{{ sim_customer }}" class="input input-sm mt-1 w-full" placeholder="例如 C-000015"></label>
+      {% for i in "123" %}
+      <div class="flex gap-2">
+        <label class="grow text-sm"><span class="sr-only">第 {{ i }} 個 SKU</span><input name="sim_sku" list="sku-options" class="input input-sm w-full" placeholder="SKU" {% if forloop.first and rule.sku %}value="{{ rule.sku.code }}"{% endif %}></label>
+        <label class="w-20 text-sm"><span class="sr-only">第 {{ i }} 個數量</span><input name="sim_qty" type="number" min="1" value="1" class="input input-sm w-full"></label>
+      </div>
+      {% endfor %}
+      <button class="btn btn-sm btn-secondary w-full">試算</button>
+    </form>
+    <div id="sim-result" aria-live="polite"></div>
+  </aside>
+</div>
+{% endblock %}

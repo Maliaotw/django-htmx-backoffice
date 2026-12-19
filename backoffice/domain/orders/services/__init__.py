@@ -1,6 +1,9 @@
-"""訂單狀態轉換只走這裡，不合法的轉換直接拒絕。另有換貨出貨單與退款（由售後 service 呼叫）。"""
+"""訂單狀態轉換只走這裡，不合法的轉換直接拒絕。另有代客下單、出貨、換貨出貨單與退款。"""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
@@ -49,6 +52,94 @@ def transition(order: Order, to: str, *, at=None) -> Order:
 
 
 CARRIERS = ("黑貓宅急便", "新竹物流", "超商取貨")
+PAYMENT_METHODS = ("電話刷卡（已授權）", "銀行轉帳（已入帳）", "月結（企業客戶）")
+
+
+@dataclass
+class OrderLineIn:
+    sku: object
+    quantity: int
+    unit_price: Decimal
+    list_price: Decimal
+    pricing: list[str]
+
+
+@transaction.atomic
+def create_order(
+    actor,
+    *,
+    customer,
+    lines: list[OrderLineIn],
+    shipping_fee: Decimal,
+    recipient_name: str,
+    recipient_phone: str,
+    shipping_address: str,
+    payment_method: str,
+    note: str = "",
+) -> Order:
+    """代客下單（電話、企業客戶）：價格由呼叫端算好（integration/flows 先跑定價試算），這裡只負責存單。
+
+    付款方式都是已確認收款的，所以單子直接是「已付款」，等倉庫出貨。
+    """
+    from backoffice.foundation.accounts.permissions import authorize
+    from backoffice.foundation.core import audit
+    from backoffice.foundation.core.exceptions import DomainError
+    from backoffice.foundation.core.ids import next_number
+
+    from ..models import OrderLine
+
+    authorize(actor, "orders.order.create")
+    if not lines:
+        raise DomainError("至少要一個品項")
+    if payment_method not in PAYMENT_METHODS:
+        raise DomainError("請選付款方式")
+    if payment_method == PAYMENT_METHODS[2] and customer.tier != "business":
+        raise DomainError("月結只開放企業客戶")
+    if not (recipient_name.strip() and recipient_phone.strip() and shipping_address.strip()):
+        raise DomainError("收件人、電話、地址都要填")
+    now = timezone.now()
+    subtotal = sum((line.unit_price * line.quantity for line in lines), Decimal("0"))
+    list_subtotal = sum((line.list_price * line.quantity for line in lines), Decimal("0"))
+    order = Order.objects.create(
+        number=next_number("O"),
+        customer=customer,
+        channel=Order.Channel.PHONE,
+        status=Order.Status.PAID,
+        payment_status=Order.PaymentStatus.PAID,
+        payment_method=payment_method,
+        subtotal=subtotal,
+        discount_total=list_subtotal - subtotal,
+        shipping_fee=shipping_fee,
+        total=subtotal + shipping_fee,
+        recipient_name=recipient_name.strip()[:100],
+        recipient_phone=recipient_phone.strip()[:20],
+        shipping_address=shipping_address.strip()[:200],
+        placed_at=now,
+        paid_at=now,
+        note=note.strip()[:200],
+        created_by=actor,
+    )
+    for line in lines:
+        OrderLine.objects.create(
+            order=order,
+            sku=line.sku,
+            sku_code=line.sku.code,
+            product_name=line.sku.product.name,
+            options=line.sku.options,
+            quantity=line.quantity,
+            unit_price=line.unit_price,
+            line_total=line.unit_price * line.quantity,
+            list_price=line.list_price,
+            pricing=line.pricing,
+        )
+    audit.record(
+        actor,
+        "訂單.代客下單",
+        order,
+        changes={"total": [None, str(order.total)], "discount": [None, str(order.discount_total)]},
+    )
+    events.publish("order.paid", order_id=str(order.pk))
+    return order
 
 
 @transaction.atomic

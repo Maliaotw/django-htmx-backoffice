@@ -11,6 +11,7 @@ from backoffice.domain.aftersales.selectors import tickets_for
 from backoffice.domain.customers import selectors, services
 from backoffice.domain.customers.models import Customer
 from backoffice.domain.orders.models import Order
+from backoffice.domain.pricing import selectors as pricing
 from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core.registry import MenuItem
@@ -71,6 +72,9 @@ class CustomerDetailView(RequiredPermMixin, TemplateView):
             orders=orders[:20],
             tickets=tickets_for(user).filter(customer=customer)[:20]
             if has_perm(user, "aftersales.ticket.view")
+            else None,
+            price_rules=list(pricing.rules_for_customer(customer))
+            if has_perm(user, "pricing.rule.view")
             else None,
         )
         return ctx

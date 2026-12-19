@@ -1,0 +1,55 @@
+{% extends "shell/console.html" %}
+{% block title %}價格與折扣規則{% endblock %}
+{% block content %}
+<c-page-header title="價格與折扣規則" :count="page_obj.paginator.count" subtitle="客戶專屬價、等級折扣、數量級距。折扣比 {{ threshold }}% 更多（例如 85 折）送出後要營運主管核准才生效。">
+  <c-slot name="actions"><c-can perm="pricing.rule.edit"><a class="btn btn-primary" href="{% url 'console:pricing:create' %}">建立規則</a></c-can></c-slot>
+</c-page-header>
+<nav class="tabs tabs-border mb-3" aria-label="規則狀態">
+  {% for value, label, n in tabs %}<a role="tab" class="tab {% if value == tab %}tab-active{% endif %}" href="?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}>{{ label }}{% if n %} <span class="badge badge-warning badge-sm ml-1">{{ n }}</span>{% endif %}</a>{% endfor %}
+</nav>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋規則、客戶或 SKU"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">價格規則，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr>
+        <c-th key="priority" label="優先序" /><th scope="col">名稱</th><th scope="col">類型</th><th scope="col">對象與商品</th>
+        <th scope="col">優惠</th><c-th key="starts_at" label="期間" /><th scope="col">疊加</th><th scope="col">狀態</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="tabular-nums">{{ r.priority }}</td>
+          <td><a class="link link-hover font-medium" href="{% url 'console:pricing:detail' r.number %}">{{ r.name }}</a><div class="text-xs text-base-content/60 tabular-nums">{{ r.number }}</div></td>
+          <td><c-badge>{{ r.get_kind_display }}</c-badge></td>
+          <td class="text-sm">{{ r.target_label }}</td>
+          <td class="font-medium tabular-nums">{{ r.discount_label }}</td>
+          <td class="text-sm tabular-nums">{{ r.starts_at|date:"Y/m/d" }} 起{% if r.ends_at %}<br>到 {{ r.ends_at|date:"Y/m/d" }}{% endif %}</td>
+          <td class="text-sm">{% if r.stackable %}可疊加{% else %}只取最優惠{% endif %}</td>
+          <td>{% with state=r.state_label %}<c-badge tone="{% if state == '生效中' %}success{% elif state == '待核准' or state == '排程中' %}warning{% elif state == '已退回' %}error{% else %}neutral{% endif %}">{{ state }}</c-badge>{% endwith %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters %}<c-no-results />
+    {% else %}<c-empty title="這一格沒有規則">{% if tab == "pending_approval" %}目前沒有等核准的規則。{% else %}按「建立規則」新增一條。{% endif %}</c-empty>{% endif %}
+  </div>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

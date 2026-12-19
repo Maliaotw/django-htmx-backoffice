@@ -513,6 +513,122 @@
                 "x-permission": "orders.order.view"
             }
         },
+        "/price-rules": {
+            "get": {
+                "operationId": "listPriceRules",
+                "summary": "價格規則列表",
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "required": false,
+                        "in": "query",
+                        "description": "The pagination cursor value.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "customer",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "客戶編號，只列這位客戶的專屬價"
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "active",
+                                    "disabled",
+                                    "draft",
+                                    "pending_approval",
+                                    "rejected"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "pricing"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedPriceRuleOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "pricing.rule.view"
+            }
+        },
+        "/price-rules/{price_rule_id}": {
+            "get": {
+                "operationId": "getPriceRule",
+                "summary": "單一價格規則",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "price_rule_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "pricing"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PriceRuleOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "pricing.rule.view"
+            }
+        },
         "/purchase-orders": {
             "get": {
                 "operationId": "listPurchaseOrders",
@@ -746,6 +862,57 @@
                     }
                 },
                 "x-permission": "inventory.po.receive"
+            }
+        },
+        "/quotes": {
+            "post": {
+                "operationId": "createQuote",
+                "description": "所有 ViewSet 的基底：DRF 只當「驗證加路由」，寫入一律交給 service。",
+                "summary": "報價試算：依目前生效的價格規則算出每個品項的價格，並列出每一步套用了哪條規則",
+                "tags": [
+                    "pricing"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QuoteInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QuoteInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QuoteInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QuoteOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "pricing.quote.run"
             }
         },
         "/return-receipts": {
@@ -3444,6 +3611,25 @@
                     }
                 }
             },
+            "PaginatedPriceRuleOutList": {
+                "type": "object",
+                "required": [
+                    "next_cursor",
+                    "items"
+                ],
+                "properties": {
+                    "next_cursor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PriceRuleOut"
+                        }
+                    }
+                }
+            },
             "PaginatedPurchaseOrderOutList": {
                 "type": "object",
                 "required": [
@@ -3629,6 +3815,131 @@
                 "type": "string",
                 "description": "* `unpaid` - 未付款\n* `paid` - 已付款\n* `refunded` - 已退款"
             },
+            "PriceRuleKindEnum": {
+                "enum": [
+                    "customer",
+                    "tier",
+                    "quantity"
+                ],
+                "type": "string",
+                "description": "* `customer` - 客戶專屬價\n* `tier` - 等級折扣\n* `quantity` - 數量級距"
+            },
+            "PriceRuleOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "title": "規則編號",
+                        "maxLength": 20
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "名稱",
+                        "maxLength": 80
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PriceRuleKindEnum"
+                            }
+                        ],
+                        "title": "類型"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PriceRuleStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "state": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "percent_off": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,3}(?:\\.\\d{0,2})?$",
+                        "title": "折扣（%）",
+                        "description": "15 代表打 85 折；只能 0.5 到 50"
+                    },
+                    "discount_label": {
+                        "type": "string"
+                    },
+                    "customer": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "tier": {
+                        "type": "string",
+                        "title": "適用等級",
+                        "maxLength": 10
+                    },
+                    "category": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sku": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "min_qty": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "同一品項至少幾件"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "開始"
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "結束"
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "title": "優先序",
+                        "description": "數字小的先算"
+                    },
+                    "stackable": {
+                        "type": "boolean",
+                        "title": "可疊加",
+                        "description": "可疊加的規則在最優惠的那條之後再打折；不可疊加的只取最優惠的一條"
+                    }
+                },
+                "required": [
+                    "discount_label",
+                    "id",
+                    "kind",
+                    "name",
+                    "number",
+                    "percent_off",
+                    "state"
+                ]
+            },
+            "PriceRuleStatusEnum": {
+                "enum": [
+                    "draft",
+                    "pending_approval",
+                    "active",
+                    "rejected",
+                    "disabled"
+                ],
+                "type": "string",
+                "description": "* `draft` - 草稿\n* `pending_approval` - 待核准\n* `active` - 已核准\n* `rejected` - 已退回\n* `disabled` - 已停用"
+            },
             "PurchaseOrderInRequest": {
                 "type": "object",
                 "properties": {
@@ -3754,6 +4065,132 @@
                 ],
                 "type": "string",
                 "description": "* `draft` - 草稿\n* `ordered` - 已下單\n* `partial` - 部分入庫\n* `received` - 已入庫\n* `cancelled` - 已取消"
+            },
+            "QuoteInRequest": {
+                "type": "object",
+                "properties": {
+                    "customer": {
+                        "type": "string",
+                        "default": "",
+                        "description": "客戶編號"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/QuoteItemInRequest"
+                        }
+                    }
+                },
+                "required": [
+                    "items"
+                ]
+            },
+            "QuoteItemInRequest": {
+                "type": "object",
+                "properties": {
+                    "sku_code": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "maximum": 999,
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "quantity",
+                    "sku_code"
+                ]
+            },
+            "QuoteLineOut": {
+                "type": "object",
+                "properties": {
+                    "sku_code": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    },
+                    "list_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,0})?$"
+                    },
+                    "unit_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,0})?$"
+                    },
+                    "line_total": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,0})?$"
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StepOut"
+                        }
+                    },
+                    "explanation": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "explanation",
+                    "line_total",
+                    "list_price",
+                    "quantity",
+                    "sku_code",
+                    "steps",
+                    "unit_price"
+                ]
+            },
+            "QuoteOut": {
+                "type": "object",
+                "properties": {
+                    "customer": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/QuoteLineOut"
+                        }
+                    },
+                    "list_subtotal": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,0})?$"
+                    },
+                    "discount_total": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,0})?$"
+                    },
+                    "shipping_fee": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,0})?$"
+                    },
+                    "total": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,12}(?:\\.\\d{0,0})?$"
+                    }
+                },
+                "required": [
+                    "discount_total",
+                    "lines",
+                    "list_subtotal",
+                    "shipping_fee",
+                    "total"
+                ]
             },
             "ReadAll": {
                 "type": "object",
@@ -4069,6 +4506,37 @@
                 ],
                 "type": "string",
                 "description": "* `active` - 上架\n* `inactive` - 下架\n* `draft` - 草稿"
+            },
+            "StepOut": {
+                "type": "object",
+                "properties": {
+                    "rule": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "discount_label": {
+                        "type": "string"
+                    },
+                    "before": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,0})?$"
+                    },
+                    "after": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,0})?$"
+                    }
+                },
+                "required": [
+                    "after",
+                    "before",
+                    "discount_label",
+                    "name",
+                    "rule"
+                ]
             },
             "StockLevelOut": {
                 "type": "object",

@@ -43,6 +43,7 @@ class Order(TimeStampedModel):
         "付款狀態", max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID
     )
     subtotal = models.DecimalField("小計", max_digits=12, decimal_places=2, default=0)
+    discount_total = models.DecimalField("折扣合計", max_digits=12, decimal_places=2, default=0)
     shipping_fee = models.DecimalField("運費", max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField("總計", max_digits=12, decimal_places=2, default=0)
     recipient_name = models.CharField("收件人", max_length=100, blank=True)
@@ -53,6 +54,17 @@ class Order(TimeStampedModel):
     shipped_at = models.DateTimeField("出貨時間", null=True, blank=True)
     completed_at = models.DateTimeField("完成時間", null=True, blank=True)
     cancelled_at = models.DateTimeField("取消時間", null=True, blank=True)
+    payment_method = models.CharField("付款方式", max_length=30, blank=True)
+    note = models.CharField("備註", max_length=200, blank=True)
+    created_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="建單人員",
+        help_text="代客下單的客服或業務；顧客自己下的單是空白",
+    )
 
     class Meta:
         ordering = ["-placed_at"]
@@ -71,6 +83,10 @@ class OrderLine(TimeStampedModel):
     quantity = models.PositiveIntegerField("數量")
     unit_price = models.DecimalField("單價", max_digits=10, decimal_places=2)
     line_total = models.DecimalField("小計", max_digits=12, decimal_places=2)
+    list_price = models.DecimalField("原價", max_digits=10, decimal_places=2, null=True, blank=True)
+    pricing = models.JSONField(
+        "價格說明", default=list, blank=True, help_text="下單當下為什麼是這個價（一行一步）"
+    )
 
     class Meta:
         ordering = ["created_at", "sku_code"]
@@ -82,6 +98,10 @@ class OrderLine(TimeStampedModel):
     @property
     def options_label(self) -> str:
         return " / ".join(str(v) for v in self.options.values())
+
+    @property
+    def discounted(self) -> bool:
+        return self.list_price is not None and self.list_price > self.unit_price
 
 
 class Refund(TimeStampedModel):

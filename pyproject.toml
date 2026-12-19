@@ -105,6 +105,23 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "domain 內：定價只認得主檔（訂單要價格時由 integration/flows 呼叫試算）"
+type = "layers"
+layers = [
+    "backoffice.domain.pricing",
+    "backoffice.domain.catalog | backoffice.domain.customers",
+]
+
+[[tool.importlinter.contracts]]
+name = "定價和訂單、售後、庫存互不 import"
+type = "independence"
+modules = [
+    "backoffice.domain.pricing",
+    "backoffice.domain.orders",
+    "backoffice.domain.inventory",
+]
+
+[[tool.importlinter.contracts]]
 name = "庫存和訂單、售後互不 import（要一起動的流程走 integration/flows 訂閱事件）"
 type = "forbidden"
 source_modules = ["backoffice.domain.inventory"]
