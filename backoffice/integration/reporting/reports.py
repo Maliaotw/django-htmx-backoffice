@@ -188,7 +188,7 @@ def category_ranking(user, days):
     group="銷售",
     perm="pricing.rule.view",
     params=[DAYS],
-    description="客服、業務代客下單的筆數、原價、折扣和實收，看專屬價和等級折扣讓了多少。",
+    description="客服、業務代客下單的筆數、原價、折扣和折扣後金額，看專屬價和等級折扣讓了多少。",
 )
 def assisted_orders(user, days):
     qs = (

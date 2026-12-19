@@ -23,7 +23,21 @@ def required_perm(view) -> str | None:
 
 class HasPerm(permissions.BasePermission):
     def has_permission(self, request, view):
+        # 可瀏覽 API（瀏覽器打開 API 網址）會用「複製出來的 POST／PATCH 請求」試探要不要畫表單；
+        # 那只是試探，不能用一般的 403 例外（會讓整頁變成錯誤頁），改回 DRF 的例外讓它把表單藏起來。
+        original = getattr(getattr(request, "_request", None), "method", request.method)
+        if request.method != original:
+            try:
+                return self._check(request, view)
+            except MissingPermission as exc:
+                raise exceptions.PermissionDenied(str(exc)) from exc
+        return self._check(request, view)
+
+    def _check(self, request, view):
         code = required_perm(view)
+        if code is None and hasattr(view, "action_map") and getattr(view, "action", None) is None:
+            # ViewSet 沒有這個方法（例如可瀏覽 API 試探能不能顯示 POST 表單）：回 405，不是「沒宣告權限碼」
+            raise exceptions.MethodNotAllowed(request.method)
         if code is None:
             raise MissingPermission("（未宣告）")
         if not feature_enabled(getattr(view, "feature", None)):

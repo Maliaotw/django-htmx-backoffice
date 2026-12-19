@@ -328,6 +328,7 @@ def _feature_cards():
     from backoffice.platform.sysconfig.registry import FEATURES
 
     pages = catalog.pages()
+    endpoints = catalog.api_endpoints()
     cards = []
     for name, label, help_text in FEATURES:
         controlled = [p for p in pages if p.feature == name]
@@ -339,6 +340,7 @@ def _feature_cards():
                 "on": sysconfig.feature_enabled(name),
                 "menus": sorted({f"{p.menu.group}／{p.menu.label}" for p in controlled if p.menu}),
                 "page_count": len(controlled),
+                "api_count": sum(1 for e in endpoints if e.feature == name),
             }
         )
     return cards
