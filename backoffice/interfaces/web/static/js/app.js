@@ -2,7 +2,7 @@
 (function () {
   // 4xx 預設不換畫面；422（表單驗證失敗）與 429（太多次）要換，才能把錯誤留在欄位旁
   htmx.config.responseHandling = [
-    { code: "204", swap: false },
+    { code: "204", swap: false }, // 伺服器改回 200 加 HX-Reswap: none（Render 的代理對 204 回 5xx），這行留著給 API
     { code: "[23]..", swap: true },
     { code: "(422|429)", swap: true },
     { code: "(401|403|404|409|412)", swap: false },
@@ -49,6 +49,9 @@
     });
     body.addEventListener("htmx:beforeRequest", function (e) { lastTrigger = e.detail.elt; });
     body.addEventListener("htmx:afterSwap", function (e) {
+      // 「沒有內容」的回應（200 加 HX-Reswap: none）也會觸發 afterSwap：不能把剛關掉的 Modal 又打開
+      var xhr = e.detail.xhr;
+      if (xhr && xhr.getResponseHeader("HX-Reswap") === "none") return;
       if (e.detail.target && e.detail.target.id === "modal-content") {
         var m = document.getElementById("modal");
         if (!m.open) m.showModal();
