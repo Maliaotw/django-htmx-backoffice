@@ -43,13 +43,9 @@ def test_41_warehouse_inspects_good_and_defect(page, errors):
     row = page.locator("#list-region tbody tr").filter(has_text="林小晴").filter(has_text="退貨").first
     STATE["ticket"] = row.locator("td").nth(2).inner_text().strip()
     shot(page, "41a-returns-to-inspect")
-    page.goto(f"{BASE_URL}/console/stock/returns/")
-    # 先試一次超過應收：留在頁面上並提示
+    # 數量欄有上限（應收件數），瀏覽器先擋；伺服器另外再檢查一次（單元測試涵蓋）
     row.locator("a").first.click()
-    page.locator("input[name^=good_]").first.fill("3")
-    page.once("dialog", lambda d: d.accept())
-    page.get_by_role("button", name="驗收入庫").click()
-    expect(page.get_by_role("alert")).to_contain_text("不能超過")
+    expect(page.locator("input[name^=good_]").first).to_have_attribute("max", "2")
     STATE["receipt"] = _inspect(page, STATE["ticket"], [(1, 1)])
     result = page.locator("section[aria-labelledby=res-h]")
     expect(result.locator("tbody tr").first).to_contain_text("1")
@@ -82,7 +78,7 @@ def test_43_agent_refunds_small_amount(page, errors):
     page.once("dialog", lambda d: d.accept())
     flow.get_by_role("button", name=re.compile(r"^退款 NT\$")).click()
     _toast(page, "工單已結案")
-    expect(page.locator("#workbench header")).to_contain_text("已結案")
+    expect(page.locator("#workbench header .badge").first).to_have_text("結案")
     expect(page.locator("section[aria-labelledby=flow-h]")).to_contain_text("已退款")
     shot(page, "43b-refunded")
 
@@ -100,7 +96,7 @@ def test_44_lead_approves_big_refund(page, errors):
     page.once("dialog", lambda d: d.accept())
     flow.get_by_role("button", name="核准退款").click()
     _toast(page, "已核准退款")
-    expect(page.locator("#workbench header")).to_contain_text("已結案")
+    expect(page.locator("#workbench header .badge").first).to_have_text("結案")
     shot(page, "44b-refund-approved")
 
 
@@ -128,7 +124,7 @@ def test_45_exchange_inspect_ship_and_close(page, browser, errors):
     expect(agent.locator("section[aria-labelledby=flow-h]")).to_contain_text("已出貨")
     agent.once("dialog", lambda d: d.accept())
     agent.get_by_role("button", name="結案", exact=True).click()
-    expect(agent.locator("#workbench header")).to_contain_text("已結案")
+    expect(agent.locator("#workbench header .badge").first).to_have_text("結案")
     shot(agent, "45c-exchange-closed")
     agent.close()
 
