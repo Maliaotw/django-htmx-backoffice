@@ -18,6 +18,7 @@ urlpatterns = [
     path("permissions/<str:code>/", views.PermissionImpactView.as_view(), name="permission-impact"),
     path("audit/", views.AuditListView.as_view(), name="audit"),
     path("settings/", views.SettingsEditView.as_view(), name="settings"),
+    path("demo/", views.DemoDataView.as_view(), name="demo"),
     path("notifications/", account_views.NotificationListView.as_view(), name="notifications"),
     path("notifications/bell/", account_views.NotificationBellView.as_view(), name="notifications-bell"),
     path("notifications/read/", account_views.NotificationReadView.as_view(), name="notifications-read-all"),

@@ -1,0 +1,24 @@
+{% extends "shell/superadmin.html" %}
+{% block title %}示範資料{% endblock %}
+{% block content %}
+<c-page-header title="示範資料" subtitle="示範站的資料可以放心亂按：每天 {{ reset_hour }} 點自動重灌；網站休眠錯過的話，下次開機時補做。" />
+{% if not allowed %}
+<div class="alert alert-info alert-soft text-sm" role="status">這個環境沒有開示範模式，不提供重置。</div>
+{% else %}
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  {% for label, n in counts.items %}<c-stat label="{{ label }}" value="{{ n }}" />{% endfor %}
+</div>
+<section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="reset-h">
+  <h2 id="reset-h" class="font-semibold">上次重灌</h2>
+  {% if state.last_reset_at %}
+  <p class="mt-1 text-sm">{{ state.last_reset_at|date:"Y/m/d H:i" }}（購買行為來源：{% if summary.source == "uci" %}UCI Online Retail II 抽樣{% else %}程式合成{% endif %}）</p>
+  <p class="mt-1 text-sm text-base-content/70">當時灌了 {{ summary.skus|default:0 }} 個 SKU、{{ summary.customers|default:0 }} 位客戶、{{ summary.orders|default:0 }} 張訂單、{{ summary.tickets|default:0 }} 張已標註工單。</p>
+  {% else %}<p class="mt-1 text-sm text-base-content/60">還沒有重灌紀錄。</p>{% endif %}
+  <form class="mt-4" hx-post="{{ request.path }}" hx-swap="none"
+        hx-confirm="確定要重置示範資料嗎？所有人改過的資料、設定和 API 權杖都會清掉，大家要重新登入。">{% csrf_token %}
+    <button class="btn btn-error btn-outline btn-sm">立即重置示範資料</button>
+  </form>
+  <p class="mt-2 text-xs text-base-content/60">重置在背景跑，約 1 分鐘；10 分鐘內只能按一次。每次重置都會寫進稽核紀錄。</p>
+</section>
+{% endif %}
+{% endblock %}

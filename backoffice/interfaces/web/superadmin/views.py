@@ -263,3 +263,59 @@ class SettingsEditView(RequiredPermMixin, View):
             )
             return response
         return done(f"已儲存「{group}」，變更 {len(changes)} 項")
+
+
+# ---------- 示範資料 ----------
+
+
+class DemoDataView(RequiredPermMixin, View):
+    """示範站的資料狀態與手動重置。重置在背景跑（清掉訪客改過的資料、設定與權杖，重灌一份）。"""
+
+    required_perm = LOGIN
+    menu = MenuItem("設定", "示範資料", icon="refresh", order=40)
+    template_name = "superadmin/demo.html"
+    COOLDOWN = 10 * 60
+
+    def context(self):
+        from django.conf import settings
+
+        from backoffice.domain.aftersales.models import Ticket
+        from backoffice.domain.customers.models import Customer
+        from backoffice.domain.orders.models import Order
+        from backoffice.integration.demo.models import DemoState
+
+        state = DemoState.objects.filter(key="default").first()
+        return {
+            "allowed": settings.DEMO_MODE and getattr(settings, "ENVIRONMENT", "dev") != "prod",
+            "state": state,
+            "summary": (state.summary if state else {}) or {},
+            "counts": {
+                "客戶": Customer.objects.count(),
+                "訂單": Order.objects.count(),
+                "工單": Ticket.objects.count(),
+                "進行中的工單": Ticket.objects.filter(status__in=Ticket.OPEN).count(),
+            },
+            "reset_hour": sysconfig.get("demo.reset_hour"),
+        }
+
+    def get(self, request):
+        return render(request, self.template_name, self.context())
+
+    def post(self, request):
+        from django.core.cache import cache
+
+        from backoffice.foundation.core import audit
+        from backoffice.integration.demo.tasks import reset_demo
+
+        if not self.context()["allowed"]:
+            return trigger(HttpResponse(status=204), {"toast": toast("正式環境不能重置示範資料", "error")})
+        if not cache.add("bo:demo:reset-lock", 1, self.COOLDOWN):
+            return trigger(
+                HttpResponse(status=204), {"toast": toast("10 分鐘內已經重置過，請稍後再試", "warning")}
+            )
+        audit.record(request.user, "示範資料.手動重置", category="system", target_repr="示範資料")
+        reset_demo.delay(manual=True)
+        return trigger(
+            HttpResponse(status=204),
+            {"toast": toast("已排入重置，約 1 分鐘後完成；完成後所有人都要重新登入")},
+        )

@@ -187,3 +187,49 @@ def test_dashboard_reports_and_api_page(demo, shop):
     assert "bo_pat_" in page or "權杖" in page
     r = lead.post("/console/api/tokens/", {"name": "我的腳本", "scopes": ["*.view"], "days": "30"}, **HX)
     assert r.status_code == 200 and "bo_pat_" in r.content.decode()
+
+
+def test_portal_profile_updates_shipping_info(demo, shop):
+    c = portal(demo["customer"])
+    page = c.get("/me/profile/").content.decode()
+    assert "手機與收件地址" in page and "復興南路" in page
+    r = c.post("/me/profile/", {"section": "shipping", "phone": "123", "city": "", "address": ""}, **HX)
+    assert r.status_code == 422 and "09 開頭" in r.content.decode()
+    r = c.post(
+        "/me/profile/",
+        {
+            "section": "shipping",
+            "phone": "0933-222-111",
+            "city": "新竹市",
+            "address": "新竹市東區光復路二段 101 號",
+        },
+        **HX,
+    )
+    assert r.status_code == 204
+    shop["me"].refresh_from_db()
+    assert shop["me"].phone == "0933-222-111" and shop["me"].city == "新竹市"
+    log = AuditLog.objects.get(action="客戶.更新聯絡資料")
+    assert "0933" not in str(log.changes)  # 稽核不記個資內容
+    # 員工的個人頁沒有這張卡
+    assert "手機與收件地址" not in console(demo["agent"]).get("/console/me/").content.decode()
+
+
+def test_dashboard_explains_roles_waiting_for_later_phases(demo):
+    page = console(demo["warehouse"]).get("/console/").content.decode()
+    assert "主要工作在第 2 期上線" in page and "盤點" in page
+    assert "主要工作在" not in console(demo["agent"]).get("/console/").content.decode()
+
+
+def test_superadmin_demo_page_and_manual_reset(demo, monkeypatch):
+    from backoffice.integration.demo import tasks
+
+    calls = []
+    monkeypatch.setattr(tasks.reset_demo, "delay", lambda **kw: calls.append(kw))
+    c = login_as(Client(), demo["superadmin"], realm="superadmin")
+    page = c.get("/superadmin/demo/").content.decode()
+    assert "立即重置示範資料" in page
+    assert c.post("/superadmin/demo/", **HX).status_code == 204
+    assert calls == [{"manual": True}]
+    r = c.post("/superadmin/demo/", **HX)  # 10 分鐘內第二次
+    assert "稍後再試" in toast(r) and len(calls) == 1
+    assert AuditLog.objects.filter(action="示範資料.手動重置").exists()
