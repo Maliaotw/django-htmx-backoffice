@@ -4,6 +4,8 @@ set -e
 
 prepare() {
   python manage.py migrate --noinput
+  # 重新啟動前還在排隊或執行到一半的任務：Redis 免費版重啟會清空佇列，這些任務不會再被執行
+  python manage.py recover_tasks
   if [ "${DEMO_MODE:-0}" = "1" ] || [ "${DEMO_MODE:-0}" = "true" ]; then
     # 資料不存在或超過 20 小時才重灌（免費方案常休眠，錯過的每日重置在開機時補做）
     python manage.py seed_demo --if-stale "${DEMO_STALE_HOURS:-20}" --customers "${DEMO_CUSTOMERS:-2000}"
@@ -22,7 +24,9 @@ case "${1:-web}" in
     exec honcho -f Procfile.all-in-one start
     ;;
   worker)
-    exec celery -A config worker -l info --concurrency "${WORKER_CONCURRENCY:-2}"
+    # 關掉 worker 之間互相廣播的訊息：只有一個 worker 用不到，而且 RabbitMQ 免費方案按訊息數算額度
+    exec celery -A config worker -l info --concurrency "${WORKER_CONCURRENCY:-2}" \
+      --without-gossip --without-mingle --without-heartbeat
     ;;
   beat)
     exec celery -A config beat -l info -S backoffice.platform.tasks.schedule:SettingsScheduler \

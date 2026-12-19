@@ -158,8 +158,19 @@ MAILERS = {
     "default": {"BACKEND": os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")}
 }
 
-CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", REDIS_URL)
+# broker：沒設 CELERY_BROKER_URL 就用 Redis；設成 amqp(s):// 就走 RabbitMQ（例如 CloudAMQP 免費方案）。
+# Redis 不管 broker 是誰都要留著：快取、non_reentrant 鎖、session 都用它。
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL") or REDIS_URL
 CELERY_RESULT_BACKEND = None
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+if CELERY_BROKER_URL.startswith(("amqp://", "amqps://")):
+    # 免費方案限連線數與每月訊息數：每個程序的連線池最多 2 條、不送任務事件。
+    # 只開 1 條會卡死：送任務的 producer 會一直佔著那條，取消任務（revoke 廣播）再要一條時就永遠等不到。
+    # worker 啟動時另外關 gossip、mingle、heartbeat（見 docker/entrypoint.sh）。
+    CELERY_BROKER_POOL_LIMIT = int(os.environ.get("CELERY_BROKER_POOL_LIMIT", "2"))
+    CELERY_BROKER_HEARTBEAT = int(os.environ.get("CELERY_BROKER_HEARTBEAT", "60"))
+    CELERY_WORKER_SEND_TASK_EVENTS = False
+    CELERY_TASK_SEND_SENT_EVENT = False
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1

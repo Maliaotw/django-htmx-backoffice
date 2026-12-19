@@ -24,3 +24,33 @@ r.setting(
     max_value=23,
     help="beat 啟動時讀取；改了要重啟 beat。",
 )
+r.setting(
+    "tasks.stale_queued_minutes",
+    "排隊超過幾分鐘還沒開始，就當作遺失（分鐘）",
+    type="int",
+    default=15,
+    group="任務",
+    min_value=5,
+    max_value=1440,
+    help="服務重新啟動或佇列被清空時，排隊中的任務不會再被執行；超過這個時間就標成失敗並通知建立者，可以按重試。",
+)
+r.setting(
+    "tasks.stale_running_minutes",
+    "執行超過幾分鐘沒有結束，就當作中斷（分鐘）",
+    type="int",
+    default=60,
+    group="任務",
+    min_value=10,
+    max_value=1440,
+    help="背景程式被重啟時執行到一半的任務會停在「執行中」；超過這個時間就標成失敗。",
+)
+r.setting(
+    "tasks.recover_every_minutes",
+    "每幾分鐘檢查一次遺失的任務",
+    type="int",
+    default=15,
+    group="任務",
+    min_value=5,
+    max_value=120,
+    help="beat 啟動時讀取。開機時也會檢查一次。",
+)

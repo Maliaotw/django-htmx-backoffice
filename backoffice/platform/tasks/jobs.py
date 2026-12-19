@@ -61,3 +61,17 @@ def purge_results(self):
             run.result_file.delete(save=True)
             purged += 1
     return {"purged": purged}
+
+
+@periodic(every_minutes_setting="tasks.recover_every_minutes")
+@shared_task(
+    bind=True,
+    base=TrackedTask,
+    name="tasks.recover_stale",
+    display_name="檢查遺失的任務",
+    non_reentrant=True,
+)
+def recover_stale(self):
+    from .services import recover_stale as recover
+
+    return recover()
