@@ -162,6 +162,17 @@
       "GET /api/v1/ai/accuracy"
     ]
   },
+  "ai.report_query.run": {
+    "name": "用中文問報表",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/reports/ask/"
+    ],
+    "api": [
+      "POST /api/v1/ai/report-queries"
+    ]
+  },
   "catalog.category.view": {
     "name": "檢視商品分類",
     "identity": "console",
@@ -312,11 +323,14 @@
     "sensitive": false,
     "pages": [
       "console /console/reports/ [選單 報表/報表中心]",
-      "console /console/reports/<str:key>/"
+      "console /console/reports/<str:key>/",
+      "console /console/reports/ask/<str:number>/run/"
     ],
     "api": [
+      "GET /api/v1/ai/report-queries/{query_number}",
       "GET /api/v1/reports",
-      "GET /api/v1/reports/{report_key}"
+      "GET /api/v1/reports/{report_key}",
+      "POST /api/v1/ai/report-queries/{query_number}/execute"
     ]
   },
   "inventory.po.edit": {

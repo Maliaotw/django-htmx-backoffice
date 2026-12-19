@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ai_contracts import Completion, TicketClassificationInput
+from ai_contracts import Completion, ReportQueryInput, TicketClassificationInput
 
 from .fake import FakeLLMClient
 
@@ -14,6 +14,8 @@ class Provider(Protocol):
     model: str
 
     def classify_ticket(self, data: TicketClassificationInput) -> Completion: ...
+
+    def plan_report_query(self, data: ReportQueryInput) -> Completion: ...
 
 
 PROVIDERS: dict[str, type] = {"fake": FakeLLMClient}

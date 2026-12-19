@@ -7,9 +7,10 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from backoffice.platform.dataio import imports, reports
+from backoffice.foundation.core.exceptions import DomainError
+from backoffice.platform.dataio import asks, imports, reports
 from backoffice.platform.dataio import services as dataio
-from backoffice.platform.dataio.models import ImportJob
+from backoffice.platform.dataio.models import ImportJob, ReportQuery
 from backoffice.platform.dataio.reports import InvalidParams
 from backoffice.platform.tasks.models import TaskRun
 
@@ -59,6 +60,7 @@ class ExportIn(serializers.Serializer):
     days = serializers.CharField(required=False, help_text="報表參數，同 GET /reports/{key}")
     warehouse = serializers.CharField(required=False)
     type = serializers.CharField(required=False)
+    segment = serializers.CharField(required=False)
 
 
 def _bad_params(exc):
@@ -100,6 +102,7 @@ class ReportViewSet(BaseViewSet):
             OpenApiParameter("days", str),
             OpenApiParameter("warehouse", str),
             OpenApiParameter("type", str),
+            OpenApiParameter("segment", str),
         ],
         operation_id="runReport",
     )
@@ -274,3 +277,118 @@ class ImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
             request.user, get_object_or_404(self.get_queryset(), number=import_number)
         )
         return Response(ImportOut(job).data)
+
+
+# ── 用中文問報表 ────────────────────────────────────
+
+
+class ReportQueryIn(serializers.Serializer):
+    question = serializers.CharField(max_length=300, help_text="例如：上個月退貨原因")
+
+
+class ChipOut(serializers.Serializer):
+    label = serializers.CharField()
+    value = serializers.CharField()
+
+
+class ReportQueryOut(serializers.Serializer):
+    number = serializers.CharField()
+    question = serializers.CharField()
+    status = serializers.ChoiceField(choices=ReportQuery.Status.choices)
+    report_key = serializers.CharField(allow_blank=True, help_text="planned 時才有")
+    report_title = serializers.CharField(allow_blank=True)
+    params = serializers.DictField(child=serializers.CharField())
+    chips = ChipOut(many=True, help_text="給人看的條件，例如 期間：上個月")
+    dropped = serializers.ListField(
+        child=serializers.CharField(), help_text="AI 給了但不合法、改回預設的參數"
+    )
+    scope_note = serializers.CharField(allow_blank=True)
+    rationale = serializers.CharField(allow_blank=True)
+    alternatives = serializers.ListField(child=serializers.DictField(), help_text="[{key, title}] 相近的報表")
+    error = serializers.CharField(allow_blank=True)
+    created_at = serializers.DateTimeField()
+    executed_at = serializers.DateTimeField(allow_null=True)
+
+
+def _query_out(user, query) -> dict:
+    info = asks.describe(user, query)
+    definition = info["definition"]
+    return ReportQueryOut(
+        {
+            "number": query.number,
+            "question": query.question,
+            "status": query.status,
+            "report_key": query.report_key,
+            "report_title": definition.title if definition else "",
+            "params": query.params,
+            "chips": [{"label": k, "value": v} for k, v in info["chips"]],
+            "dropped": query.dropped,
+            "scope_note": info["scope_note"],
+            "rationale": query.rationale,
+            "alternatives": [{"key": d.key, "title": d.title} for d in info["alternatives"]],
+            "error": query.error,
+            "created_at": query.created_at,
+            "executed_at": query.executed_at,
+        }
+    ).data
+
+
+class ReportQueryViewSet(BaseViewSet):
+    feature = "reports"
+    lookup_url_kwarg = "query_number"
+    lookup_value_regex = "RQ-[0-9]{8}-[0-9]{4,}"
+    heavy_actions = ("create",)
+    required_perms = {
+        "create": "ai.report_query.run",
+        "retrieve": "dataio.report.view",
+        "execute": "dataio.report.view",
+    }
+    api_tag = "reports"
+
+    @extend_schema(
+        summary="用中文問報表：回 AI 選的報表與條件（還沒執行）；只會從你看得到的報表裡選",
+        request=ReportQueryIn,
+        responses={201: ReportQueryOut},
+        operation_id="createReportQuery",
+    )
+    def create(self, request):
+        body = ReportQueryIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            query = asks.ask(request.user, body.validated_data["question"])
+        except DomainError as exc:
+            raise serializers.ValidationError({"question": [str(exc)]}) from exc
+        response = Response(_query_out(request.user, query), status=201)
+        response["Location"] = f"/api/v1/ai/report-queries/{query.number}"
+        return response
+
+    @extend_schema(
+        summary="我的一筆提問（AI 選的報表與條件）", responses=ReportQueryOut, operation_id="getReportQuery"
+    )
+    def retrieve(self, request, query_number=None):
+        return Response(_query_out(request.user, asks.get(request.user, query_number)))
+
+    @extend_schema(
+        summary="執行提問選好的報表（跟 GET /reports/{key} 同一條路，權限再檢查一次）",
+        request=None,
+        responses=ReportResultOut,
+        operation_id="executeReportQuery",
+    )
+    @action(detail=True, methods=["post"])
+    def execute(self, request, query_number=None):
+        query = asks.get(request.user, query_number)
+        try:
+            definition, params, result = asks.execute(request.user, query)
+        except DomainError as exc:
+            raise serializers.ValidationError({"status": [str(exc)]}) from exc
+        return Response(
+            {
+                "key": definition.key,
+                "title": definition.title,
+                "params": params,
+                "columns": [{"key": k, "label": lbl} for k, lbl in result.columns],
+                "rows": result.rows,
+                "summary": [{"label": k, "value": v} for k, v in result.summary],
+                "chart": result.chart,
+            }
+        )

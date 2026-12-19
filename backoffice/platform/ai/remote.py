@@ -17,7 +17,14 @@ import jwt
 from django.conf import settings
 from django.core.cache import cache
 
-from ai_contracts import JWT_AUDIENCE, JWT_ISSUER, JWT_TTL_SECONDS, Completion, TicketClassificationInput
+from ai_contracts import (
+    JWT_AUDIENCE,
+    JWT_ISSUER,
+    JWT_TTL_SECONDS,
+    Completion,
+    ReportQueryInput,
+    TicketClassificationInput,
+)
 from ai_svc.secrets import jwt_secret
 from backoffice.platform.sysconfig.services import get as setting
 
@@ -105,6 +112,12 @@ class RemoteLLMClient:
     def classify_ticket(self, data: TicketClassificationInput) -> Completion:
         payload = data.model_copy(update={"provider": self.model_provider}).model_dump(mode="json")
         completion = self._post("/v1/tickets/classify", "ticket_classification", payload)
+        self.model = completion.model
+        return completion
+
+    def plan_report_query(self, data: ReportQueryInput) -> Completion:
+        payload = data.model_copy(update={"provider": self.model_provider}).model_dump(mode="json")
+        completion = self._post("/v1/report-query/plan", "report_query", payload)
         self.model = completion.model
         return completion
 

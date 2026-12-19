@@ -22,7 +22,7 @@ from backoffice.platform.sysconfig.services import get as setting
 from . import remote
 from .clients import get_client
 from .models import AICall
-from .schemas import TicketClassification, TicketClassificationInput
+from .schemas import ReportQueryInput, ReportQueryPlan, TicketClassification, TicketClassificationInput
 
 
 class AIUnavailable(Exception):
@@ -66,13 +66,9 @@ def _check_budget(purpose: str, target_type: str, target_id: str, task_run_id) -
         raise AIUnavailable("超過今日成本上限")
 
 
-def classify_ticket(
-    data: TicketClassificationInput, *, target_type: str = "", target_id: str = "", task_run_id=None
-) -> Result:
-    purpose = "ticket_classification"
+def _invoke(purpose, method: str, data, schema, *, target_type="", target_id="", task_run_id=None):
+    """共用的呼叫流程：額度、斷路器、呼叫、schema 驗證、紀錄。回傳 (結果或 None, AICall)。"""
     _check_budget(purpose, target_type, target_id, task_run_id)
-    # 送出前遮罩電話與 Email
-    data = data.model_copy(update={"subject": scrub_text(data.subject), "body": scrub_text(data.body)})
     client = get_client(setting("ai.provider"))
     remote_client = isinstance(client, remote.RemoteLLMClient)
     if remote_client and remote.breaker_open():
@@ -97,15 +93,15 @@ def classify_ticket(
         task_run_id=task_run_id,
         request_id=context.current().request_id,
     )
-    classification = None
+    parsed = None
     exc_seen: Exception | None = None
     try:
-        completion = client.classify_ticket(data)
+        completion = getattr(client, method)(data)
         call.model = completion.model
         call.input_tokens, call.output_tokens = completion.input_tokens, completion.output_tokens
         call.cost_usd = Decimal(str(completion.cost_usd))
         try:
-            classification = TicketClassification.model_validate(completion.data)
+            parsed = schema.model_validate(completion.data)
             call.status = AICall.Status.OK
         except ValidationError as exc:
             call.status = AICall.Status.INVALID
@@ -122,7 +118,44 @@ def classify_ticket(
             remote.record_success()
     call.duration_ms = int((time.monotonic() - started) * 1000)
     call.save()
+    return parsed, call
+
+
+def classify_ticket(
+    data: TicketClassificationInput, *, target_type: str = "", target_id: str = "", task_run_id=None
+) -> Result:
+    # 送出前遮罩電話與 Email
+    data = data.model_copy(update={"subject": scrub_text(data.subject), "body": scrub_text(data.body)})
+    classification, call = _invoke(
+        "ticket_classification",
+        "classify_ticket",
+        data,
+        TicketClassification,
+        target_type=target_type,
+        target_id=target_id,
+        task_run_id=task_run_id,
+    )
     return Result(classification, call)
+
+
+@dataclass
+class PlanResult:
+    plan: ReportQueryPlan | None
+    call: AICall
+
+
+def plan_report_query(data: ReportQueryInput, *, target_id: str = "") -> PlanResult:
+    """只回模型的提案（選哪份報表、參數）；報表是否存在、有沒有權限、參數合不合法由呼叫端再驗。"""
+    data = data.model_copy(update={"question": scrub_text(data.question)})
+    plan, call = _invoke(
+        "report_query",
+        "plan_report_query",
+        data,
+        ReportQueryPlan,
+        target_type="report_query",
+        target_id=target_id,
+    )
+    return PlanResult(plan, call)
 
 
 def usage_summary(days: int = 30) -> dict:

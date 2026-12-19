@@ -1,0 +1,33 @@
+<div id="ask-result" class="mt-3" aria-live="polite">
+{% if error %}
+  <div role="alert" class="alert alert-warning alert-soft text-sm">{{ error }}</div>
+{% elif query.status == "planned" %}
+  <div class="rounded-box border border-primary/40 bg-base-100 p-4" data-testid="ask-plan">
+    <p class="font-medium">我會執行「{{ definition.title }}」</p>
+    <ul class="mt-2 flex flex-wrap gap-2" aria-label="條件">
+      {% for label, value in chips %}<li class="badge badge-outline">{{ label }}：{{ value }}</li>{% endfor %}
+    </ul>
+    {% if dropped %}<p class="mt-2 text-sm text-warning">AI 給的{{ dropped|join:"、" }}不是可選的值，改用預設值。</p>{% endif %}
+    {% if scope_note %}<p class="mt-2 text-sm text-base-content/70">{{ scope_note }}</p>{% endif %}
+    {% if query.rationale %}<p class="mt-1 text-xs text-base-content/60">為什麼選這份：{{ query.rationale }}</p>{% endif %}
+    <div class="mt-3 flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary btn-sm" hx-post="{% url 'console:reports:ask-run' query.number %}">執行</button>
+      <a class="btn btn-ghost btn-sm" href="{{ edit_url }}">改條件</a>
+    </div>
+    {% if alternatives %}<p class="mt-3 text-sm">不是這個？也可以看{% for d in alternatives %}「<a class="link" href="{% url 'console:reports:detail' d.key %}">{{ d.title }}</a>」{% if not forloop.last %}、{% endif %}{% endfor %}。</p>{% endif %}
+  </div>
+{% elif query.status == "unanswerable" %}
+  <div class="rounded-box border border-base-300 bg-base-100 p-4" data-testid="ask-none">
+    {% if has_reports %}
+      <p class="font-medium">你看得到的報表裡，沒有能回答這個問題的。</p>
+      {% if alternatives %}<p class="mt-1 text-sm">最接近的是{% for d in alternatives %}「<a class="link" href="{% url 'console:reports:detail' d.key %}">{{ d.title }}</a>」{% if not forloop.last %}、{% endif %}{% endfor %}。</p>
+      {% else %}<p class="mt-1 text-sm text-base-content/70">可以從下面的清單挑一份，或請管理者幫你的角色加上需要的報表權限。</p>{% endif %}
+    {% else %}
+      <p class="font-medium">目前沒有你能看的報表。</p>
+      <p class="mt-1 text-sm text-base-content/70">請管理者在權限矩陣幫你的角色加上報表需要的權限碼。</p>
+    {% endif %}
+  </div>
+{% else %}
+  <div role="alert" class="alert alert-warning alert-soft text-sm">{{ query.error|default:"現在沒辦法回答，請直接從下面的清單打開報表。" }}</div>
+{% endif %}
+</div>

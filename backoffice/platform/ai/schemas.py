@@ -1,5 +1,19 @@
 """AI 的資料格式放在 ai_contracts（Django 與 ai-svc 共用），這裡只轉出來給業務 app 用。"""
 
-from ai_contracts import TicketClassification, TicketClassificationInput
+from ai_contracts import (
+    ParamSpec,
+    ReportQueryInput,
+    ReportQueryPlan,
+    ReportSpec,
+    TicketClassification,
+    TicketClassificationInput,
+)
 
-__all__ = ["TicketClassification", "TicketClassificationInput"]
+__all__ = [
+    "ParamSpec",
+    "ReportQueryInput",
+    "ReportQueryPlan",
+    "ReportSpec",
+    "TicketClassification",
+    "TicketClassificationInput",
+]

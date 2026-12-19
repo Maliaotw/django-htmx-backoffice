@@ -103,6 +103,7 @@ nav:
           - manual/scenarios/assisted-order.md
           - manual/scenarios/segment-export.md
           - manual/scenarios/export-report.md
+          - manual/scenarios/ask-report.md
           - manual/scenarios/bulk-price-import.md
           - manual/scenarios/feature-flag.md
       - 前台:

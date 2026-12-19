@@ -279,6 +279,9 @@ diff -u docs/openapi.json /tmp/openapi.json
 | GET | `/reports` | 我看得到的報表（依權限）與每張的參數 | `dataio.report.view` |
 | GET | `/reports/{report_key}` | 跑一張報表（同步，回表格與 ECharts 設定）；參數用 query string，例如 ?days=7 | `dataio.report.view` |
 | POST | `/reports/{report_key}/runs` | 匯出報表 CSV（背景任務）；回任務，完成後到 /tasks/{id} 拿下載網址 | `dataio.export.run` |
+| POST | `/ai/report-queries` | 用中文問報表：回 AI 選的報表與條件（還沒執行）；只會從你看得到的報表裡選 | `ai.report_query.run` |
+| GET | `/ai/report-queries/{query_number}` | 我的一筆提問（AI 選的報表與條件） | `dataio.report.view` |
+| POST | `/ai/report-queries/{query_number}/execute` | 執行提問選好的報表（跟 GET /reports/{key} 同一條路，權限再檢查一次） | `dataio.report.view` |
 | GET | `/return-receipts` | 退貨入庫單列表（售後核准退換貨後自動建立；只列你負責的倉） | `inventory.return.inspect` |
 | GET | `/return-receipts/{return_receipt_id}` | 單一退貨入庫單 | `inventory.return.inspect` |
 | POST | `/return-receipts/{return_receipt_id}/inspect` | 驗收：每個品項的良品與瑕疵數（良品回收貨倉、瑕疵進瑕疵倉，並通知售後） | `inventory.return.inspect` |

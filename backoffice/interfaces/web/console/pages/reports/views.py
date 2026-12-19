@@ -4,18 +4,21 @@ AI 分類準確率是第 1 期就有的專門頁，報表中心裡放連結。
 """
 
 import json
+from urllib.parse import urlencode
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
 
 from backoffice.domain.aftersales.selectors import ai_accuracy
 from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
+from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.interfaces.web.shared.htmx import toast, trigger
-from backoffice.platform.dataio import reports
+from backoffice.platform.dataio import asks, reports
 from backoffice.platform.dataio import services as dataio
 from backoffice.platform.dataio.reports import InvalidParams
 
@@ -58,6 +61,53 @@ class AIAccuracyView(RequiredPermMixin, TemplateView):
         return ctx
 
 
+EXAMPLE_QUESTIONS = ("上個月退貨原因", "這週營收多少", "哪一類賣最好", "需喚回的客戶名單", "北倉有哪些快缺貨")
+
+
+def report_url(query) -> str:
+    """參數放在網址上：可以分享，也能直接在報表頁改條件。"""
+    return (
+        reverse("console:reports:detail", args=[query.report_key])
+        + "?"
+        + urlencode({**query.params, "ask": query.number})
+    )
+
+
+class AskView(RequiredPermMixin, View):
+    """用中文問報表：回條件籤（「我會執行『…』，參數…」），按執行才打開報表。"""
+
+    required_perm = "ai.report_query.run"
+    feature = "reports"
+
+    def post(self, request):
+        try:
+            query = asks.ask(request.user, request.POST.get("question", ""))
+        except DomainError as exc:
+            response = render(request, "console/reports/_ask_result.html", {"error": str(exc)}, status=422)
+            return trigger(response, {"toast": toast(str(exc), "error")})
+        ctx = {
+            "query": query,
+            **asks.describe(request.user, query),
+            "has_reports": bool(reports.available(request.user)),
+            "edit_url": report_url(query) if query.status == query.Status.PLANNED else "",
+        }
+        return render(request, "console/reports/_ask_result.html", ctx)
+
+
+class AskRunView(RequiredPermMixin, View):
+    """按「執行」：記下執行時間，轉到報表頁；報表頁用一般的 reports.run() 執行，權限再檢查一次。"""
+
+    required_perm = "dataio.report.view"
+    feature = "reports"
+
+    def post(self, request, number):
+        query = asks.get(request.user, number)
+        asks.mark_executed(request.user, query)
+        response = HttpResponse(status=204)
+        response["HX-Redirect"] = report_url(query)
+        return response
+
+
 class ReportCenterView(RequiredPermMixin, TemplateView):
     required_perm = "dataio.report.view"
     feature = "reports"
@@ -68,6 +118,8 @@ class ReportCenterView(RequiredPermMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["groups"] = reports.grouped(self.request.user)
         ctx["show_ai"] = has_perm(self.request.user, "ai.report.view")
+        ctx["examples"] = EXAMPLE_QUESTIONS
+        ctx["can_ask"] = has_perm(self.request.user, "ai.report_query.run")
         return ctx
 
 
@@ -110,6 +162,8 @@ class ReportView(RequiredPermMixin, View):
                 "chart_json": json.dumps(result.chart, ensure_ascii=False) if result.chart else "",
                 "errors": errors,
                 "can_export": has_perm(request.user, "dataio.export.run"),
+                "asked": asks.find(request.user, request.GET.get("ask", "")),
+                "scope_note": reports.scope_note(request.user, definition),
             },
             status=422 if errors else 200,
         )

@@ -23,7 +23,18 @@ from backoffice.domain.inventory.models import StockMovement
 from backoffice.domain.orders.models import Order, OrderLine, Refund
 from backoffice.platform.dataio.reports import Param, Result, report
 
-DAYS = Param("days", "期間", choices=(("7", "近 7 天"), ("30", "近 30 天"), ("90", "近 90 天")), default="30")
+DAYS = Param(
+    "days",
+    "期間",
+    choices=(
+        ("7", "近 7 天"),
+        ("30", "近 30 天"),
+        ("90", "近 90 天"),
+        ("this_month", "本月"),
+        ("last_month", "上個月"),
+    ),
+    default="30",
+)
 TICKET_TYPE = Param(
     "type",
     "類型",
@@ -39,8 +50,21 @@ def _warehouse_options(user):
 WAREHOUSE = Param("warehouse", "倉庫", default="all", choices_for=_warehouse_options)
 
 
-def _since(days: str):
-    return timezone.now() - timedelta(days=int(days))
+def _window(days: str) -> tuple:
+    """期間參數換成 [開始, 結束)。本月、上個月用台北時間的月初切。"""
+    now = timezone.now()
+    if days in ("this_month", "last_month"):
+        first = timezone.localtime(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        if days == "this_month":
+            return first, now
+        previous = (first - timedelta(days=1)).replace(day=1)
+        return previous, first
+    return now - timedelta(days=int(days)), now
+
+
+def _in(field: str, days: str) -> dict:
+    start, end = _window(days)
+    return {f"{field}__gte": start, f"{field}__lt": end}
 
 
 def _money(value) -> str:
@@ -51,8 +75,8 @@ def _pct(part, whole) -> str:
     return f"{part * 100 / whole:.1f}%" if whole else "—"
 
 
-def _sold(since):
-    return Order.objects.filter(kind=Order.Kind.SALE, paid_at__gte=since).exclude(
+def _sold(days):
+    return Order.objects.filter(kind=Order.Kind.SALE, **_in("paid_at", days)).exclude(
         status=Order.Status.CANCELLED
     )
 
@@ -97,7 +121,7 @@ def _pie(items, name):
 )
 def daily_revenue(user, days):
     qs = (
-        _sold(_since(days))
+        _sold(days)
         .annotate(day=TruncDate("paid_at", tzinfo=timezone.get_current_timezone()))
         .values("day")
         .annotate(revenue=Sum("total"), orders=Count("id"))
@@ -145,7 +169,7 @@ def daily_revenue(user, days):
 )
 def category_ranking(user, days):
     qs = (
-        OrderLine.objects.filter(order__in=_sold(_since(days)))
+        OrderLine.objects.filter(order__in=_sold(days))
         .annotate(group=Coalesce("sku__product__category__parent__name", "sku__product__category__name"))
         .values("group")
         .annotate(revenue=Sum("line_total"), qty=Sum("quantity"), orders=Count("order", distinct=True))
@@ -194,7 +218,7 @@ def category_ranking(user, days):
 )
 def assisted_orders(user, days):
     qs = (
-        Order.objects.filter(placed_at__gte=_since(days), created_by__isnull=False, kind=Order.Kind.SALE)
+        Order.objects.filter(**_in("placed_at", days), created_by__isnull=False, kind=Order.Kind.SALE)
         .exclude(status=Order.Status.CANCELLED)
         .values(name=F("created_by__name"))
         .annotate(
@@ -244,11 +268,11 @@ def assisted_orders(user, days):
     perm="aftersales.ticket.view",
     params=[DAYS, TICKET_TYPE],
     description="退貨、換貨工單的子原因件數；只算你看得到的工單。退換貨率＝工單數 ÷ 同期已付款訂單數。",
+    by_department=True,
 )
 def reasons(user, days, type):
-    since = _since(days)
     types = [Ticket.Type.RETURN, Ticket.Type.EXCHANGE] if type == "all" else [type]
-    qs = tickets.tickets_for(user).filter(created_at__gte=since, type__in=types)
+    qs = tickets.tickets_for(user).filter(**_in("created_at", days), type__in=types)
     labels = dict(Ticket.SubReason.choices)
     data = list(qs.values("sub_reason").annotate(n=Count("id")).order_by("-n"))
     total = sum(r["n"] for r in data)
@@ -256,7 +280,7 @@ def reasons(user, days, type):
         {"reason": labels.get(r["sub_reason"], "未分類"), "count": r["n"], "share": _pct(r["n"], total)}
         for r in data
     ]
-    orders = _sold(since).count()
+    orders = _sold(days).count()
     return Result(
         columns=[("reason", "子原因"), ("count", "工單數"), ("share", "占比")],
         rows=rows,
@@ -272,9 +296,10 @@ def reasons(user, days, type):
     perm="aftersales.ticket.view",
     params=[DAYS],
     description="每位負責人的首次回覆與結案是否在期限內；只算你看得到的工單。",
+    by_department=True,
 )
 def sla(user, days):
-    qs = tickets.tickets_for(user).filter(created_at__gte=_since(days)).exclude(assignee=None)
+    qs = tickets.tickets_for(user).filter(**_in("created_at", days)).exclude(assignee=None)
     agg = (
         qs.values(name=F("assignee__name"))
         .annotate(
@@ -333,7 +358,7 @@ def sla(user, days):
 def refunds(user, days):
     labels = dict(Refund.Status.choices)
     data = list(
-        Refund.objects.filter(created_at__gte=_since(days))
+        Refund.objects.filter(**_in("created_at", days))
         .values("status")
         .annotate(n=Count("id"), amount=Sum("amount"))
         .order_by("status")
@@ -366,6 +391,7 @@ def _levels(user, warehouse):
     perm="inventory.stock.view",
     params=[WAREHOUSE],
     description="可用量（在庫減已保留）低於安全庫存的 SKU，缺口最大的在前面；只看你負責的倉庫。",
+    by_department=True,
 )
 def low_stock(user, warehouse):
     qs = (
@@ -418,9 +444,10 @@ def low_stock(user, warehouse):
     perm="inventory.stock.view",
     params=[DAYS, WAREHOUSE],
     description="各種異動（進貨、出貨、退貨入庫、盤點差異…）的筆數與在庫增減；只看你負責的倉庫。",
+    by_department=True,
 )
 def movements(user, days, warehouse):
-    qs = inventory.movements(user).filter(created_at__gte=_since(days))
+    qs = inventory.movements(user).filter(**_in("created_at", days))
     if warehouse != "all":
         qs = qs.filter(warehouse__code=warehouse)
     labels = dict(StockMovement.Type.choices)
@@ -448,11 +475,10 @@ def movements(user, days, warehouse):
     description="各會員等級的客戶數、期間內有下單的客戶、營收與客單價。",
 )
 def tiers(user, days):
-    since = _since(days)
     counts = dict(Customer.objects.values_list("tier").annotate(n=Count("id")))
     spend = defaultdict(lambda: {"buyers": 0, "orders": 0, "revenue": Decimal(0)})
     for r in (
-        _sold(since)
+        _sold(days)
         .values(tier=F("customer__tier"))
         .annotate(buyers=Count("customer", distinct=True), orders=Count("id"), revenue=Sum("total"))
     ):

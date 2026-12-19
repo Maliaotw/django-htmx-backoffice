@@ -11,7 +11,7 @@ from typing import Protocol
 
 from django.conf import settings
 
-from ai_contracts import Completion, TicketClassificationInput
+from ai_contracts import Completion, ReportQueryInput, TicketClassificationInput
 from ai_svc.providers.fake import SUB_REASON_LABELS, FakeLLMClient
 
 __all__ = ["SUB_REASON_LABELS", "Completion", "FakeLLMClient", "LLMClient", "get_client"]
@@ -22,6 +22,8 @@ class LLMClient(Protocol):
     model: str
 
     def classify_ticket(self, data: TicketClassificationInput) -> Completion: ...
+
+    def plan_report_query(self, data: ReportQueryInput) -> Completion: ...
 
 
 def get_client(provider: str) -> LLMClient:

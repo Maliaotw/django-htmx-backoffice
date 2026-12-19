@@ -5,11 +5,16 @@
 """
 
 from .common import Completion, ErrorBody
+from .reports import ParamSpec, ReportQueryInput, ReportQueryPlan, ReportSpec
 from .tickets import SubReason, TicketClassification, TicketClassificationInput, TicketType
 
 __all__ = [
     "Completion",
     "ErrorBody",
+    "ParamSpec",
+    "ReportQueryInput",
+    "ReportQueryPlan",
+    "ReportSpec",
     "SubReason",
     "TicketClassification",
     "TicketClassificationInput",

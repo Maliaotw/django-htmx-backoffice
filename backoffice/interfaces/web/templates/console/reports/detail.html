@@ -5,6 +5,8 @@
 <script src="{% static 'js/vendor/echarts.min.js' %}"></script>
 <a class="btn btn-ghost btn-sm mb-2" href="{% url 'console:reports:center' %}">← 報表中心</a>
 <c-page-header title="{{ definition.title }}" subtitle="{{ definition.description }}" />
+{% if asked %}<p class="mb-3 rounded-box bg-primary/10 px-3 py-2 text-sm" data-testid="asked-from">你問的是「{{ asked.question }}」，AI 帶好了下面的條件，可以直接改。</p>{% endif %}
+{% if scope_note %}<p class="mb-3 text-sm text-base-content/70">{{ scope_note }}</p>{% endif %}
 <form id="report-params" method="get" class="mb-4 flex flex-wrap items-end gap-3 rounded-box border border-base-300 bg-base-100 p-3">
   {% for p, opts in options %}
   <label class="text-sm">{{ p.label }}
