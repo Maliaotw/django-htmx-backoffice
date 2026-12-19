@@ -1,0 +1,85 @@
+{% extends "shell/console.html" %}
+{% block title %}盤點 {{ count.number }}{% endblock %}
+{% block content %}
+<div id="sc-detail" hx-get="{{ request.path }}" hx-trigger="stocktakes:changed from:body" hx-select="#sc-detail" hx-target="this" hx-swap="outerHTML" hx-disinherit="*">
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:stocktakes:list' %}">← 盤點</a>
+  <h1 class="text-2xl font-semibold tabular-nums">{{ count.number }}</h1>
+  <c-badge tone="{{ count.status|count_tone }}">{{ count.get_status_display }}</c-badge>
+  <span class="text-sm text-base-content/70">{{ count.warehouse.name }} · {{ count.category.name|default:"整個倉庫" }}</span>
+  <div class="ml-auto flex flex-wrap gap-2">
+    {% if can_edit %}<button class="btn btn-primary btn-sm" hx-post="{% url 'console:stocktakes:submit' count.number %}" hx-swap="none">送審</button>{% endif %}
+    {% if can_approve %}<button class="btn btn-primary btn-sm" hx-post="{% url 'console:stocktakes:approve' count.number %}" hx-swap="none" hx-confirm="核准後會依差異調整 {{ diffs|length }} 個品項的庫存，確定嗎？">核准並調整庫存</button>
+    <button class="btn btn-sm" hx-get="{% url 'console:stocktakes:return' count.number %}" hx-target="#modal-content">退回重盤</button>{% endif %}
+    {% if can_cancel %}<button class="btn btn-ghost btn-sm text-error" hx-get="{% url 'console:stocktakes:cancel' count.number %}" hx-target="#modal-content">取消</button>{% endif %}
+  </div>
+</div>
+<ol class="steps steps-horizontal mb-4 w-full text-sm" aria-label="盤點步驟">
+  <li class="step step-primary">建立盤點單</li>
+  <li class="step {% if count.status != 'cancelled' %}step-primary{% endif %}" {% if count.status == "counting" %}aria-current="step"{% endif %}>填實盤數</li>
+  <li class="step {% if count.status == 'review' or count.status == 'approved' %}step-primary{% endif %}" {% if count.status == "review" %}aria-current="step"{% endif %}>差異審核</li>
+  <li class="step {% if count.status == 'approved' %}step-primary{% endif %}" {% if count.status == "approved" %}aria-current="step"{% endif %}>調整庫存</li>
+</ol>
+{% if count.status == "counting" %}
+<section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="sheet-h"
+         x-data="{ find(code) { const row = this.$root.querySelector(`[data-code='${CSS.escape(code)}'], [data-barcode='${CSS.escape(code)}']`); if (row) { const i = row.querySelector('input[name=counted]'); i.focus(); i.select(); } return !!row } }">
+  <div class="flex flex-wrap items-center gap-3 border-b border-base-300 px-4 py-2">
+    <h2 id="sheet-h" class="font-semibold">盤點表</h2>
+    <span id="count-progress" class="text-sm tabular-nums">已盤 {{ counted }} / {{ lines|length }}</span>
+    {% if can_edit %}
+    <label class="input input-sm ml-auto w-64"><span class="sr-only">掃條碼或輸入 SKU</span>{% icon "dot" %}
+      <input type="search" placeholder="掃條碼或輸入 SKU 後按 Enter" @keydown.enter.prevent="if (!find($event.target.value.trim())) { $event.target.setCustomValidity('找不到這個條碼'); $event.target.reportValidity() } else { $event.target.setCustomValidity(''); $event.target.value = '' }" autofocus></label>
+    {% endif %}
+  </div>
+  <p class="px-4 pt-2 text-xs text-base-content/70">數字一離開輸入框就存；按 Enter 跳到下一列。系統數是建單當下的在庫，盤點期間的進出貨不影響差異計算。</p>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">商品</th><th scope="col">SKU／條碼</th><th scope="col" class="text-right">系統數</th><th scope="col" class="w-40 text-right">實盤數</th><th scope="col" class="w-20"><span class="sr-only">儲存狀態</span></th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+      <tr data-code="{{ line.sku.code }}" data-barcode="{{ line.sku.barcode }}">
+        <td class="text-base">{{ line.sku.product.name }}{% if line.sku.options %}<div class="text-sm text-base-content/60">{{ line.sku.options_label }}</div>{% endif %}</td>
+        <td class="font-mono text-xs">{{ line.sku.code }}<div class="text-base-content/50">{{ line.sku.barcode }}</div></td>
+        <td class="text-right text-lg tabular-nums">{{ line.system_quantity }}</td>
+        <td>{% if can_edit %}
+          <form hx-post="{{ request.path }}" hx-target="#saved-{{ line.pk }}" hx-trigger="change" hx-swap="innerHTML">
+            {% csrf_token %}<input type="hidden" name="line" value="{{ line.pk }}">
+            <input class="input input-lg w-full text-right tabular-nums" type="number" min="0" inputmode="numeric" name="counted" value="{{ line.counted_quantity|default_if_none:'' }}"
+                   aria-label="{{ line.sku.code }} 實盤數" aria-describedby="saved-{{ line.pk }}"
+                   @keydown.enter.prevent="$el.dispatchEvent(new Event('change', {bubbles: true})); const rows = [...$root.querySelectorAll('input[name=counted]')]; const next = rows[rows.indexOf($el) + 1]; if (next) { next.focus(); next.select() }">
+          </form>
+          {% else %}<span class="text-lg tabular-nums">{{ line.counted_quantity|default_if_none:"—" }}</span>{% endif %}</td>
+        <td id="saved-{{ line.pk }}" class="text-xs" aria-live="polite"></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% else %}
+<section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="diff-h">
+  <div class="flex flex-wrap items-center gap-3 border-b border-base-300 px-4 py-2">
+    <h2 id="diff-h" class="font-semibold">差異</h2>
+    <span class="text-sm">{{ diffs|length }} 個品項有差異，淨差 <span class="tabular-nums">{{ net|signed }}</span> 件（共盤 {{ lines|length }} 個品項）</span>
+  </div>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">商品</th><th scope="col">SKU</th><th scope="col" class="text-right">系統數</th><th scope="col" class="text-right">實盤數</th><th scope="col" class="text-right">差異</th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+      <tr class="{% if line.difference %}bg-warning/10{% endif %}">
+        <td>{{ line.sku.product.name }}{% if line.sku.options %} <span class="text-xs text-base-content/60">{{ line.sku.options_label }}</span>{% endif %}</td>
+        <td class="font-mono text-xs">{{ line.sku.code }}</td>
+        <td class="text-right tabular-nums">{{ line.system_quantity }}</td>
+        <td class="text-right tabular-nums">{{ line.counted_quantity|default_if_none:"—" }}</td>
+        <td class="text-right tabular-nums {% if line.difference > 0 %}text-success{% elif line.difference < 0 %}text-error{% endif %}">{% if line.difference %}{{ line.difference|signed }}<span class="sr-only">{% if line.difference > 0 %}（盤盈）{% else %}（盤虧）{% endif %}</span>{% else %}<span class="text-base-content/40">相符</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if count.status == "approved" %}<p class="border-t border-base-300 px-4 py-2 text-sm text-base-content/70">{{ count.approved_by.name }} 在 <span class="tabular-nums">{{ count.approved_at|date:"Y/m/d H:i" }}</span> 核准；調整紀錄在<a class="link" href="{% url 'console:stock:movements' %}?q={{ count.number }}">庫存異動紀錄</a>。</p>{% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}

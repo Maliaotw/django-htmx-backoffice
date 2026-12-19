@@ -97,6 +97,26 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "domain 內：庫存只認得主檔"
+type = "layers"
+layers = [
+    "backoffice.domain.inventory",
+    "backoffice.domain.catalog | backoffice.domain.customers",
+]
+
+[[tool.importlinter.contracts]]
+name = "庫存和訂單、售後互不 import（要一起動的流程走 integration/flows 訂閱事件）"
+type = "forbidden"
+source_modules = ["backoffice.domain.inventory"]
+forbidden_modules = ["backoffice.domain.orders", "backoffice.domain.aftersales"]
+
+[[tool.importlinter.contracts]]
+name = "訂單和售後不 import 庫存"
+type = "forbidden"
+source_modules = ["backoffice.domain.orders", "backoffice.domain.aftersales"]
+forbidden_modules = ["backoffice.domain.inventory"]
+
+[[tool.importlinter.contracts]]
 name = "畫面與 API 互不 import"
 type = "independence"
 modules = [

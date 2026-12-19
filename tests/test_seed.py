@@ -21,6 +21,25 @@ def test_seed_demo_full_and_stale_guard(django_capture_on_commit_callbacks):
     assert Order.objects.filter(customer__number="C-000000").count() >= 3
     assert Ticket.objects.count() >= 300
     assert AISuggestionReview.objects.count() >= 200
+    # 庫存：流水帳累計等於結存，沒有負數；刻意低於安全庫存的有 5 個；進貨單各種狀態都有
+    from django.db.models import Sum
+
+    from backoffice.domain.inventory.models import PurchaseOrder, StockCount, StockLevel, StockMovement
+
+    for lv in StockLevel.objects.all():
+        agg = StockMovement.objects.filter(sku=lv.sku, warehouse=lv.warehouse).aggregate(
+            q=Sum("quantity"), r=Sum("reserved_delta")
+        )
+        assert (agg["q"], agg["r"]) == (lv.on_hand, lv.reserved)
+    assert not StockMovement.objects.filter(on_hand_after__lt=0).exists()
+    assert sum(1 for lv in StockLevel.objects.filter(warehouse__kind="normal") if lv.is_low) >= 3
+    assert set(PurchaseOrder.objects.values_list("status", flat=True)) >= {
+        "draft",
+        "ordered",
+        "partial",
+        "received",
+    }
+    assert set(StockCount.objects.values_list("status", flat=True)) == {"approved", "review"}
     state = DemoState.objects.get()
     first = state.last_reset_at
     # 示範權杖可以由密鑰重算，示範站頁面才能顯示

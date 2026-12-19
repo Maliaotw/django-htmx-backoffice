@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     # domain
     "backoffice.domain.catalog",
     "backoffice.domain.customers",
+    "backoffice.domain.inventory",
     "backoffice.domain.orders",
     "backoffice.domain.aftersales",
     # integration
@@ -193,7 +194,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "晴木選物 後台 API",
     "DESCRIPTION": (
-        "Django + htmx 後台模板的 REST API（第 1 期）。"
+        "Django + htmx 後台模板的 REST API（第 1 期售後、第 2 期庫存）。"
         "認證：同站 session，或 `Authorization: Bearer bo_pat_…`。"
         "每個操作的 `x-permission` 寫出需要的權限碼；有效權限 = 角色的碼 ∩ 權杖 scope。"
         "錯誤一律 application/problem+json。"
@@ -212,5 +213,9 @@ SPECTACULAR_SETTINGS = {
         "TicketStatusEnum": "backoffice.domain.aftersales.models.Ticket.Status",
         "OrderStatusEnum": "backoffice.domain.orders.models.Order.Status",
         "SkuStatusEnum": "backoffice.domain.catalog.models.SKU.Status",
+        "StockMovementTypeEnum": "backoffice.domain.inventory.models.StockMovement.Type",
+        "StockMovementReasonEnum": "backoffice.domain.inventory.models.StockMovement.Reason",
+        "PurchaseOrderStatusEnum": "backoffice.domain.inventory.models.PurchaseOrder.Status",
+        "WarehouseKindEnum": "backoffice.domain.inventory.models.Warehouse.Kind",
     },
 }

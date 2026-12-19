@@ -31,7 +31,7 @@ class NotificationListView(HtmxListView):
 
     @property
     def filters(self):
-        types = registry.notification_types()
+        types = registry.notification_types(self.request.user.identity)
         return (Filter("type", "類型", [(k, d.label) for k, d in types.items()]),)
 
     def get_queryset(self):
@@ -110,10 +110,13 @@ class ProfileView(RequiredPermMixin, View):
 
     def context(self, **extra):
         user = self.request.user
-        types = registry.notification_types()
+        types = registry.notification_types(user.identity)
         prefs = {k: notifications.channels_for(user, k) for k in types}
         codes = effective_codes(user)
         scope_labels = {"own_dept": "只看本部門", "dept_tree": "本部門與下層", "all": "全部"}
+        if user.identity == registry.PORTAL:
+            # 顧客沒有部門：前台的碼一律只看得到自己的資料
+            scope_labels = dict.fromkeys(scope_labels, "只看自己的")
         my_perms = [
             (p, scope_labels.get(grants(user).get(p.code), ""))
             for p in Permission.objects.filter(code__in=codes)
@@ -180,7 +183,10 @@ class ProfileView(RequiredPermMixin, View):
                 request, self.template_name + "#shipping", self.context(shipping_form=form), status=422
             )
         if section == "notifications":
-            prefs = {k: request.POST.getlist(f"pref_{k}") for k in registry.notification_types()}
+            prefs = {
+                k: request.POST.getlist(f"pref_{k}")
+                for k in registry.notification_types(request.user.identity)
+            }
             notifications.set_preferences(user, prefs)
             return done("已更新通知偏好")
         return HttpResponse(status=400)

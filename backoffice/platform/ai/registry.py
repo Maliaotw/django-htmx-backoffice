@@ -8,7 +8,7 @@ r.permission(
 )
 r.permission("ai.report.view", "看 AI 分類準確率", module=__name__)
 
-r.notification_type("ai.budget_exceeded", "AI 額度用完", module=__name__)
+r.notification_type("ai.budget_exceeded", "AI 額度用完", audiences=(r.SUPERADMIN,), module=__name__)
 
 r.setting(
     "ai.enabled",

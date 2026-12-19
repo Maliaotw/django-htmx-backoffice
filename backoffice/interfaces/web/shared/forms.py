@@ -20,5 +20,11 @@ class StyledFormMixin:
                 w.attrs.setdefault("class", "input w-full")
             if field.help_text:
                 w.attrs.setdefault("aria-describedby", f"id_{name}_help")
-            if self.is_bound and name in self.errors:
-                w.attrs["aria-invalid"] = "true"
+
+    def full_clean(self):
+        # 驗證完才標 aria-invalid；不能在 __init__ 裡讀 self.errors，否則子類別之後才設定的
+        # choices／queryset 還沒生效就先驗證了（錯誤會被快取）
+        super().full_clean()
+        for name in self._errors or {}:
+            if name in self.fields:
+                self.fields[name].widget.attrs["aria-invalid"] = "true"

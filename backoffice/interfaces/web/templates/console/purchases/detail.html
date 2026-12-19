@@ -1,0 +1,60 @@
+{% extends "shell/console.html" %}
+{% block title %}進貨單 {{ po.number }}{% endblock %}
+{% block content %}
+<div id="po-detail" hx-get="{{ request.path }}" hx-trigger="purchases:changed from:body" hx-select="#po-detail" hx-target="this" hx-swap="outerHTML" hx-disinherit="*">
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:purchases:list' %}">← 進貨單</a>
+  <h1 class="text-2xl font-semibold tabular-nums">{{ po.number }}</h1>
+  <c-badge tone="{{ po.status|po_tone }}">{{ po.get_status_display }}</c-badge>
+  <div class="ml-auto flex flex-wrap gap-2">
+    {% if po.status == "draft" and can_edit %}<button class="btn btn-primary btn-sm" hx-post="{% url 'console:purchases:order' po.number %}" hx-swap="none">下單</button>{% endif %}
+    {% if po.is_open and can_receive %}<button class="btn btn-primary btn-sm" hx-get="{% url 'console:purchases:receive' po.number %}" hx-target="#modal-content">收貨入庫</button>{% endif %}
+    {% if can_edit and po.status == "draft" or can_edit and po.status == "ordered" %}<button class="btn btn-ghost btn-sm text-error" hx-get="{% url 'console:purchases:cancel' po.number %}" hx-target="#modal-content">取消進貨單</button>{% endif %}
+  </div>
+</div>
+<div class="grid gap-4 lg:grid-cols-[1fr_320px]">
+  <div class="space-y-4">
+    <section class="rounded-box border border-base-300 bg-base-100" aria-labelledby="lines-h">
+      <div class="flex items-center gap-3 border-b border-base-300 px-4 py-2"><h2 id="lines-h" class="font-semibold">品項</h2><c-progress :value="received_pct" label="已收比例" /></div>
+      <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th scope="col">商品</th><th scope="col">SKU</th><th scope="col" class="text-right">訂購</th><th scope="col" class="text-right">已收</th><th scope="col" class="text-right">未收</th>{% if can_view_cost %}<th scope="col" class="text-right">進價</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for line in lines %}
+          <tr><td>{{ line.sku.product.name }}{% if line.sku.options %}<div class="text-xs text-base-content/60">{{ line.sku.options_label }}</div>{% endif %}</td>
+            <td class="font-mono text-xs">{{ line.sku.code }}</td><td class="text-right tabular-nums">{{ line.quantity_ordered }}</td>
+            <td class="text-right tabular-nums">{{ line.quantity_received }}</td><td class="text-right tabular-nums {% if line.outstanding_qty %}font-semibold{% endif %}">{{ line.outstanding_qty }}</td>
+            {% if can_view_cost %}<td class="text-right tabular-nums">{{ line.unit_cost|money }}</td>{% endif %}</tr>
+          {% endfor %}
+        </tbody>
+        {% if can_view_cost %}<tfoot><tr class="font-semibold"><td colspan="5" class="text-right">進貨總額</td><td class="text-right tabular-nums">{{ total_cost|money }}</td></tr></tfoot>{% endif %}
+      </table>
+      </div>
+    </section>
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="rc-h">
+      <h2 id="rc-h" class="font-semibold">收貨紀錄</h2>
+      <ul class="mt-2 divide-y divide-base-300 text-sm">
+        {% for r in receipts %}
+        <li class="py-2"><span class="tabular-nums font-medium">{{ r.number }}</span> · <span class="tabular-nums text-base-content/60">{{ r.created_at|date:"Y/m/d H:i" }}</span> · {{ r.received_by.name|default:"系統" }}
+          <div class="text-base-content/70">{% for l in r.lines.all %}{{ l.po_line.sku.code }} × {{ l.quantity }}{% if not forloop.last %}、{% endif %}{% endfor %}{% if r.note %}（{{ r.note }}）{% endif %}</div></li>
+        {% empty %}<li class="py-2 text-base-content/60">還沒有收貨。</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+  <aside class="space-y-4">
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="info-h">
+      <h2 id="info-h" class="font-semibold">資訊</h2>
+      <dl class="mt-2 grid grid-cols-[6rem_1fr] gap-y-1 text-sm">
+        <dt class="text-base-content/60">供應商</dt><dd>{{ po.supplier.name }}</dd>
+        <dt class="text-base-content/60">入庫倉</dt><dd>{{ po.warehouse.name }}</dd>
+        <dt class="text-base-content/60">預計到貨</dt><dd class="tabular-nums">{{ po.expected_at|date:"Y/m/d"|default:"—" }}</dd>
+        <dt class="text-base-content/60">建立</dt><dd>{{ po.created_by.name|default:"系統" }} · <span class="tabular-nums">{{ po.created_at|date:"m/d H:i" }}</span></dd>
+        <dt class="text-base-content/60">下單</dt><dd class="tabular-nums">{{ po.ordered_at|date:"Y/m/d H:i"|default:"—" }}</dd>
+        <dt class="text-base-content/60">全部入庫</dt><dd class="tabular-nums">{{ po.received_at|date:"Y/m/d H:i"|default:"—" }}</dd>
+        {% if po.note %}<dt class="text-base-content/60">備註</dt><dd>{{ po.note }}</dd>{% endif %}
+      </dl>
+    </section>
+  </aside>
+</div>
+</div>
+{% endblock %}

@@ -35,9 +35,10 @@ DEMO_ACCOUNTS = [
     ("customer", "顧客", "看自己的訂單、申請售後", "customer@demo.test"),
     ("agent", "客服專員", "處理指派給我的工單", "agent@demo.test"),
     ("cs_lead", "客服主管", "分派、核准、看團隊", "cs-lead@demo.test"),
-    ("warehouse", "倉管", "看訂單與商品（庫存功能在第 2 期）", "warehouse@demo.test"),
+    ("warehouse", "倉管", "北倉的庫存、收貨入庫、盤點", "warehouse@demo.test"),
+    ("purchaser", "採購", "進貨單、各倉庫存、低庫存補貨", "purchaser@demo.test"),
     ("sales", "業務", "看客戶與訂單（分群、專屬價在後續期）", "sales@demo.test"),
-    ("manager", "店長", "看全部報表與人員", "manager@demo.test"),
+    ("manager", "店長", "看全部報表與人員、核准盤點", "manager@demo.test"),
     ("superadmin", "超級管理員", "權限矩陣、稽核、系統設定", "superadmin@demo.test"),
 ]
 

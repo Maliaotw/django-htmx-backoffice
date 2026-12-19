@@ -215,9 +215,9 @@ def test_portal_profile_updates_shipping_info(demo, shop):
 
 
 def test_dashboard_explains_roles_waiting_for_later_phases(demo):
-    page = console(demo["warehouse"]).get("/console/").content.decode()
-    assert "主要工作在第 2 期上線" in page and "盤點" in page
-    assert "主要工作在" not in console(demo["agent"]).get("/console/").content.decode()
+    page = console(demo["sales"]).get("/console/").content.decode()
+    assert "還有工作在第 2、3 期陸續上線" in page and "代客下單" in page
+    assert "陸續上線" not in console(demo["agent"]).get("/console/").content.decode()
 
 
 def test_superadmin_demo_page_and_manual_reset(demo, monkeypatch):

@@ -1,4 +1,4 @@
-"""商品列表與編輯。成本欄位只有 catalog.sku.view_cost 看得到、改得到；庫存欄在第 2 期。"""
+"""商品列表與編輯。成本欄位只有 catalog.sku.view_cost 看得到、改得到；有庫存權限的人看得到可用庫存。"""
 
 from django.db.models import Q
 from django.http import Http404
@@ -7,6 +7,7 @@ from django.views import View
 
 from backoffice.domain.catalog import selectors, services
 from backoffice.domain.catalog.models import SKU, Category
+from backoffice.domain.inventory import selectors as inventory
 from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core.exceptions import DomainError
@@ -58,6 +59,11 @@ class ProductListView(HtmxListView):
         ctx = super().get_context_data(**kwargs)
         user = self.request.user
         ctx.update(can_view_cost=selectors.can_view_cost(user), can_edit=has_perm(user, "catalog.sku.edit"))
+        if has_perm(user, "inventory.stock.view"):
+            stock = inventory.sellable_by_sku(user, [s.pk for s in ctx["rows"]])
+            for s in ctx["rows"]:
+                s.available, s.low = stock.get(s.pk, (0, False))
+            ctx["can_view_stock"] = True
         return ctx
 
 
@@ -116,6 +122,9 @@ class ProductEditView(RequiredPermMixin, View):
                 "can_edit": has_perm(request.user, "catalog.sku.edit"),
                 "can_view_cost": selectors.can_view_cost(request.user),
                 "siblings": sku.product.skus.all(),
+                "stock_levels": inventory.levels_for_sku(request.user, sku)
+                if has_perm(request.user, "inventory.stock.view")
+                else None,
             },
             status=status,
         )

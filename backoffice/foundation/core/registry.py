@@ -68,6 +68,7 @@ class NotificationTypeDef:
     label: str
     default_channels: tuple[str, ...] = ("site",)
     app_label: str = ""
+    audiences: tuple[str, ...] = (CONSOLE,)  # 哪些身分會收到；個人偏好頁只列自己會收到的
 
 
 @dataclass(frozen=True)
@@ -168,9 +169,18 @@ def setting(
 
 
 def notification_type(
-    key: str, label: str, *, default_channels: tuple[str, ...] = ("site",), module: str | None = None
+    key: str,
+    label: str,
+    *,
+    default_channels: tuple[str, ...] = ("site",),
+    audiences: tuple[str, ...] = (CONSOLE,),
+    module: str | None = None,
 ) -> NotificationTypeDef:
-    definition = NotificationTypeDef(key, label, tuple(default_channels), _app_label_of(module))
+    if any(a not in IDENTITIES for a in audiences):
+        raise RegistryError(f"未知的身分：{audiences!r}")
+    definition = NotificationTypeDef(
+        key, label, tuple(default_channels), _app_label_of(module), tuple(audiences)
+    )
     _registry.notification_types[key] = definition
     return definition
 
@@ -191,8 +201,11 @@ def settings_defs() -> dict[str, SettingDef]:
     return dict(_registry.settings)
 
 
-def notification_types() -> dict[str, NotificationTypeDef]:
-    return dict(_registry.notification_types)
+def notification_types(identity: str | None = None) -> dict[str, NotificationTypeDef]:
+    """identity 給了就只回這個身分會收到的類型。"""
+    return {
+        k: d for k, d in _registry.notification_types.items() if identity is None or identity in d.audiences
+    }
 
 
 def scope_rules() -> dict[str, ScopeRule]:

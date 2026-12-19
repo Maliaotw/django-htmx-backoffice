@@ -1,0 +1,59 @@
+{% extends "shell/console.html" %}
+{% block title %}庫存異動紀錄{% endblock %}
+{% block content %}
+<c-page-header title="庫存異動紀錄" :count="page_obj.paginator.count" subtitle="唯讀帳本：每一次數量變動都在這裡，不能改也不能刪。">
+  <c-slot name="actions"><a class="btn btn-sm" href="{% url 'console:stock:list' %}">← 庫存總覽</a></c-slot>
+</c-page-header>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品、單據編號或備註"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  {% if sku_filter %}<input type="hidden" name="sku" value="{{ sku_filter }}"><a class="badge badge-outline gap-1" href="{% url 'console:stock:movements' %}">SKU {{ sku_filter }} {% icon "x" "size-3" %}<span class="sr-only">移除 SKU 篩選</span></a>{% endif %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+    {% if rows %}
+    <table class="table table-zebra">
+      <caption class="sr-only">庫存異動紀錄，共 {{ page_obj.paginator.count }} 筆</caption>
+      <thead><tr>
+        <c-th key="created_at" label="時間" /><th scope="col">SKU</th><th scope="col">倉庫</th><th scope="col">類型</th>
+        <c-th key="quantity" label="在庫變動" /><th scope="col" class="text-right">保留變動</th><th scope="col" class="text-right">異動後在庫</th>
+        <th scope="col">來源單據</th><th scope="col">操作者</th>
+      </tr></thead>
+      <tbody>
+        {% for m in rows %}
+        <tr>
+          <td class="whitespace-nowrap text-sm tabular-nums">{{ m.created_at|date:"Y/m/d H:i" }}</td>
+          <td><span class="font-mono text-xs">{{ m.sku.code }}</span><div class="text-xs text-base-content/60">{{ m.sku.product.name }}</div></td>
+          <td class="text-sm">{{ m.warehouse.name }}</td>
+          <td class="text-sm">{{ m.get_type_display }}{% if m.reason %}<div class="text-xs text-base-content/60">{{ m.get_reason_display }}{% if m.note %}：{{ m.note }}{% endif %}</div>{% elif m.note %}<div class="text-xs text-base-content/60">{{ m.note }}</div>{% endif %}</td>
+          <td class="text-right tabular-nums {% if m.quantity > 0 %}text-success{% elif m.quantity < 0 %}text-error{% endif %}">{% if m.quantity %}{{ m.quantity|signed }}<span class="sr-only">{% if m.quantity > 0 %}（增加）{% else %}（減少）{% endif %}</span>{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
+          <td class="text-right tabular-nums text-sm">{% if m.reserved_delta %}{{ m.reserved_delta|signed }}{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
+          <td class="text-right tabular-nums">{{ m.on_hand_after }}</td>
+          <td class="text-sm">{% if m.source_type == "purchase_order" %}<a class="link link-hover tabular-nums" href="{% url 'console:purchases:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% elif m.source_type == "stock_count" %}<a class="link link-hover tabular-nums" href="{% url 'console:stocktakes:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% elif m.source_type == "order" %}<a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% elif m.source_type == "ticket" %}<a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% else %}<span class="tabular-nums">{{ m.source_ref|default:"—" }}</span>{% endif %}</td>
+          <td class="text-sm">{{ m.actor.name|default:"系統" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% elif q or active_filters or sku_filter %}<c-no-results />
+    {% else %}<c-empty title="還沒有異動">進貨、出貨、調整、盤點都會在這裡留下一筆。</c-empty>{% endif %}
+  </div>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "shell/console.html" %}
+{% block title %}建立進貨單{% endblock %}
+{% block content %}
+<div class="mb-4 flex items-center gap-3">
+  <a class="btn btn-ghost btn-sm" href="{% url 'console:purchases:list' %}">← 進貨單</a>
+  <h1 class="text-2xl font-semibold">建立進貨單</h1>
+</div>
+<form method="post" class="space-y-4" novalidate
+      x-data='{ lines: {{ lines|json_attr }}, add() { this.lines.push({sku: "", quantity: ""}) }, remove(i) { this.lines.splice(i, 1); if (!this.lines.length) this.add() } }'>
+  {% csrf_token %}
+  {% if line_errors or form.non_field_errors %}
+  <div class="alert alert-error alert-soft" role="alert"><ul class="list-disc pl-4 text-sm">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for e in line_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-head">
+    <h2 id="h-head" class="mb-2 font-semibold">表頭</h2>
+    <div class="grid gap-x-4 sm:grid-cols-2">{% for field in form %}<c-field :field="field" />{% endfor %}</div>
+  </section>
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-lines">
+    <h2 id="h-lines" class="mb-2 font-semibold">品項</h2>
+    <datalist id="sku-options">{% for s in skus %}<option value="{{ s.code }}">{{ s.product.name }}{% if s.options %} {{ s.options_label }}{% endif %}</option>{% endfor %}</datalist>
+    <table class="table">
+      <thead><tr><th scope="col">SKU</th><th scope="col" class="w-32">數量</th><th scope="col" class="w-16"><span class="sr-only">刪除</span></th></tr></thead>
+      <tbody>
+        <template x-for="(line, i) in lines" :key="i">
+          <tr>
+            <td><input class="input input-sm w-full font-mono" name="line_sku" list="sku-options" x-model="line.sku" :aria-label="'第 ' + (i + 1) + ' 列 SKU'" placeholder="輸入或選擇 SKU"></td>
+            <td><input class="input input-sm w-full text-right" name="line_qty" type="number" min="1" inputmode="numeric" x-model="line.quantity" :aria-label="'第 ' + (i + 1) + ' 列數量'"></td>
+            <td><button type="button" class="btn btn-ghost btn-xs" @click="remove(i)" :aria-label="'刪除第 ' + (i + 1) + ' 列'">{% icon "x" %}</button></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+    <button type="button" class="btn btn-sm mt-2" @click="add()">加一列</button>
+    <p class="mt-2 text-xs text-base-content/60">進價預設帶 SKU 的成本；同一個 SKU 填兩列會合併。</p>
+  </section>
+  <div class="flex justify-end gap-2">
+    <a class="btn btn-ghost" href="{% url 'console:purchases:list' %}">取消</a>
+    <button class="btn btn-primary">存成草稿</button>
+  </div>
+</form>
+{% endblock %}

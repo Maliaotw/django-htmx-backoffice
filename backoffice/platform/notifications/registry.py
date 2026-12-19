@@ -1,6 +1,6 @@
 from backoffice.foundation.core import registry as r
 
-r.notification_type("system.announcement", "系統公告")
+r.notification_type("system.announcement", "系統公告", audiences=(r.PORTAL, r.CONSOLE, r.SUPERADMIN))
 r.scope_rule("notifications.notification", owner_field="recipient")
 
 r.setting(

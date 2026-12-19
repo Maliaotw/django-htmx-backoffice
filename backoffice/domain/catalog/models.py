@@ -80,3 +80,20 @@ class SKU(SoftDeleteModel):
     @property
     def is_active(self) -> bool:
         return self.status == self.Status.ACTIVE
+
+
+class Supplier(TimeStampedModel):
+    """供應商：採購單的對象。"""
+
+    code = models.CharField("代碼", max_length=20, unique=True)
+    name = models.CharField("名稱", max_length=100)
+    contact = models.CharField("聯絡人", max_length=100, blank=True)
+    lead_days = models.PositiveSmallIntegerField("平均交期（天）", default=7)
+    is_active = models.BooleanField("往來中", default=True)
+
+    class Meta:
+        ordering = ["code"]
+        verbose_name = "供應商"
+
+    def __str__(self):
+        return self.name
