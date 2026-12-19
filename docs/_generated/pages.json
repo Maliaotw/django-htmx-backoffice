@@ -40,6 +40,16 @@
     "feature": ""
   },
   {
+    "url_name": "console:customers:interaction-create",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/customers/<str:number>/interactions/new/",
+    "required_perm": "customers.interaction.create",
+    "perm_name": "新增客戶互動紀錄",
+    "menu": "",
+    "feature": ""
+  },
+  {
     "url_name": "console:customers:list",
     "realm": "console",
     "realm_label": "後台",
@@ -547,6 +557,26 @@
     "required_perm": "aftersales.ticket.view",
     "perm_name": "檢視工單",
     "menu": "售後／退換貨進度",
+    "feature": ""
+  },
+  {
+    "url_name": "console:segments:index",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/segments/",
+    "required_perm": "customers.segment.view",
+    "perm_name": "看客戶分群",
+    "menu": "客戶／客戶分群",
+    "feature": ""
+  },
+  {
+    "url_name": "console:segments:recompute",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/segments/recompute/",
+    "required_perm": "customers.segment.recompute",
+    "perm_name": "手動重算客戶分群",
+    "menu": "",
     "feature": ""
   },
   {

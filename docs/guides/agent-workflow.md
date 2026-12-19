@@ -47,26 +47,42 @@ audience: developer
 標題 `type(scope): 摘要`。內文依序是 Why、What changed、Scope、Tradeoffs、Blast Radius、Verification，
 沒內容的省略。Verification 要寫在哪個畫面點了什麼、審查找到什麼、怎麼處理。
 
-## 在 Claude Code 使用 pstack 原版
+## 專案建議的 Claude Code plugin
 
-`AGENTS.md` 是精簡改寫版，不裝任何東西也照它做。要用原版的技能（例如 `/pstack:interrogate` 真的開多個審查代理）：
+`.claude/settings.json` 登記了三個市集，並建議啟用下面這些 plugin。用 Claude Code 打開這個資料夾並信任它時會詢問要不要安裝，
+裝不裝由你決定；沒裝也照 `AGENTS.md` 做。
 
-1. 用 Claude Code 打開這個資料夾並信任它。`.claude/settings.json` 已登記 `cursor-plugins` 市集並建議啟用 `pstack@cursor-plugins`，
-   Claude Code 會詢問要不要安裝；要不要裝由你決定。也可以手動：
+| plugin | 來源與授權 | 用在哪 |
+| --- | --- | --- |
+| `pstack@cursor-plugins` | Lauren Tan，MIT（`cursor/plugins` 的 `pstack/LICENSE`） | 依任務挑流程、`architect` 先設計、`interrogate` 多角度審查、產生驗證技能 |
+| `django-expert`、`django-celery-expert`、`cdrf-expert`、`django-safe-migration`、`django-reviewer`（`@django-ai-plugins`） | Vinta Software，MIT | Django／DRF／Celery 的寫法、Postgres 安全 migration、Django 變更審查 |
+| `pyright-lsp@claude-plugins-official` | Anthropic 官方 | 寫 Python 時即時看到型別錯誤 |
 
-    ```text
-    /plugin marketplace add cursor/plugins
-    /plugin install pstack@cursor-plugins
-    ```
+手動安裝：
 
-2. 執行 `/pstack:setup-pstack` 選各角色的模型與推理強度。它寫在你自己的 `~/.claude/rules/`，不會進 repo。
-3. 開新的工作階段，先用唯讀問題試：`/pstack:poteto-mode 這個專案的測試指令怎麼跑？不要改任何檔案。`
+```text
+/plugin marketplace add cursor/plugins
+/plugin marketplace add vintasoftware/django-ai-plugins
+/plugin install pstack@cursor-plugins
+/plugin install django-reviewer@django-ai-plugins    # 其他四個 Vinta plugin 同樣寫法
+/plugin install pyright-lsp@claude-plugins-official
+```
 
-常用的幾個：`/pstack:poteto-mode`（依任務挑流程）、`/pstack:architect`（先設計形狀）、`/pstack:interrogate`（多角度審查目前分支的 diff）、
-`/pstack:how`、`/pstack:why`（追現況與歷史原因）。
+**pstack 的預算。** 執行 `/pstack:setup-pstack` 選各角色的模型與推理強度，它寫在你自己的 `~/.claude/rules/pstack-models.md`，不進 repo。
+建議選 `medium — high reasoning` 或 `small — medium reasoning`；預設的審查小組會派一席 Fable，用量很大，可以在設定裡拿掉。
+
+**pyright。** `pyright-lsp` 需要 `pyright-langserver`，已經放在 dev 依賴（`uv sync` 就有），型別資訊來自 `django-types`。
+設定在 `pyrightconfig.json`（basic 模式，排除 migration）。目前還有不少 Django 動態屬性造成的錯誤，所以 CI 先不擋，
+只當寫碼時的即時提示；要看全部可以跑 `uv run pyright`。
+
+常用指令：`/pstack:poteto-mode`（依任務挑流程）、`/pstack:architect`、`/pstack:interrogate`（審目前分支的 diff）、
+`/pstack:how`、`/pstack:why`、`/django-reviewer:django-reviewer`。先用唯讀問題試：`/pstack:poteto-mode 這個專案的測試指令怎麼跑？不要改任何檔案。`
+
+**雲端工作階段。** 雲端容器每次重建，plugin 要重新裝；裝在容器時是使用者範圍（`claude plugin install …`），新開的工作階段才會載入。
 
 ## 沒有採用的部分
 
 - 指定模型與推理強度的設定：每個人的帳號不同，由 `setup-pstack` 寫在個人設定，不放 repo。
+- 沒有把任何 plugin 的技能檔複製進 repo：用市集引用，版本跟著上游更新。
 - Cursor 專用的功能（Automations、Bugbot、雲端代理）和 `cursor-team-kit` 的指令：這個專案用 GitHub Actions 與 PR 審查。
 - 「不能復原的動作先問」照本專案更嚴的規則：刪正式資料、對外發訊息、花錢、改帳號或部署平台設定都要先問人。

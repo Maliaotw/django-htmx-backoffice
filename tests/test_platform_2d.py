@@ -16,7 +16,7 @@ from backoffice.platform.dataio.models import ImportJob
 from backoffice.platform.dataio.reports import InvalidParams
 from backoffice.platform.sysconfig import services as sysconfig
 from backoffice.platform.tasks.models import TaskRun
-from tests.conftest import login_as
+from tests.conftest import login_as, make_role, make_staff
 from tests.test_inventory import stock
 
 pytestmark = pytest.mark.django_db
@@ -83,7 +83,10 @@ def test_report_center_pages_and_export(demo, shop, warehouses, run_on_commit):
     content = run.result_file.read().decode()
     assert content.startswith("\ufeff子原因,工單數,占比")
     # 沒有匯出權限的人看不到按鈕、也不能直接打
-    sales = login_as(Client(), demo["sales"])
+    viewer = make_staff(
+        "viewer@demo.test", roles=[make_role("report-viewer", ["dataio.report.view", "orders.order.view"])]
+    )
+    sales = login_as(Client(), viewer)
     assert "匯出 CSV" not in sales.get("/console/reports/sales.daily_revenue/").content.decode()
     assert sales.post("/console/reports/sales.daily_revenue/export/", **HX).status_code == 403
 

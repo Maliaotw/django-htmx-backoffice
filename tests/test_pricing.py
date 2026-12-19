@@ -247,8 +247,8 @@ def test_order_create_page_quote_and_submit(demo, shop, biz):
 
 def test_customer_page_shows_price_rules(demo, shop, biz):
     rule(demo["sales"], name="鹿角專屬", kind="customer", customer=biz["customer"], percent_off=Decimal("5"))
-    html = login_as(Client(), demo["sales"]).get("/console/customers/C-000900/").content.decode()
-    assert "專屬價格" in html and "鹿角專屬" in html and "建立專屬價" in html
+    html = login_as(Client(), demo["sales"]).get("/console/customers/C-000900/?tab=prices").content.decode()
+    assert "適用價格" in html and "鹿角專屬" in html and "建立專屬價" in html
 
 
 def test_api_price_rules_and_quote(demo, shop, biz):

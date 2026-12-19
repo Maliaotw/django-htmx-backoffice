@@ -214,10 +214,10 @@ def test_portal_profile_updates_shipping_info(demo, shop):
     assert "手機與收件地址" not in console(demo["agent"]).get("/console/me/").content.decode()
 
 
-def test_dashboard_explains_roles_waiting_for_later_phases(demo):
+def test_dashboard_no_longer_says_sales_work_is_coming(demo):
+    # 第 3 期上線後業務的主要工作（分群、客戶 360）都在了，儀表板不再說「陸續上線」
     page = console(demo["sales"]).get("/console/").content.decode()
-    assert "還有工作在第 3 期陸續上線" in page and "RFM" in page
-    assert "陸續上線" not in console(demo["agent"]).get("/console/").content.decode()
+    assert "陸續上線" not in page and "客戶分群" in page
 
 
 def test_superadmin_demo_page_and_manual_reset(demo, monkeypatch):

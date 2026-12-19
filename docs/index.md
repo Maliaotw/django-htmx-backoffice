@@ -9,14 +9,14 @@ audience: user
 # 晴木選物後台說明文件
 
 這是 django-htmx-backoffice 的說明文件。示範情境是一家虛構的台灣網路商店「晴木選物」：顧客在前台申請退換貨，
-客服、倉管、業務、主管在後台處理售後、庫存和價格，系統管理者在超級管理員介面管權限和設定。
+客服、倉管、業務、主管在後台處理售後、庫存、價格和客戶關係，系統管理者在超級管理員介面管權限和設定。
 
 系統每個畫面的頁首都有「說明」，按下去會直接打開記載那個畫面的頁面。
 
 ## 我要用系統
 
 - 第一次來：[開始使用](getting-started/index.md)，再看 [三個入口與權限](getting-started/concepts.md)。
-- 想照著做一件事：[情境教學](manual/scenarios/index.md)，例如顧客退貨到退款結案、業務建客戶專屬價。
+- 想照著做一件事：[情境教學](manual/scenarios/index.md)，例如顧客退貨到退款結案、業務建客戶專屬價、業務從分群找回流客戶。
 - 想知道某個畫面每個欄位和按鈕：[前台](manual/portal/index.md)、[後台](manual/console/index.md)、[超級管理員](manual/superadmin/index.md)。
 - 看到看不懂的訊息：[錯誤訊息總表](appendix/errors.md)。
 

@@ -54,6 +54,8 @@ ROLES = [
             "pricing.quote.run",
             "customers.customer.view",
             *CATALOG_VIEW,
+            "customers.interaction.view",
+            "customers.interaction.create",
         ],
     ),
     (
@@ -76,6 +78,9 @@ ROLES = [
             "accounts.user.view",
             "dataio.report.view",
             "dataio.export.run",
+            "customers.segment.view",
+            "customers.interaction.view",
+            "customers.interaction.create",
         ],
     ),
     (
@@ -110,6 +115,11 @@ ROLES = [
             "pricing.quote.run",
             *CATALOG_VIEW,
             "dataio.report.view",
+            "customers.segment.view",
+            "customers.interaction.view",
+            "customers.interaction.create",
+            "customers.segment.recompute",
+            "dataio.export.run",
         ],
     ),
     (
@@ -145,6 +155,9 @@ ROLES = [
             "dataio.report.view",
             "dataio.export.run",
             "dataio.import.run",
+            "customers.segment.view",
+            "customers.segment.recompute",
+            "customers.interaction.view",
         ],
     ),
     (
@@ -166,6 +179,7 @@ ROLES = [
             "sysconfig.setting.view",
             "dataio.report.view",
             "dataio.export.run",
+            "customers.segment.view",
         ],
     ),
     (

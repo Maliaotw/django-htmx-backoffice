@@ -85,7 +85,7 @@
         "/customers": {
             "get": {
                 "operationId": "listCustomers",
-                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。\n\n客戶 360（overview）跟後台客戶頁共用 integration.crm.overview：工單只列呼叫者範圍內的，\n互動、分群、價格規則各要自己的權限碼，沒有就回 null；個資一律遮罩。",
                 "summary": "客戶列表（個資遮罩）",
                 "parameters": [
                     {
@@ -159,7 +159,7 @@
         "/customers/{customer_id}": {
             "get": {
                 "operationId": "getCustomer",
-                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。\n\n客戶 360（overview）跟後台客戶頁共用 integration.crm.overview：工單只列呼叫者範圍內的，\n互動、分群、價格規則各要自己的權限碼，沒有就回 null；個資一律遮罩。",
                 "summary": "單一客戶",
                 "parameters": [
                     {
@@ -189,6 +189,168 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/CustomerOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.customer.view"
+            }
+        },
+        "/customers/{customer_id}/interactions": {
+            "get": {
+                "operationId": "listCustomerInteractions",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。\n\n客戶 360（overview）跟後台客戶頁共用 integration.crm.overview：工單只列呼叫者範圍內的，\n互動、分群、價格規則各要自己的權限碼，沒有就回 null；個資一律遮罩。",
+                "summary": "客戶的互動紀錄（新的在前）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "customer_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedInteractionOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.interaction.view"
+            },
+            "post": {
+                "operationId": "createCustomerInteraction",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。\n\n客戶 360（overview）跟後台客戶頁共用 integration.crm.overview：工單只列呼叫者範圍內的，\n互動、分群、價格規則各要自己的權限碼，沒有就回 null；個資一律遮罩。",
+                "summary": "新增互動紀錄",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "customer_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InteractionInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InteractionInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InteractionInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InteractionOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.interaction.create"
+            }
+        },
+        "/customers/{customer_id}/overview": {
+            "get": {
+                "operationId": "getCustomerOverview",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。\n\n客戶 360（overview）跟後台客戶頁共用 integration.crm.overview：工單只列呼叫者範圍內的，\n互動、分群、價格規則各要自己的權限碼，沒有就回 null；個資一律遮罩。",
+                "summary": "客戶 360：訂單、工單、互動、分群、適用價格規則",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "customer_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OverviewOut"
                                 }
                             }
                         },
@@ -2246,6 +2408,117 @@
                     }
                 },
                 "x-permission": "inventory.return.inspect"
+            }
+        },
+        "/segments": {
+            "get": {
+                "operationId": "listSegments",
+                "description": "RFM 分群：最近一次計算的各群人數，以及某一群的客戶（個資遮罩）。",
+                "summary": "各分群人數（最近一次計算）",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedSegmentSummaryOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.segment.view"
+            }
+        },
+        "/segments/{key}/customers": {
+            "get": {
+                "operationId": "listSegmentCustomers",
+                "description": "RFM 分群：最近一次計算的各群人數，以及某一群的客戶（個資遮罩）。",
+                "summary": "某一分群的客戶（依消費分數高到低）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "key",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[^/]+$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedSegmentMemberOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.segment.view"
             }
         },
         "/skus": {
@@ -4353,6 +4626,104 @@
                     "line_id"
                 ]
             },
+            "InteractionInRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/InteractionKindEnum"
+                    },
+                    "summary": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "body": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 4000
+                    },
+                    "occurred_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "follow_up_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "kind",
+                    "summary"
+                ]
+            },
+            "InteractionKindEnum": {
+                "enum": [
+                    "call_in",
+                    "call_out",
+                    "email",
+                    "visit",
+                    "note"
+                ],
+                "type": "string",
+                "description": "* `call_in` - 來電\n* `call_out` - 去電\n* `email` - Email\n* `visit` - 業務拜訪\n* `note` - 備註"
+            },
+            "InteractionOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/InteractionKindEnum"
+                            }
+                        ],
+                        "title": "類型"
+                    },
+                    "summary": {
+                        "type": "string",
+                        "title": "摘要",
+                        "maxLength": 120
+                    },
+                    "body": {
+                        "type": "string",
+                        "title": "內容"
+                    },
+                    "occurred_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "發生時間"
+                    },
+                    "follow_up_on": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "title": "待追蹤日期"
+                    },
+                    "created_by": {
+                        "type": "string",
+                        "nullable": true,
+                        "default": ""
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "建立時間"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "id",
+                    "kind",
+                    "summary"
+                ]
+            },
             "MeOut": {
                 "type": "object",
                 "properties": {
@@ -4890,6 +5261,50 @@
                 "type": "string",
                 "description": "* `pending_payment` - 待付款\n* `paid` - 已付款\n* `picking` - 揀貨中\n* `shipped` - 已出貨\n* `completed` - 已完成\n* `cancelled` - 已取消"
             },
+            "OverviewOut": {
+                "type": "object",
+                "properties": {
+                    "customer": {
+                        "$ref": "#/components/schemas/CustomerOut"
+                    },
+                    "stats": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "description": "total、orders、last、avg、return_rate"
+                    },
+                    "segment": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SegmentOut"
+                            }
+                        ],
+                        "nullable": true,
+                        "description": "沒有 customers.segment.view 時是 null"
+                    },
+                    "price_rules": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RuleOut"
+                        },
+                        "nullable": true,
+                        "description": "沒有 pricing.rule.view 時是 null"
+                    },
+                    "timeline": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineOut"
+                        },
+                        "description": "訂單、你範圍內的工單、互動紀錄（有權限才列），新的在前"
+                    }
+                },
+                "required": [
+                    "customer",
+                    "price_rules",
+                    "segment",
+                    "stats",
+                    "timeline"
+                ]
+            },
             "POLineInRequest": {
                 "type": "object",
                 "properties": {
@@ -5029,6 +5444,32 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ImportOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedInteractionOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InteractionOut"
                         }
                     }
                 }
@@ -5258,6 +5699,58 @@
                     }
                 }
             },
+            "PaginatedSegmentMemberOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SegmentMemberOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedSegmentSummaryOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SegmentSummaryOut"
+                        }
+                    }
+                }
+            },
             "PaginatedSkuOutList": {
                 "type": "object",
                 "required": [
@@ -5387,6 +5880,11 @@
                     "tier": {
                         "type": "string",
                         "default": ""
+                    },
+                    "segment": {
+                        "type": "string",
+                        "default": "",
+                        "description": "分群代碼，例如 at_risk（分群活動才要填）"
                     },
                     "category": {
                         "type": "string",
@@ -5712,6 +6210,11 @@
                         "type": "string",
                         "default": ""
                     },
+                    "segment": {
+                        "type": "string",
+                        "default": "",
+                        "description": "分群代碼，例如 at_risk（分群活動才要填）"
+                    },
                     "category": {
                         "type": "string",
                         "default": "",
@@ -5767,10 +6270,11 @@
                 "enum": [
                     "customer",
                     "tier",
-                    "quantity"
+                    "quantity",
+                    "segment"
                 ],
                 "type": "string",
-                "description": "* `customer` - 客戶專屬價\n* `tier` - 等級折扣\n* `quantity` - 數量級距"
+                "description": "* `customer` - 客戶專屬價\n* `tier` - 等級折扣\n* `quantity` - 數量級距\n* `segment` - 分群活動"
             },
             "PriceRuleOut": {
                 "type": "object",
@@ -5828,6 +6332,12 @@
                         "type": "string",
                         "title": "適用等級",
                         "maxLength": 10
+                    },
+                    "segment": {
+                        "type": "string",
+                        "title": "適用分群",
+                        "description": "依客戶目前的 RFM 分群套用；分群每晚重算",
+                        "maxLength": 20
                     },
                     "category": {
                         "type": "string",
@@ -6493,6 +7003,184 @@
                     "decision"
                 ]
             },
+            "RuleOut": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "discount_label": {
+                        "type": "string"
+                    },
+                    "target_label": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "discount_label",
+                    "kind",
+                    "name",
+                    "number",
+                    "target_label"
+                ]
+            },
+            "SegmentMemberOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "tier": {
+                        "type": "string"
+                    },
+                    "recency_days": {
+                        "type": "integer"
+                    },
+                    "frequency": {
+                        "type": "integer"
+                    },
+                    "monetary": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$"
+                    },
+                    "r": {
+                        "type": "integer"
+                    },
+                    "f": {
+                        "type": "integer"
+                    },
+                    "m": {
+                        "type": "integer"
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "遮罩"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "description": "遮罩"
+                    }
+                },
+                "required": [
+                    "email",
+                    "f",
+                    "frequency",
+                    "id",
+                    "m",
+                    "monetary",
+                    "name",
+                    "number",
+                    "phone",
+                    "r",
+                    "recency_days",
+                    "tier"
+                ]
+            },
+            "SegmentOut": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "r": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "f": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "m": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "上一次計算時的分群；沒變就是 null"
+                    },
+                    "explanation": {
+                        "type": "string"
+                    },
+                    "scored_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "explanation",
+                    "f",
+                    "key",
+                    "label",
+                    "m",
+                    "previous",
+                    "r",
+                    "scored_at"
+                ]
+            },
+            "SegmentSummaryOut": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "rule": {
+                        "type": "string"
+                    },
+                    "meaning": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "share": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "佔有消費客戶的百分比"
+                    },
+                    "avg_monetary": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,10}(?:\\.\\d{0,2})?$",
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "action",
+                    "avg_monetary",
+                    "count",
+                    "key",
+                    "label",
+                    "meaning",
+                    "rule",
+                    "share"
+                ]
+            },
             "ShipInRequest": {
                 "type": "object",
                 "properties": {
@@ -7147,6 +7835,35 @@
                 ],
                 "type": "string",
                 "description": "* `regular` - 一般\n* `silver` - 銀卡\n* `gold` - 金卡\n* `business` - 企業客戶"
+            },
+            "TimelineOut": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "description": "order（訂單）、ticket（工單）或 interaction（互動紀錄）"
+                    },
+                    "at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "at",
+                    "detail",
+                    "kind",
+                    "number",
+                    "title"
+                ]
             },
             "TokenInfo": {
                 "type": "object",

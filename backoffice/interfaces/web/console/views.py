@@ -18,11 +18,6 @@ from backoffice.platform.tasks.models import TaskRun
 PAID = [Order.Status.PAID, Order.Status.PICKING, Order.Status.SHIPPED, Order.Status.COMPLETED]
 RANGES = {"1": ("今天", 1), "7": ("7 天", 7), "30": ("30 天", 30)}
 
-# 示範站：主要工作還在後續期的角色，儀表板直接說清楚，免得以為選單漏做
-COMING_UP = {
-    "sales": ("第 3 期", ["RFM 客戶分群與客戶 360"]),
-}
-
 
 def _greeting() -> str:
     hour = timezone.localtime().hour
@@ -60,10 +55,6 @@ class DashboardView(RequiredPermMixin, TemplateView):
             perm_count=len(effective_codes(user)),
             recent_runs=mine[:5],
         )
-        from django.conf import settings
-
-        if settings.DEMO_MODE:
-            ctx["coming_up"] = [COMING_UP[r.key] for r in user.roles.all() if r.key in COMING_UP]
         if has_perm(user, "aftersales.ticket.view"):
             qs = tickets.tickets_for(user)
             ctx["ticket_cards"] = {
@@ -122,6 +113,16 @@ class DashboardView(RequiredPermMixin, TemplateView):
                 .filter(status="pending_approval")
                 .exclude(created_by=user)
                 .order_by("created_at")[:5]
+            )
+        if has_perm(user, "customers.segment.view"):
+            from backoffice.domain.customers import selectors as customers
+            from backoffice.domain.customers.models import Customer
+
+            cards = {c["segment"].key: c for c in customers.segment_overview()}
+            ctx["segment_cards"] = [cards[k] for k in ("champions", "loyal", "at_risk", "new") if k in cards]
+            # 即將流失的高價值客戶：在「需喚回」裡消費分數最高的
+            ctx["at_risk_top"] = list(
+                Customer.objects.filter(segment="at_risk").order_by("-m_score", "r_score", "number")[:5]
             )
         if has_perm(user, "ai.report.view"):
             acc = tickets.ai_accuracy(user, days=days if days > 1 else 7)

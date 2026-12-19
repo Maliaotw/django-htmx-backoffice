@@ -32,6 +32,7 @@
       <div x-on:change="kind = $event.target.value"><c-field :field="form.kind" /></div>
       <div x-show="kind === 'customer'"><c-field :field="form.customer" /></div>
       <div x-show="kind === 'tier'"><c-field :field="form.tier" /></div>
+      <div x-show="kind === 'segment'"><c-field :field="form.segment" /></div>
       <c-field :field="form.discount" />
       <c-field :field="form.category" />
       <c-field :field="form.sku" />

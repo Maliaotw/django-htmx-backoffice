@@ -4,8 +4,10 @@
 人看的完整版在文件站「開發 → AI 代理工作流」（`docs/guides/agent-workflow.md`）。
 
 工作流參考 [pstack](https://github.com/cursor/plugins/tree/main/pstack)（Lauren Tan，MIT License）的 poteto-mode 與 playbook，
-這裡是依本專案改寫的摘要，不是原文。要用原版：信任這個資料夾後，Claude Code 會依 `.claude/settings.json` 提示安裝
-`pstack@cursor-plugins`；裝不裝由你決定，沒裝也照這份做。
+這裡是依本專案改寫的摘要，不是原文。`.claude/settings.json` 建議安裝 pstack、Vinta 的 Django 技能包（MIT）和 pyright-lsp；
+裝不裝由你決定，沒裝也照這份做。裝了的話：設計用 `/pstack:architect`、合併前用 `/pstack:interrogate`，
+Django／DRF／Celery／migration 的寫法參考 `django-expert`、`cdrf-expert`、`django-celery-expert`、`django-safe-migration`，
+審查加跑 `django-reviewer`。
 
 ## 先決定這是哪一種工作
 

@@ -1,5 +1,5 @@
 ---
-summary: 六個業務模組和三個整合模組各自擁有的資料、狀態、規則和畫面
+summary: 六個業務模組和四個整合模組各自擁有的資料、狀態、規則和畫面
 kind: explanation
 status: stable
 updated: 2026-12-19
@@ -8,7 +8,7 @@ audience: developer
 
 # 業務模組
 
-這份文件說明 `backoffice/domain/` 底下六個業務模組，以及 `backoffice/integration/` 底下三個整合模組：
+這份文件說明 `backoffice/domain/` 底下六個業務模組，以及 `backoffice/integration/` 底下四個整合模組（flows、crm、reporting、demo）：
 各自擁有哪些資料表、狀態怎麼走、主要的 service、重要規則，以及哪些頁面和 API 端點用到它。
 分層與 import 規則見 [architecture.md](overview.md)，權限碼與資料範圍見 [permissions.md](permissions.md)，
 任務中心、通知、系統設定等平台功能見 [platform.md](platform.md)。
@@ -53,10 +53,26 @@ API `GET /skus`、`GET /skus/{sku_id}`、`GET /categories`；
 
 | Model | 重點欄位 | 狀態 |
 | --- | --- | --- |
-| `Customer` | `number`、`user`（前台帳號，一對一）、`phone`、`email`、`city`、`address`、`tags`、`source_ref` | `Customer.Tier`：`regular` 一般、`silver` 銀卡、`gold` 金卡、`business` 企業客戶 |
+| `Customer` | `number`、`user`（前台帳號，一對一）、`phone`、`email`、`city`、`address`、`tags`、`source_ref`；目前的分群 `segment`、`r_score`、`f_score`、`m_score`、`segment_scored_at` | `Customer.Tier`：`regular` 一般、`silver` 銀卡、`gold` 金卡、`business` 企業客戶 |
+| `Interaction` | `customer`、`kind`、`summary`（120 字）、`body`（4000 字）、`occurred_at`、`follow_up_on`、`created_by` | `Interaction.Kind`：`call_in` 來電、`call_out` 去電、`email` Email、`visit` 業務拜訪、`note` 備註。只新增，不改不刪 |
+| `SegmentRun` | 一次 RFM 計算：`computed_at`、`window_days`、`customers`（有消費的客戶數）、`counts`（各分群人數）、`task_run_id` | 無 |
+| `SegmentSnapshot` | 某次計算裡一位客戶的 `recency_days`、`frequency`、`monetary`、`r_score`、`f_score`、`m_score`、`segment`；`(run, customer)` 唯一 | 無 |
 
 主要 service：`reveal_pii`（要 `customers.pii.view`，每次都寫一筆 `category="pii"` 的稽核）、
-`update_own_contact`（顧客在前台改自己的手機與地址；稽核只記哪些欄位改了，不記內容）。
+`update_own_contact`（顧客在前台改自己的手機與地址；稽核只記哪些欄位改了，不記內容）、
+`add_interaction`（要 `customers.interaction.create`；發生時間不能晚於現在；稽核 `category="crm"` 只記類型，不記內容）、
+`save_segments`（不檢查權限，由 `integration/crm` 交進算好的 R、F、M 數值：打分、分群、存快照、更新客戶目前的分群，
+期間內沒消費的客戶分群清空，只留最近 `customers.rfm_keep_runs` 次計算）。
+
+分群（`segments.py`，純函式，不碰資料庫）：
+
+- `quantile_scorer`：數值在所有有消費的客戶裡排第幾，換成 1 到 5 分，同值同分。R 用天數的負值，越近越高分。
+- `classify(r, f, m)` 由上往下比對 `SEGMENTS` 的 7 條規則（冠軍客戶、需喚回、忠誠客戶、新客、潛力客戶、需關注、沉睡客戶），
+  最後一條一定符合。每條規則帶畫面用的 `rule`、`meaning`、`action` 與徽章 `tone`。
+- `explain()` 把天數、次數、金額寫成一句給業務看的話。
+
+selectors：`latest_run`、`segment_overview`（分群頁卡片）、`rf_heatmap`（R × F 人數矩陣）、`snapshots_for`（客戶最近兩次快照）、
+`interactions_for`、`segment_members`（某次計算裡某一群，依 M 分數、金額排序）。
 
 規則：
 
@@ -64,11 +80,16 @@ API `GET /skus`、`GET /skus/{sku_id}`、`GET /categories`；
   AI 閘道送資料前也用同一份。
 - 手機格式由 `PHONE` 正規式檢查（09 開頭 10 碼）。
 
-權限碼：`customers.customer.view`、`customers.pii.view`。
+權限碼：`customers.customer.view`、`customers.pii.view`、`customers.segment.view`、`customers.segment.recompute`、
+`customers.interaction.view`、`customers.interaction.create`。
 
-使用者：後台 `/console/customers/`、`/console/customers/<number>/`、`/console/customers/<number>/reveal/`；
-前台 `/me/profile/`；API `GET /customers`（遮罩）、`GET /customers/{customer_id}`
-（有 `customers.pii.view` 時回全文並寫稽核）。
+系統設定（群組「客戶」）：`customers.rfm_hour`（每天幾點重算，預設 3）、`customers.rfm_window_days`（看幾天內的訂單，預設 365）、
+`customers.rfm_keep_runs`（保留幾次計算，預設 14）。
+
+使用者：後台 `/console/customers/`、`/console/customers/<number>/`、`<number>/reveal/`、`<number>/interactions/new/`、
+`/console/segments/` 與 `segments/recompute/`；前台 `/me/profile/`；API `GET /customers`（遮罩）、`GET /customers/{customer_id}`
+（有 `customers.pii.view` 時回全文並寫稽核）、`GET /customers/{customer_id}/overview`、`GET`／`POST /customers/{customer_id}/interactions`、
+`GET /segments`、`GET /segments/{key}/customers`。
 
 ## orders 訂單
 
@@ -241,9 +262,9 @@ API `GET /warehouses`、`GET /stock-levels`、`GET /stock-movements`、`POST /st
 
 | Model | 重點欄位 | 狀態 |
 | --- | --- | --- |
-| `PriceRule` | `kind`、`percent_off`（15 代表 85 折，資料庫約束 0 到 50）、`customer`、`tier`、`category`、`sku`、`min_qty`、`starts_at`、`ends_at`、`priority`（小的先算）、`stackable`、`version` | `draft`、`pending_approval`、`active`、`rejected`、`disabled` |
+| `PriceRule` | `kind`、`percent_off`（15 代表 85 折，資料庫約束 0 到 50）、`customer`、`tier`、`segment`、`category`、`sku`、`min_qty`、`starts_at`、`ends_at`、`priority`（小的先算）、`stackable`、`version` | `draft`、`pending_approval`、`active`、`rejected`、`disabled` |
 
-`PriceRule.Kind`：`customer` 客戶專屬價、`tier` 等級折扣、`quantity` 數量級距。`discount_label` 把 `percent_off` 轉成「幾折」的說法。
+`PriceRule.Kind`：`customer` 客戶專屬價、`tier` 等級折扣、`quantity` 數量級距、`segment` 分群活動（比對客戶目前的 `Customer.segment`）。`discount_label` 把 `percent_off` 轉成「幾折」的說法。
 
 規則狀態：
 
@@ -265,7 +286,7 @@ stateDiagram-v2
 
 規則：
 
-- `_validate`：折扣 0.5% 到 50%；客戶專屬價要選客戶、等級折扣要選等級、數量級距至少 2 件；結束要晚於開始；指定 SKU 就不看分類。
+- `_validate`：折扣 0.5% 到 50%；客戶專屬價要選客戶、等級折扣要選等級、分群活動要選 `segments.BY_KEY` 裡的分群、數量級距至少 2 件；結束要晚於開始；指定 SKU 就不看分類。
 - 核准門檻：`needs_approval` 比較 `percent_off` 與 `pricing.approval_percent`（預設 10）。超過的送出後轉 `pending_approval`，
   通知有 `pricing.rule.approve` 的人（排除送出的人）。`approve_rule` 擋下核准自己建立的規則。
 - `update_rule`：等核准中的規則不能改；改了已生效的規則會轉回草稿，`submit=True` 時再送出一次。
@@ -273,6 +294,7 @@ stateDiagram-v2
   可疊加的依序再打折，每一步四捨五入到元（`_round`）。商品或數量不符的規則記在 `QuoteLine.skipped` 並寫出原因。
   小計低於 `pricing.free_shipping_over`（預設 1500）時加 `pricing.shipping_fee`（預設 80）。
   `extra_rules` 與 `exclude` 給規則編輯頁用尚未儲存的內容試算。
+- `applicable_to(customer)`：目前生效、對象符合這位客戶的規則（專屬價、等級、分群、全部客戶的數量級距），客戶 360 頁的「適用價格」用。
 - 定價只認得商品和客戶，不認得訂單。
 
 權限碼：`pricing.rule.view`、`pricing.rule.edit`、`pricing.rule.approve`、`pricing.quote.run`。
@@ -301,6 +323,18 @@ stateDiagram-v2
 - `place_order`：要 `orders.order.create` 與 `pricing.quote.run`；以送出當下的規則重算，任何品項庫存不夠整張不建；
   建單後在出貨倉預留。後台 `/console/orders/new/` 和 `POST /orders` 都走這裡。
 
+## integration/crm 客戶關係
+
+位置：`backoffice/integration/crm/`。自己不存業務資料，只把訂單、售後、定價的資料組給客戶模組與畫面。
+
+- `rfm.py`：`metrics()` 從訂單算每位客戶的 R、F、M 數值，只算 `customers.rfm_window_days` 期間內已付款、揀貨中、已出貨、已完成的一般訂單；
+  `recompute()` 交給 `customers.services.save_segments`。
+- `tasks.py`：`customers.compute_segments`（顯示名稱「重算客戶分群（RFM）」），`@periodic(hour_setting="customers.rfm_hour")`、
+  `non_reentrant=True`。分群頁的「重算分群」用 `submit()` 送同一個任務並寫一筆稽核。
+- `overview.py`：`build(user, customer)` 組客戶 360 頁要的資料：統計、最近訂單、你範圍內的工單（`aftersales.ticket.view`）、
+  互動紀錄（`customers.interaction.view`）、分群說明（`customers.segment.view`）、適用價格（`pricing.rule.view`）與時間軸。
+  沒有權限的部分是 `None`。後台客戶頁和 `GET /customers/{customer_id}/overview` 共用。
+
 ## integration/reporting 報表與匯入格式
 
 位置：`backoffice/integration/reporting/`。`apps.py` 的 `ready()` 載入 `reports.py` 與 `imports.py`，
@@ -319,6 +353,7 @@ stateDiagram-v2
 | `inventory.low_stock` | 低於安全庫存 | 庫存 | `inventory.stock.view` |
 | `inventory.movements` | 庫存異動彙總 | 庫存 | `inventory.stock.view` |
 | `customers.tiers` | 會員等級與消費 | 客戶 | `customers.customer.view` |
+| `customers.segment_list` | 分群客戶名單 | 客戶 | `customers.segment.view` |
 
 看報表要 `dataio.report.view` 加上報表自己的碼（`ReportDef.allowed`）。AI 分類準確率不在這個註冊表，
 是 `/console/reports/ai-accuracy/` 與 `GET /ai/accuracy`，讀 `aftersales.selectors.ai_accuracy`。

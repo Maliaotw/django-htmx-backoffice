@@ -43,6 +43,7 @@ class PriceRuleOut(serializers.ModelSerializer):
             "discount_label",
             "customer",
             "tier",
+            "segment",
             "category",
             "sku",
             "min_qty",
@@ -71,6 +72,9 @@ class PriceRuleIn(serializers.Serializer):
     )
     customer = serializers.CharField(required=False, allow_blank=True, default="", help_text="客戶編號")
     tier = serializers.CharField(required=False, allow_blank=True, default="")
+    segment = serializers.CharField(
+        required=False, allow_blank=True, default="", help_text="分群代碼，例如 at_risk（分群活動才要填）"
+    )
     category = serializers.CharField(required=False, allow_blank=True, default="", help_text="分類代碼")
     sku = serializers.CharField(required=False, allow_blank=True, default="", help_text="SKU 代碼")
     min_qty = serializers.IntegerField(min_value=1, default=1)

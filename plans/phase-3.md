@@ -13,7 +13,7 @@
 
 ```
 P0 工作流與計畫 ──┐
-3a 客戶關係 ──────┼─→ 3m 手機版驗證 ─→ 3b ai-svc ─→ 3c 中文問報表 ─→ 3d 會員首頁與交付
+3a 客戶關係 ──────┼─→ 3m 手機版驗證 ─→ 3q RabbitMQ ─→ 3b ai-svc ─→ 3c 中文問報表 ─→ 3d 會員首頁與交付
 ```
 
 - P0 與 3a 互不相依（P0 只動文件與設定），各自從 main 開分支。
@@ -35,7 +35,7 @@ P0 工作流與計畫 ──┐
 - [x] 相依：無
 - [x] 檔案：`AGENTS.md`、`CLAUDE.md`、`.claude/settings.json`、`docs/guides/agent-workflow.md`、`mkdocs.yml`、`plans/phase-3.md`
 - [x] 改變：寫下 repo 的工作流（參考 pstack），Claude Code 開這個資料夾時會讀到；建議安裝 pstack plugin（不代裝）
-- [ ] 驗證：`mkdocs build --strict` 通過；CI 綠
+- [x] 驗證：`mkdocs build --strict` 通過；CI 綠（#11 已合併）
 
 ## 3a feat(customers)：RFM 分群、客戶 360、互動紀錄、分群名單匯出
 
@@ -71,6 +71,18 @@ P0 工作流與計畫 ──┐
 - [ ] 單元：契約測試（兩邊同一份 schema）、JWT 過期與錯誤 audience 被拒、逾時與 5xx 重試、4xx 不重試
 - [ ] 實測：示範站顧客開單後後台出現 AI 建議；`/metrics` 只在容器內可連
 - [ ] 效能：all-in-one 容器的記憶體（ai-svc 的 RSS），加進去後總量要留餘裕
+
+## 3q feat(tasks)：Celery broker 可換成 RabbitMQ（CloudAMQP 免費方案）
+
+使用者 2026-12-19 加進第 3 期。
+
+- [ ] 相依：無（排在 3b 前）
+- [ ] 檔案：`config/settings`、`docker-compose.yml`、`docker/entrypoint.sh`、`Procfile.all-in-one`、`render.yaml`、`platform/tasks`、CI、部署文件、ADR
+- [ ] 改變：`CELERY_BROKER_URL` 可以是 amqps（沒設就沿用 Redis）；Redis 只留給快取與 non_reentrant 鎖；worker 關掉 gossip、mingle、heartbeat 省訊息額度；
+  開機時把卡在「排隊中」太久的任務標失敗（可重試），因為 Key Value 免費版重啟會清空佇列
+- [ ] 結果：compose 與 CI 用 RabbitMQ 跑完整套 e2e；正式站在使用者貼上 CloudAMQP 網址前維持 Redis
+- [ ] 使用者的步驟：註冊 CloudAMQP（Little Lemur，選新加坡或東京）、把 amqps 網址貼到 Render 的 `CELERY_BROKER_URL`
+- [ ] 實測：換成 RabbitMQ 後示範站匯出、AI 分類照常完成
 
 ## 3c feat(reports)：報表中心用中文問 AI
 

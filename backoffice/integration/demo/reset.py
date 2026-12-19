@@ -24,7 +24,7 @@ from . import business, org
 from .models import DemoState
 
 # 示範資料的形狀改了（新模組、新欄位）就加 1：部署後開機時會發現版本不同而重灌，不用等隔天清晨
-SEED_VERSION = 5
+SEED_VERSION = 6
 
 
 class NotAllowed(RuntimeError):
@@ -59,6 +59,10 @@ def wipe() -> None:
     from backoffice.platform.dataio.models import ImportJob
 
     ImportJob.objects.all().delete()
+    from backoffice.domain.customers.models import Interaction, SegmentRun
+
+    Interaction.objects.all().delete()
+    SegmentRun.objects.all().delete()
     PriceRule.objects.all().delete()
     ProcessedEvent.objects.all().delete()
     Refund.objects.all().delete()
@@ -124,6 +128,11 @@ def seed_all(
         price = seed_pricing(o["users"])
         log(f"價格規則 {price['rules']} 條（待核准 {price['pending']}）")
         stats["pricing"] = price
+        from .crm_seed import seed_crm
+
+        crm = seed_crm(o["users"])
+        log(f"客戶分群：{crm['segment_customers']} 位有消費；互動紀錄 {crm['interactions']} 筆")
+        stats["crm"] = crm
         from django.core.cache import cache
 
         from backoffice.foundation.accounts.services.tokens import issue_demo_token
