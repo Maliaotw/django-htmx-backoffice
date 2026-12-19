@@ -485,6 +485,7 @@
     "identity": "portal",
     "sensitive": false,
     "pages": [
+      "portal /me/",
       "portal /me/orders/",
       "portal /me/orders/<str:number>/"
     ],
