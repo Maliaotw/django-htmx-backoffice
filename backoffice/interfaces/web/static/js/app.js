@@ -1,0 +1,84 @@
+// 全站共用：Toast、Modal、主題、htmx 回應處理。Alpine 只管局部 UI 狀態，資料由伺服器渲染。
+(function () {
+  // 4xx 預設不換畫面；422（表單驗證失敗）與 429（太多次）要換，才能把錯誤留在欄位旁
+  htmx.config.responseHandling = [
+    { code: "204", swap: false },
+    { code: "[23]..", swap: true },
+    { code: "(422|429)", swap: true },
+    { code: "(401|403|404|409|412)", swap: false },
+    { code: "[45]..", swap: false, error: true },
+    { code: "...", swap: false },
+  ];
+  htmx.config.historyCacheSize = 0;
+
+  var nextId = 1;
+  document.addEventListener("alpine:init", function () {
+    Alpine.store("toasts", {
+      items: [],
+      push: function (t) {
+        var item = Object.assign({ id: nextId++, level: "success", paused: false }, t);
+        this.items.push(item);
+        var self = this;
+        var ttl = t.undo_url ? 8000 : 4000;
+        var tick = function () {
+          if (item.paused) return setTimeout(tick, 500);
+          self.remove(item.id);
+        };
+        setTimeout(tick, ttl);
+      },
+      remove: function (id) { this.items = this.items.filter(function (i) { return i.id !== id; }); },
+    });
+  });
+
+  function toast(detail) {
+    if (window.Alpine && Alpine.store("toasts")) Alpine.store("toasts").push(detail);
+  }
+
+  var lastTrigger = null;
+  document.addEventListener("DOMContentLoaded", function () {
+    var body = document.body;
+    body.addEventListener("toast", function (e) { toast(e.detail); });
+    body.addEventListener("modal:close", function () {
+      var m = document.getElementById("modal");
+      if (m && m.open) m.close();
+    });
+    body.addEventListener("theme:set", function (e) {
+      localStorage.removeItem("bo-theme");
+      document.documentElement.dataset.themePref = e.detail.theme;
+      window.bo.applyTheme(e.detail.theme);
+    });
+    body.addEventListener("htmx:beforeRequest", function (e) { lastTrigger = e.detail.elt; });
+    body.addEventListener("htmx:afterSwap", function (e) {
+      if (e.detail.target && e.detail.target.id === "modal-content") {
+        var m = document.getElementById("modal");
+        if (!m.open) m.showModal();
+        var first = m.querySelector("[aria-invalid=true], input, select, textarea");
+        if (first) first.focus();
+      }
+    });
+    var modal = document.getElementById("modal");
+    if (modal) modal.addEventListener("close", function () {
+      // 關閉後把焦點還給觸發按鈕
+      if (lastTrigger && document.body.contains(lastTrigger)) lastTrigger.focus();
+    });
+    body.addEventListener("htmx:responseError", function (e) {
+      var s = e.detail.xhr.status;
+      if (s >= 500) toast({ level: "error", message: "伺服器出了點問題，請稍後重試" });
+    });
+    body.addEventListener("htmx:sendError", function () {
+      toast({ level: "error", message: "連不上伺服器，請檢查網路後重試" });
+    });
+  });
+
+  window.bo = {
+    applyTheme: function (choice) {
+      var dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "shop-dark" : "shop-light";
+    },
+    toggleTheme: function () {
+      var next = document.documentElement.dataset.theme === "shop-dark" ? "light" : "dark";
+      localStorage.setItem("bo-theme", next);
+      this.applyTheme(next);
+    },
+  };
+})();

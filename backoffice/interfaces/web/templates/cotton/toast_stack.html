@@ -1,0 +1,10 @@
+<div x-data class="toast toast-end toast-bottom z-[60]">
+  <template x-for="t in $store.toasts.items" :key="t.id">
+    <div :role="t.level === 'error' ? 'alert' : 'status'"
+         :class="{'alert-success': t.level === 'success', 'alert-warning': t.level === 'warning', 'alert-error': t.level === 'error', 'alert-info': t.level === 'info'}"
+         class="alert shadow" @mouseenter="t.paused = true" @mouseleave="t.paused = false">
+      <span x-text="t.message"></span>
+      <button type="button" class="btn btn-ghost btn-xs" @click="$store.toasts.remove(t.id)" aria-label="關閉通知">✕</button>
+    </div>
+  </template>
+</div>

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}登入{% endblock %}
+{% block body %}
+<main id="main" class="grid min-h-screen md:grid-cols-2">
+  <section class="hidden flex-col justify-center gap-6 bg-primary p-12 text-primary-content md:flex">
+    <p class="text-3xl font-semibold">{{ shop_name }} 後台</p>
+    <ul class="space-y-2 text-lg opacity-90">
+      <li>部門權限：一份權限碼同時管選單、頁面和資料範圍</li>
+      <li>htmx 互動：列表、Modal、批次，不用寫前端框架</li>
+      <li>任務中心：耗時工作在背景跑，完成就通知</li>
+    </ul>
+  </section>
+  <section class="flex flex-col items-center justify-center gap-6 p-6">
+    <div class="card w-full max-w-[400px] border border-base-300 bg-base-100">
+      <div class="card-body">
+        <h1 class="card-title text-2xl">登入{% if realm.key != "portal" %}{{ realm.label }}{% endif %}</h1>
+        {% partialdef form inline %}
+        <form id="login-form" method="post" hx-post="{{ request.path }}" hx-target="this" hx-swap="outerHTML" novalidate class="space-y-1">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <div aria-live="assertive">
+            {% for e in form.non_field_errors %}<div class="alert alert-error alert-soft text-sm" role="alert">{{ e }}{% if wait %}（請等 {{ wait }} 秒）{% endif %}</div>{% endfor %}
+          </div>
+          <c-field :field="form.email" />
+          <div x-data="{ show: false }">
+            <c-field :field="form.password" />
+            <label class="label mt-1 gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-xs" @change="show = $event.target.checked; $root.querySelector('input[name=password]').type = show ? 'text' : 'password'">顯示密碼</label>
+          </div>
+          <button class="btn btn-primary mt-4 w-full">登入</button>
+        </form>
+        {% endpartialdef %}
+        {% if realm.key == "portal" %}<p class="text-sm">還沒有帳號？<a class="link" href="{% url 'portal:register' %}">註冊為顧客</a></p>{% endif %}
+      </div>
+    </div>
+    {% if demo_accounts %}
+    <section class="w-full max-w-[400px]" aria-labelledby="demo-title">
+      <h2 id="demo-title" class="mb-2 text-sm font-medium text-base-content/70">用示範帳號一鍵登入</h2>
+      <div class="grid grid-cols-2 gap-2">
+        {% for key, label, desc, email in demo_accounts %}
+          <form method="post" action="{% url 'portal:demo-login' key %}">{% csrf_token %}
+            <button class="btn btn-outline h-auto w-full flex-col items-start gap-0 py-2 text-left">
+              <span class="font-medium">{{ label }}</span><span class="text-xs font-normal opacity-70">{{ desc }}</span>
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

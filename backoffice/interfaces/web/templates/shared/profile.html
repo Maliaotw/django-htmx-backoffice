@@ -1,0 +1,45 @@
+{% extends realm_shell %}
+{% block title %}個人資料{% endblock %}
+{% block content %}
+<c-page-header title="個人資料與權限" subtitle="{{ request.user.email }} · {{ request.user.get_kind_display }}{% if request.user.department %} · {{ request.user.department }}{% endif %}" />
+<div class="grid gap-4 lg:grid-cols-2">
+  {% partialdef profile inline %}
+  <section id="profile-card" class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="font-semibold">基本資料</h2>
+    <form hx-post="{{ request.path }}" hx-target="#profile-card" hx-swap="outerHTML" novalidate>{% csrf_token %}
+      <input type="hidden" name="section" value="profile">
+      <c-field :field="profile_form.name" /><c-field :field="profile_form.theme" />
+      <button class="btn btn-primary btn-sm mt-3">儲存</button>
+    </form>
+  </section>
+  {% endpartialdef %}
+  {% partialdef password inline %}
+  <section id="password-card" class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="font-semibold">修改密碼</h2>
+    <form hx-post="{{ request.path }}" hx-target="#password-card" hx-swap="outerHTML" novalidate>{% csrf_token %}
+      <input type="hidden" name="section" value="password">
+      {% for field in password_form %}<c-field :field="field" />{% endfor %}
+      <button class="btn btn-sm mt-3">更新密碼</button>
+    </form>
+  </section>
+  {% endpartialdef %}
+  <section class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="font-semibold">通知偏好</h2>
+    <form hx-post="{{ request.path }}" hx-swap="none">{% csrf_token %}
+      <input type="hidden" name="section" value="notifications">
+      <table class="table table-sm"><thead><tr><th scope="col">類型</th>{% for key, label in channels.items %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for key, t in types.items %}<tr><td>{{ t.label }}</td>{% for ck, cl in channels.items %}<td><input type="checkbox" class="checkbox checkbox-sm" name="pref_{{ key }}" value="{{ ck }}" {% if ck in prefs|get_item:key %}checked{% endif %} {% if ck == "site" %}disabled checked{% endif %} aria-label="{{ t.label }}：{{ cl }}"></td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      <button class="btn btn-sm mt-2">儲存偏好</button>
+    </form>
+  </section>
+  <section class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="font-semibold">我的權限</h2>
+    <p class="text-sm text-base-content/70">角色：{% for r in roles %}{{ r.name }}{% if not forloop.last %}、{% endif %}{% empty %}{% if request.user.is_superadmin %}超級管理員（不使用一般角色）{% else %}無{% endif %}{% endfor %}</p>
+    <ul class="mt-2 space-y-1 text-sm">
+      {% for p, scope in my_perms %}<li><code>{{ p.code }}</code> {{ p.name }}{% if scope and not request.user.is_superadmin %} <span class="text-base-content/60">（{{ scope }}）</span>{% endif %}</li>
+      {% empty %}<li class="text-base-content/60">目前沒有權限碼</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

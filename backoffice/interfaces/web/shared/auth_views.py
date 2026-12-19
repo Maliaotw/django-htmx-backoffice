@@ -1,0 +1,210 @@
+"""登入：三個入口共用一個登入頁，但 session 分開。
+
+在 /accounts/login/ 用後台帳號登入時，不會在前台留下 session，而是發一張 60 秒、
+只能用一次的簽章票，轉到後台的 /console/auth/handoff/ 由後台自己建立 session。
+"""
+
+from __future__ import annotations
+
+import secrets
+
+from django import forms
+from django.conf import settings
+from django.contrib.auth import authenticate, login, logout
+from django.core import signing
+from django.core.cache import cache
+from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.shortcuts import render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views import View
+
+from backoffice.foundation.accounts.access import LOGIN, PUBLIC, RequiredPermMixin
+from backoffice.foundation.accounts.models import User
+from backoffice.foundation.accounts.realms import REALMS, realm_for_user
+from backoffice.foundation.accounts.services.users import touch_login
+
+from .forms import StyledFormMixin
+from .htmx import is_htmx
+
+HANDOFF_SALT = "backoffice.realm-handoff"
+HANDOFF_TTL = 60
+MAX_FAILURES = 5
+LOCK_SECONDS = 60
+
+DEMO_ACCOUNTS = [
+    ("customer", "顧客", "看自己的訂單、申請售後", "customer@demo.test"),
+    ("agent", "客服專員", "處理指派給我的工單", "agent@demo.test"),
+    ("cs_lead", "客服主管", "分派、核准、看團隊", "cs-lead@demo.test"),
+    ("warehouse", "倉管", "驗收退貨、入庫、盤點", "warehouse@demo.test"),
+    ("sales", "業務", "客戶分群與專屬價格", "sales@demo.test"),
+    ("manager", "店長", "看全部報表與人員", "manager@demo.test"),
+    ("superadmin", "超級管理員", "權限矩陣、稽核、系統設定", "superadmin@demo.test"),
+]
+
+
+class LoginForm(StyledFormMixin, forms.Form):
+    email = forms.EmailField(
+        label="Email", widget=forms.EmailInput(attrs={"autocomplete": "username", "autofocus": True})
+    )
+    password = forms.CharField(
+        label="密碼", widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
+    )
+
+
+def _redirect(request, url: str) -> HttpResponse:
+    if is_htmx(request):
+        response = HttpResponse(status=204)
+        response["HX-Redirect"] = url
+        return response
+    return HttpResponseRedirect(url)
+
+
+def _safe_next(request, realm) -> str:
+    nxt = request.POST.get("next") or request.GET.get("next") or ""
+    if (
+        nxt
+        and nxt.startswith(realm.prefix)
+        and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()})
+    ):
+        return nxt
+    return realm.home
+
+
+def _complete_login(request, user: User) -> HttpResponse:
+    """同一個入口就直接登入；不同入口就交給那個入口建立 session。"""
+    target = realm_for_user(user)
+    if target.key == request.realm.key:
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        touch_login(user)
+        return _redirect(request, _safe_next(request, target))
+    nonce = secrets.token_urlsafe(16)
+    cache.set(f"bo:handoff:{nonce}", str(user.pk), HANDOFF_TTL)
+    token = signing.dumps({"u": str(user.pk), "n": nonce}, salt=HANDOFF_SALT)
+    handoff = "/accounts/handoff/" if target.key == "portal" else f"{target.prefix}auth/handoff/"
+    return _redirect(request, f"{handoff}?t={token}")
+
+
+class LoginView(RequiredPermMixin, View):
+    required_perm = PUBLIC
+    template_name = "auth/login.html"
+
+    def _fail_key(self, email: str) -> str:
+        ip = self.request.META.get("REMOTE_ADDR", "")
+        return f"bo:login-fail:{email.lower()}:{ip}"
+
+    def render(self, form, status=200, wait=0):
+        template = self.template_name + ("#form" if is_htmx(self.request) else "")
+        return render(
+            self.request,
+            template,
+            {
+                "form": form,
+                "wait": wait,
+                "demo_accounts": DEMO_ACCOUNTS if settings.DEMO_MODE else [],
+                "next": self.request.GET.get("next", ""),
+            },
+            status=status,
+        )
+
+    def get(self, request):
+        user = request.user
+        if user.is_authenticated and user.identity == request.realm.key:
+            return HttpResponseRedirect(request.realm.home)
+        return self.render(LoginForm())
+
+    def post(self, request):
+        form = LoginForm(request.POST)
+        if not form.is_valid():
+            return self.render(form, 422)
+        email = form.cleaned_data["email"]
+        key = self._fail_key(email)
+        failures = cache.get(key, 0)
+        if failures >= MAX_FAILURES:
+            form.add_error(None, "嘗試太多次，請稍後再試")
+            return self.render(form, 429, wait=LOCK_SECONDS)
+        user = authenticate(request, username=email.lower(), password=form.cleaned_data["password"])
+        if user is None:
+            cache.set(key, failures + 1, LOCK_SECONDS)
+            form.add_error(None, "Email 或密碼不正確")
+            return self.render(form, 422)
+        cache.delete(key)
+        return _complete_login(request, user)
+
+
+class DemoLoginView(RequiredPermMixin, View):
+    """示範模式的一鍵登入。正式環境開著會被 system check 擋下。"""
+
+    required_perm = PUBLIC
+
+    def post(self, request, key: str):
+        if not settings.DEMO_MODE:
+            raise Http404
+        email = {k: e for k, _, _, e in DEMO_ACCOUNTS}.get(key)
+        user = User.objects.filter(email=email, is_active=True).first() if email else None
+        if user is None:
+            raise Http404("找不到示範帳號，請先執行 manage.py seed_demo")
+        return _complete_login(request, user)
+
+
+class HandoffView(RequiredPermMixin, View):
+    required_perm = PUBLIC
+
+    def get(self, request):
+        try:
+            data = signing.loads(request.GET.get("t", ""), salt=HANDOFF_SALT, max_age=HANDOFF_TTL)
+        except signing.BadSignature as exc:
+            raise Http404 from exc
+        key = f"bo:handoff:{data['n']}"
+        if cache.get(key) != data["u"]:
+            raise Http404
+        cache.delete(key)  # 只能用一次
+        user = User.objects.filter(pk=data["u"], is_active=True).first()
+        if user is None or realm_for_user(user).key != request.realm.key:
+            raise Http404
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        touch_login(user)
+        return HttpResponseRedirect(request.realm.home)
+
+
+class LogoutView(RequiredPermMixin, View):
+    required_perm = LOGIN
+
+    def post(self, request):
+        logout(request)
+        return _redirect(request, REALMS[request.realm.key].login_url)
+
+
+class RegisterForm(StyledFormMixin, forms.Form):
+    name = forms.CharField(label="姓名", max_length=100)
+    email = forms.EmailField(label="Email")
+    password = forms.CharField(
+        label="密碼", min_length=10, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"})
+    )
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if User.objects.filter(email=email).exists():
+            raise forms.ValidationError("這個 Email 已經註冊過")
+        return email
+
+
+class RegisterView(RequiredPermMixin, View):
+    """顧客註冊（只建前台帳號）。"""
+
+    required_perm = PUBLIC
+    template_name = "auth/register.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": RegisterForm()})
+
+    def post(self, request):
+        form = RegisterForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form}, status=422)
+        user = User.objects.create_user(
+            email=form.cleaned_data["email"],
+            password=form.cleaned_data["password"],
+            name=form.cleaned_data["name"],
+            kind=User.Kind.CUSTOMER,
+        )
+        return _complete_login(request, user)

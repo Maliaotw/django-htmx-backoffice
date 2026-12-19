@@ -1,0 +1,24 @@
+{% extends "shell/superadmin.html" %}
+{% block title %}系統總覽{% endblock %}
+{% block content %}
+<c-page-header title="系統總覽" />
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <c-stat label="排隊中的任務" :value="queued" />
+  <c-stat label="執行中的任務" :value="running" />
+  <c-stat label="近 24 小時失敗" :value="failed_24h" />
+  <c-stat label="員工／顧客帳號" value="{{ user_counts.staff|default:0 }}／{{ user_counts.customer|default:0 }}" />
+</div>
+<section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="checks">
+  <h2 id="checks" class="font-semibold">系統檢查</h2>
+  {% if check_messages %}
+    <ul class="mt-2 space-y-1">{% for m in check_messages %}<li class="alert alert-warning alert-soft text-sm"><code>{{ m.id }}</code> {{ m.msg }}</li>{% endfor %}</ul>
+  {% else %}<p class="mt-2 text-sm text-success">全部通過：每個頁面都宣告了權限碼，碼都存在，身分也對得上。</p>{% endif %}
+</section>
+<section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4">
+  <div class="flex items-center"><h2 class="flex-1 font-semibold">最近的稽核紀錄</h2><a class="btn btn-ghost btn-sm" href="{% url 'superadmin:audit' %}">全部</a></div>
+  <ul class="mt-2 divide-y divide-base-300 text-sm">
+    {% for a in recent_audit %}<li class="py-2"><span class="tabular-nums text-base-content/60">{{ a.created_at|date:"m/d H:i" }}</span> {{ a.actor_label }} {{ a.action }} {{ a.target_repr }}</li>
+    {% empty %}<li class="py-2 text-base-content/60">還沒有紀錄</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

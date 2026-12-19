@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: backoffice
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/backoffice
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Ruff（風格與常見錯誤）
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: import-linter（分層規則）
+        run: uv run lint-imports
+      - name: Django system checks（view 都宣告了權限碼、碼都存在、正式環境沒開示範登入）
+        run: uv run python manage.py check --fail-level WARNING
+      - name: migration 沒漏
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: permissions.lock 是最新的
+        run: uv run python manage.py permissions_lock --check
+      - name: pytest
+        run: uv run pytest
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 建映像檔（含 CSS 編譯與 collectstatic）
+        run: docker build -t django-htmx-backoffice:ci .

@@ -1,0 +1,8 @@
+<c-vars key="" label />
+{% if key %}
+<th scope="col" aria-sort="{% aria_sort key %}">
+  <a href="{% sort_link key %}" hx-get="{% sort_link key %}" class="inline-flex items-center gap-1 hover:underline">{{ label }}
+    {% if sort == key %}<span aria-hidden="true">▲</span>{% elif sort == "-"|add:key %}<span aria-hidden="true">▼</span>{% endif %}
+  </a>
+</th>
+{% else %}<th scope="col">{{ label }}</th>{% endif %}

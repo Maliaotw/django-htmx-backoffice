@@ -1,0 +1,150 @@
+"""三個入口共用的頁面：通知、個人資料。版型由各入口的 shell 決定。"""
+
+from __future__ import annotations
+
+from django import forms
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.views import View
+
+from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
+from backoffice.foundation.accounts.models import Permission
+from backoffice.foundation.accounts.permissions import effective_codes, grants
+from backoffice.foundation.core import registry
+from backoffice.foundation.core.registry import MenuItem
+from backoffice.platform.notifications import services as notifications
+from backoffice.platform.notifications.channels import CHANNELS
+
+from .forms import StyledFormMixin
+from .htmx import Filter, HtmxListView, done, toast, trigger
+
+
+class NotificationListView(HtmxListView):
+    required_perm = LOGIN
+    menu = MenuItem("平台", "通知中心", icon="bell", order=20)
+    template_name = "shared/notifications/list.html"
+    sort_fields = {"created_at": "created_at"}
+    default_sort = "-created_at"
+    changed_event = "notifications:changed"
+
+    @property
+    def filters(self):
+        types = registry.notification_types()
+        return (Filter("type", "類型", [(k, d.label) for k, d in types.items()]),)
+
+    def get_queryset(self):
+        qs = notifications.for_user(self.request.user)
+        if self.request.GET.get("tab") == "unread":
+            qs = qs.filter(read_at__isnull=True)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["type_labels"] = {k: d.label for k, d in registry.notification_types().items()}
+        ctx["tab"] = self.request.GET.get("tab", "all")
+        return ctx
+
+
+class NotificationBellView(RequiredPermMixin, View):
+    """鈴鐺：load 與每 30 秒輪詢，回未讀數；點開時回最近 8 則。"""
+
+    required_perm = LOGIN
+
+    def get(self, request):
+        user = request.user
+        if request.GET.get("panel"):
+            items = notifications.for_user(user)[:8]
+            return render(request, "shared/notifications/panel.html", {"items": items})
+        return render(request, "shared/notifications/bell.html", {"unread": notifications.unread_count(user)})
+
+
+class NotificationReadView(RequiredPermMixin, View):
+    required_perm = LOGIN
+
+    def post(self, request, pk=None):
+        if pk is not None:
+            n = get_object_or_404(notifications.for_user(request.user), pk=pk)
+            notifications.mark_read(request.user, [n.pk])
+            if n.url and request.POST.get("go"):
+                response = HttpResponse(status=204)
+                response["HX-Redirect"] = n.url
+                return response
+            return done("已標為已讀", "notifications:changed")
+        ids = request.POST.getlist("ids") or None
+        count = notifications.mark_read(request.user, ids)
+        return done(f"已將 {count} 則標為已讀", "notifications:changed", "batch:clear")
+
+
+class ProfileForm(StyledFormMixin, forms.Form):
+    name = forms.CharField(label="姓名", max_length=100)
+    theme = forms.ChoiceField(
+        label="主題", choices=[("system", "跟隨系統"), ("light", "亮色"), ("dark", "暗色")]
+    )
+
+
+class StyledPasswordForm(StyledFormMixin, PasswordChangeForm):
+    pass
+
+
+class ProfileView(RequiredPermMixin, View):
+    """個人資料、主題、修改密碼、通知偏好，以及「我的權限」唯讀清單。"""
+
+    required_perm = LOGIN
+    template_name = "shared/profile.html"
+
+    def context(self, **extra):
+        user = self.request.user
+        types = registry.notification_types()
+        prefs = {k: notifications.channels_for(user, k) for k in types}
+        codes = effective_codes(user)
+        scope_labels = {"own_dept": "只看本部門", "dept_tree": "本部門與下層", "all": "全部"}
+        my_perms = [
+            (p, scope_labels.get(grants(user).get(p.code), ""))
+            for p in Permission.objects.filter(code__in=codes)
+        ]
+        return {
+            "profile_form": ProfileForm(initial={"name": user.name, "theme": user.theme}),
+            "password_form": StyledPasswordForm(user),
+            "types": types,
+            "prefs": prefs,
+            "channels": CHANNELS,
+            "my_perms": my_perms,
+            "roles": user.roles.all(),
+            **extra,
+        }
+
+    def get(self, request):
+        return render(request, self.template_name, self.context())
+
+    def post(self, request):
+        user = request.user
+        section = request.POST.get("section")
+        if section == "profile":
+            form = ProfileForm(request.POST)
+            if form.is_valid():
+                user.name = form.cleaned_data["name"]
+                user.theme = form.cleaned_data["theme"]
+                user.save(update_fields=["name", "theme"])
+                return trigger(
+                    HttpResponse(status=204),
+                    {"toast": toast("已更新個人資料"), "theme:set": {"theme": user.theme}},
+                )
+            return render(
+                request, self.template_name + "#profile", self.context(profile_form=form), status=422
+            )
+        if section == "password":
+            form = StyledPasswordForm(user, request.POST)
+            if form.is_valid():
+                form.save()
+                update_session_auth_hash(request, form.user)
+                return done("密碼已更新")
+            return render(
+                request, self.template_name + "#password", self.context(password_form=form), status=422
+            )
+        if section == "notifications":
+            prefs = {k: request.POST.getlist(f"pref_{k}") for k in registry.notification_types()}
+            notifications.set_preferences(user, prefs)
+            return done("已更新通知偏好")
+        return HttpResponse(status=400)

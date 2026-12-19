@@ -1,0 +1,10 @@
+<h2 id="modal-title" class="text-lg font-semibold"><code>{{ code }}</code></h2>
+{% if perm %}<p class="text-sm text-base-content/70">{{ perm.name }}（{{ perm.get_identity_display }}）{% if perm.description %}：{{ perm.description }}{% endif %}</p>{% endif %}
+<h3 class="mt-4 font-medium">這個碼開啟的頁面與選單</h3>
+<ul class="mt-1 space-y-1 text-sm">
+  {% for p in pages %}<li><code>{{ p.route }}</code>{% if p.menu %} · 選單「{{ p.menu.group }} › {{ p.menu.label }}」{% endif %}</li>
+  {% empty %}<li class="text-base-content/60">沒有頁面直接用到它（可能只控制按鈕、欄位或之後的 API）</li>{% endfor %}
+</ul>
+<h3 class="mt-4 font-medium">用到它的角色</h3>
+<ul class="mt-1 text-sm">{% for r in roles %}<li>{{ r.name }}（{{ r.n }} 人）</li>{% empty %}<li class="text-base-content/60">還沒有角色用到</li>{% endfor %}</ul>
+<div class="modal-action"><button type="button" class="btn" onclick="document.getElementById('modal').close()">關閉</button></div>

@@ -1,0 +1,74 @@
+{% extends "shell/console.html" %}
+{% block title %}部門、人員與角色{% endblock %}
+{% block content %}
+<c-page-header title="部門、人員與角色" :count="page_obj.paginator.count">
+  <c-slot name="actions">
+    <c-can perm="accounts.user.edit">
+      <button class="btn btn-primary" hx-get="{% url 'console:people:create' %}" hx-target="#modal-content">邀請人員</button>
+    </c-can>
+  </c-slot>
+</c-page-header>
+{% include "console/people/_tabs.html" %}
+
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, keyup changed delay:300ms from:input[name=q], submit" role="search">
+  <label class="input input-sm w-64"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名或 Email"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML"
+     x-data="{ selected: [] }" @batch:clear.window="selected = []">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <form id="batch-form" hx-post="{% url 'console:people:batch' %}" hx-swap="none">
+    {% if can_edit %}
+    <div x-show="selected.length" x-cloak class="flex items-center gap-2 border-b border-base-300 bg-base-200 px-4 py-2" role="region" aria-label="批次動作">
+      <span class="text-sm">已選 <span x-text="selected.length"></span> 筆</span>
+      <button class="btn btn-sm" name="action" value="activate">啟用</button>
+      <button class="btn btn-sm btn-error btn-outline" name="action" value="deactivate"
+              :hx-confirm="'確定要停用這 ' + selected.length + ' 位人員嗎？停用後他們無法登入。'">停用</button>
+      <button type="button" class="btn btn-ghost btn-sm" @click="selected = []">取消</button>
+    </div>
+    {% endif %}
+    <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+      {% if rows %}
+      <table class="table table-zebra">
+        <caption class="sr-only">人員列表，顯示 {{ page_obj.start_index }} 到 {{ page_obj.end_index }} 筆，共 {{ page_obj.paginator.count }} 筆</caption>
+        <thead><tr>
+          {% if can_edit %}<th class="w-10"><span class="sr-only">勾選</span></th>{% endif %}
+          <c-th key="name" label="姓名" /><c-th key="email" label="Email" /><c-th key="department" label="部門" />
+          <th scope="col">角色</th><th scope="col">狀態</th><c-th key="last_login" label="最近登入" />
+          {% if can_edit %}<th scope="col"><span class="sr-only">動作</span></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for u in rows %}
+          <tr>
+            {% if can_edit %}<td><input type="checkbox" class="checkbox checkbox-sm" name="ids" value="{{ u.pk }}" x-model="selected" aria-label="勾選 {{ u.name }}"></td>{% endif %}
+            <td class="font-medium">{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.department|default:"" }}</td>
+            <td>{% for r in u.roles.all %}<c-badge>{{ r.name }}</c-badge> {% endfor %}</td>
+            <td>{% if u.is_active %}<c-badge tone="success">啟用中</c-badge>{% else %}<c-badge>已停用</c-badge>{% endif %}</td>
+            <td class="tabular-nums">{{ u.last_login|date:"Y/m/d H:i"|default:"" }}</td>
+            {% if can_edit %}<td><button type="button" class="btn btn-ghost btn-xs" hx-get="{% url 'console:people:edit' u.pk %}" hx-target="#modal-content" hx-swap="innerHTML" hx-push-url="false">編輯</button></td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% elif q or active_filters %}<c-no-results />
+      {% else %}<c-empty title="還沒有人員">按「邀請人員」新增第一位同事。</c-empty>{% endif %}
+    </div>
+  </form>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

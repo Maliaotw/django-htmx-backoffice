@@ -1,0 +1,262 @@
+"""超級管理員入口：系統總覽、權限矩陣（第 0 期基本版）、稽核紀錄、系統設定。
+
+一般後台帳號再大也進不來（身分不同），超管也不吃一般 RBAC。
+"""
+
+from __future__ import annotations
+
+import json
+from collections import OrderedDict
+
+from django import forms
+from django.core import checks
+from django.db.models import Count
+from django.http import HttpResponse
+from django.shortcuts import render
+from django.utils import timezone
+from django.views import View
+from django.views.generic import TemplateView
+
+from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
+from backoffice.foundation.accounts.models import Permission, Role, User
+from backoffice.foundation.accounts.services import roles as role_services
+from backoffice.foundation.core import catalog
+from backoffice.foundation.core.models import AuditLog
+from backoffice.foundation.core.registry import MenuItem
+from backoffice.interfaces.web.shared.forms import StyledFormMixin
+from backoffice.interfaces.web.shared.htmx import (
+    Filter,
+    HtmxListView,
+    ModalFormView,
+    done,
+    toast,
+    trigger,
+)
+from backoffice.platform.sysconfig import services as sysconfig
+from backoffice.platform.tasks.models import TaskRun
+
+
+class OverviewView(RequiredPermMixin, TemplateView):
+    required_perm = LOGIN
+    menu = MenuItem("首頁", "系統總覽", icon="home", order=0)
+    template_name = "superadmin/overview.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        since = timezone.now() - timezone.timedelta(hours=24)
+        ctx.update(
+            queued=TaskRun.objects.filter(status=TaskRun.Status.QUEUED).count(),
+            running=TaskRun.objects.filter(status=TaskRun.Status.RUNNING).count(),
+            failed_24h=TaskRun.objects.filter(status=TaskRun.Status.FAILED, created_at__gte=since).count(),
+            check_messages=checks.run_checks(tags=["backoffice"]),
+            user_counts=dict(User.objects.values_list("kind").annotate(n=Count("pk"))),
+            recent_audit=AuditLog.objects.all()[:8],
+        )
+        return ctx
+
+
+# ---------- 權限矩陣 ----------
+
+
+def _matrix_context(request) -> dict:
+    q = request.GET.get("q", "").strip().lower()
+    category = request.GET.get("category", "")
+    sensitive_only = request.GET.get("sensitive") == "1"
+    roles = list(Role.objects.prefetch_related("permissions").annotate(n=Count("users")))
+    perms = Permission.objects.filter(deprecated=False).annotate(n_roles=Count("roles"))
+    if q:
+        perms = [p for p in perms if q in p.code.lower() or q in p.name.lower()]
+    if category:
+        perms = [p for p in perms if p.category == category]
+    if sensitive_only:
+        perms = [p for p in perms if p.sensitive]
+    grants = {f"{r.pk}|{p.code}" for r in roles for p in r.permissions.all()}
+    groups: OrderedDict[str, list] = OrderedDict()
+    for p in sorted(perms, key=lambda x: x.code):
+        groups.setdefault(f"{p.category} › {p.feature}", []).append(p)
+    return {
+        "roles": roles,
+        "groups": groups,
+        "grants": grants,
+        "categories": sorted({p.category for p in Permission.objects.filter(deprecated=False)}),
+        "q": request.GET.get("q", ""),
+        "category": category,
+        "sensitive_only": sensitive_only,
+        "version": role_services.matrix_version(),
+        "undeclared": [m for m in checks.run_checks(tags=["backoffice"]) if m.id == "backoffice.E001"],
+    }
+
+
+class PermissionMatrixView(RequiredPermMixin, View):
+    """列是權限碼、欄是角色。勾格子只改前端的待儲存清單；儲存時一次送出整批差異。"""
+
+    required_perm = "accounts.role.edit"
+    menu = MenuItem("設定", "權限矩陣", icon="grid", order=10)
+    template_name = "superadmin/permissions.html"
+
+    def get(self, request):
+        template = self.template_name
+        if request.headers.get("HX-Target") == "matrix-body":
+            template += "#matrix"
+        return render(request, template, _matrix_context(request))
+
+
+class MatrixSaveView(RequiredPermMixin, View):
+    required_perm = "accounts.role.edit"
+
+    def _parse(self, request) -> list[role_services.Change]:
+        try:
+            raw = json.loads(request.POST.get("changes", "[]"))
+            return [role_services.Change(str(c["role"]), str(c["code"]), bool(c["grant"])) for c in raw]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError("變更格式不正確") from exc
+
+    def post(self, request):
+        try:
+            changes = self._parse(request)
+        except ValueError as exc:
+            return trigger(HttpResponse(status=400), {"toast": toast(str(exc), "error")})
+        if not changes:
+            return trigger(HttpResponse(status=204), {"toast": toast("沒有變更", "warning")})
+        if request.POST.get("confirm") != "1":
+            # 第一步：回確認 Modal，列出差異與受影響的人
+            summary = role_services.preview(changes)
+            roles = {str(r.pk): r for r in Role.objects.all()}
+            perms = {p.code: p for p in Permission.objects.all()}
+            rows = [(roles.get(c.role_id), perms.get(c.code), c.grant) for c in changes]
+            return render(
+                request,
+                "superadmin/matrix_confirm.html",
+                {
+                    "rows": rows,
+                    "summary": summary,
+                    "changes_json": request.POST["changes"],
+                    "version": request.POST.get("version", ""),
+                },
+            )
+        try:
+            result = role_services.apply_matrix(
+                request.user,
+                changes,
+                reason=request.POST.get("reason", ""),
+                version=request.POST.get("version", ""),
+            )
+        except role_services.StaleMatrix:
+            return trigger(
+                HttpResponse(status=412),
+                {"toast": toast("別人剛剛存過權限矩陣，請重新載入；你勾的變更還保留在畫面上", "error")},
+            )
+        except ValueError as exc:
+            return trigger(HttpResponse(status=422), {"toast": toast(str(exc), "error")})
+        return done(f"已儲存，影響 {result['users']} 人", "matrix:saved")
+
+
+class PermissionImpactView(RequiredPermMixin, View):
+    """點一個碼：列出它開啟的選單、頁面（來自資源目錄）與用到它的角色。"""
+
+    required_perm = "accounts.role.edit"
+
+    def get(self, request, code):
+        perm = Permission.objects.filter(code=code).first()
+        roles = Role.objects.filter(permissions__code=code).annotate(n=Count("users"))
+        return render(
+            request,
+            "superadmin/permission_impact.html",
+            {
+                "perm": perm,
+                "code": code,
+                "pages": catalog.pages_for_perm(code),
+                "roles": roles,
+            },
+        )
+
+
+class RoleForm(StyledFormMixin, forms.Form):
+    name = forms.CharField(label="名稱", max_length=100)
+    key = forms.SlugField(label="代碼", max_length=50, help_text="英文小寫與連字號")
+    identity = forms.ChoiceField(label="身分", choices=[("console", "後台"), ("portal", "前台")])
+    scope = forms.ChoiceField(label="資料範圍", choices=Role.Scope.choices)
+    description = forms.CharField(label="說明", max_length=200, required=False)
+
+    def clean_key(self):
+        key = self.cleaned_data["key"]
+        if Role.objects.filter(key=key).exists():
+            raise forms.ValidationError("代碼已存在")
+        return key
+
+
+class RoleCreateView(ModalFormView):
+    required_perm = "accounts.role.edit"
+    form_class = RoleForm
+    title = "建立角色"
+    submit_label = "建立"
+    changed_events = ("matrix:saved",)
+
+    def form_valid(self, form):
+        role_services.create_role(self.request.user, **form.cleaned_data)
+
+
+# ---------- 稽核 ----------
+
+
+class AuditListView(HtmxListView):
+    required_perm = "accounts.audit.view"
+    menu = MenuItem("設定", "稽核紀錄", icon="log", order=20)
+    template_name = "superadmin/audit.html"
+    search_fields = ("actor_label", "action", "target_repr", "reason")
+    sort_fields = {"created_at": "created_at", "actor": "actor_label", "action": "action"}
+    default_sort = "-created_at"
+    filters = (
+        Filter(
+            "category",
+            "分類",
+            [("permission", "權限變更"), ("data", "資料"), ("setting", "系統設定"), ("task", "任務")],
+        ),
+    )
+
+    def get_queryset(self):
+        return AuditLog.objects.all()
+
+
+# ---------- 系統設定 ----------
+
+
+class SettingsEditView(RequiredPermMixin, View):
+    """分組設定頁：每段各自一個表單、各自儲存、留稽核。"""
+
+    required_perm = "sysconfig.setting.edit"
+    menu = MenuItem("設定", "系統設定", icon="settings", order=30)
+    template_name = "superadmin/settings.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"groups": sysconfig.grouped(), "errors": {}})
+
+    def post(self, request):
+        group = request.POST.get("group", "")
+        keys = [d.key for g, items in sysconfig.grouped() if g == group for d, _ in items]
+        values = {}
+        for key in keys:
+            definition = next(d for g, items in sysconfig.grouped() for d, _ in items if d.key == key)
+            values[key] = (
+                (request.POST.get(key) == "on") if definition.type == "bool" else request.POST.get(key, "")
+            )
+        try:
+            changes = sysconfig.set_many(request.user, values)
+        except sysconfig.InvalidSetting as exc:
+            response = render(
+                request,
+                self.template_name + "#group",
+                {
+                    "group": group,
+                    "items": [
+                        (d, request.POST.get(d.key, v))
+                        for g, items in sysconfig.grouped()
+                        if g == group
+                        for d, v in items
+                    ],
+                    "errors": getattr(exc, "errors", {}),
+                },
+                status=422,
+            )
+            return response
+        return done(f"已儲存「{group}」，變更 {len(changes)} 項")

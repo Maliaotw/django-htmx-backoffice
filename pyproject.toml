@@ -1,0 +1,90 @@
+[project]
+name = "django-htmx-backoffice"
+version = "0.1.0"
+description = "Django + htmx 後台模板：分層、部門權限、三入口、任務中心與通知（示範情境：晴木選物電商售後）"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=6.1,<6.2",
+    "django-cotton>=2.10,<3",
+    "celery[redis]>=5.7,<6",
+    "redis>=8.2,<9",
+    "psycopg[binary]>=3.3,<4",
+    "dj-database-url>=3.0",
+    "whitenoise>=6.12,<7",
+    "gunicorn>=27,<28",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-django>=4.14",
+    "factory-boy>=3.3",
+    "ruff>=0.17",
+    "import-linter>=2.18",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "RUF012", "DJ001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backoffice", "config", "tests"]
+
+[tool.importlinter]
+root_packages = ["backoffice"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "分層：foundation → platform → domain → integration → interfaces 只能往下依賴"
+type = "layers"
+layers = [
+    "backoffice.interfaces",
+    "backoffice.integration",
+    "backoffice.domain",
+    "backoffice.platform",
+    "backoffice.foundation",
+]
+
+[[tool.importlinter.contracts]]
+name = "三個入口互不 import"
+type = "independence"
+modules = [
+    "backoffice.interfaces.web.portal",
+    "backoffice.interfaces.web.console",
+    "backoffice.interfaces.web.superadmin",
+]
+
+[[tool.importlinter.contracts]]
+name = "foundation 內：core 不依賴 accounts"
+type = "layers"
+layers = [
+    "backoffice.foundation.accounts",
+    "backoffice.foundation.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "只有 interfaces 可以 import 網頁層套件（cotton）"
+type = "forbidden"
+source_modules = [
+    "backoffice.foundation",
+    "backoffice.platform",
+    "backoffice.domain",
+    "backoffice.integration",
+]
+forbidden_modules = ["django_cotton"]
