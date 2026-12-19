@@ -256,3 +256,13 @@ def test_reports_and_imports_api(demo, shop, warehouses, run_on_commit):
     assert api.get(f"/api/v1/imports/{number}").json()["status"] == "applied"
     sku.refresh_from_db()
     assert sku.list_price == 1999
+
+
+def test_browsable_api_pages_open_in_a_browser(demo, shop):
+    """瀏覽器直接打開 API 網址（Accept: text/html）不能因為「沒有 POST 權限」整頁變 403。"""
+    lead = login_as(Client(), demo["cs-lead"])
+    assert lead.get("/api/v1/orders", HTTP_ACCEPT="text/html").status_code == 200
+    me = login_as(Client(), demo["customer"], realm="portal")
+    assert me.get("/api/v1/portal/orders", HTTP_ACCEPT="text/html").status_code == 200
+    admin = login_as(Client(), demo["superadmin"], realm="superadmin")
+    assert "6 支 API" in admin.get("/superadmin/features/").content.decode()  # 前台 API 的開關
