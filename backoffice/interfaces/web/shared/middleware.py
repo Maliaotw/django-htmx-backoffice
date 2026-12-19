@@ -5,7 +5,7 @@ from django.shortcuts import render
 from backoffice.foundation.accounts.exceptions import MissingPermission, WrongIdentity
 from backoffice.foundation.core.exceptions import DomainError
 
-from .htmx import is_htmx, toast, trigger
+from .htmx import is_htmx, no_content, toast, trigger
 
 
 class HtmxErrorMiddleware:
@@ -27,9 +27,8 @@ class HtmxErrorMiddleware:
             return render(request, "errors/403.html", {"code": code, "message": message}, status=403)
         if isinstance(exception, DomainError) and is_htmx(request):
             # 業務規則擋下（狀態不對、版本過期、欄位不合）：不換畫面，跳錯誤 Toast
-            from django.http import HttpResponse
 
-            return trigger(HttpResponse(status=204), {"toast": toast(str(exception), "error")})
+            return trigger(no_content(), {"toast": toast(str(exception), "error")})
         return None
 
 

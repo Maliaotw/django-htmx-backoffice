@@ -83,7 +83,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
 | `test_core.py` | 6 | uuid7 有序、軟刪除與還原、稽核 diff、事件在提交後派送且單一 handler 失敗不影響其他、request id |
 | `test_docs.py` | 3 | `/docs/` 提供文件站、路徑不能跑出目錄、沒建置時的提示、頁首「說明」依 `manual_map.json` 連到對應文件 |
-| `test_htmx_patterns.py` | 12 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／204、HX-Trigger、批次動作 |
+| `test_htmx_patterns.py` | 13 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／200（HX-Reswap: none）、HX-Trigger、批次動作 |
 | `test_inventory.py` | 17 | 流水帳與結存一致、進貨分批入庫、調整與調撥、倉庫範圍、盤點、低庫存通知、畫面 |
 | `test_matrix_and_settings.py` | 11 | 權限矩陣兩段式儲存與 412、身分不合、影響頁面、建角色；系統設定的型別驗證、快取、稽核；每個碼只屬於一種身分 |
 | `test_notifications.py` | 6 | 鈴鐺未讀數與標為已讀、不能讀別人的通知、Email 依偏好、未知類型、未讀分頁、前台共用通知 |

@@ -240,7 +240,7 @@ class RejectView(ModalFormView):
 
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
-        if response.status_code == 204:
+        if "modal:close" in response.get("HX-Trigger", ""):  # done() 成功
             out = HttpResponse("")
             out["HX-Refresh"] = "true"
             return out

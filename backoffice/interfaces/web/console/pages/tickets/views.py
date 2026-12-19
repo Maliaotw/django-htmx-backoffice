@@ -7,7 +7,7 @@ view 只呼叫 aftersales 的 selectors 和 services；權限、部門範圍、�
 from __future__ import annotations
 
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, render
 from django.views import View
 from django.views.generic import TemplateView
@@ -32,6 +32,7 @@ from backoffice.interfaces.web.shared.htmx import (
     HtmxListView,
     ModalFormView,
     done,
+    no_content,
     toast,
     trigger,
 )
@@ -632,7 +633,7 @@ class TicketCreateView(ModalFormView):
             except DomainError as exc:
                 form.add_error(None, str(exc))
             else:
-                response = HttpResponse(status=204)
+                response = no_content()
                 response["HX-Redirect"] = f"/console/tickets/{self.created.number}/"
                 return response
         return self.render_form(form, status=422)

@@ -50,7 +50,7 @@ def test_matrix_two_step_save(client, demo, django_capture_on_commit_callbacks):
             },
             HTTP_HX_REQUEST="true",
         )
-    assert ok.status_code == 204
+    assert ok.status_code == 200
     assert has_perm(User.objects.get(pk=demo["agent"].pk), "accounts.user.view")  # 快取已失效
     log = AuditLog.objects.get(action="角色.權限碼變更")
     assert log.reason == "客服要看同事名單" and log.changes["added"] == ["accounts.user.view"]
@@ -114,7 +114,7 @@ def test_create_role(client, demo):
         {"name": "財務", "key": "finance", "identity": "console", "scope": "all"},
         HTTP_HX_REQUEST="true",
     )
-    assert r.status_code == 204 and Role.objects.filter(key="finance").exists()
+    assert r.status_code == 200 and Role.objects.filter(key="finance").exists()
 
 
 def test_settings_typed_validation_cache_and_audit(client, demo):
@@ -135,7 +135,7 @@ def test_settings_typed_validation_cache_and_audit(client, demo):
         },
         HTTP_HX_REQUEST="true",
     )
-    assert ok.status_code == 204
+    assert ok.status_code == 200
     assert sysconfig.get("general.shop_name") == "晴木選物 測試"
     log = AuditLog.objects.get(category="setting")
     assert log.changes == {"general.shop_name": ["晴木選物", "晴木選物 測試"]}

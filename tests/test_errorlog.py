@@ -32,7 +32,7 @@ def test_server_error_shows_up_for_superadmin(demo, client):
     login_as(client, demo["superadmin"], "superadmin")
     page = client.get("/superadmin/errors/").content.decode()
     assert "POST /console/logout/" in page and "ValueError" in page
-    assert client.post("/superadmin/errors/", HTTP_HX_REQUEST="true").status_code == 204
+    assert client.post("/superadmin/errors/", HTTP_HX_REQUEST="true").status_code == 200
     assert errorlog.recent() == []
 
 

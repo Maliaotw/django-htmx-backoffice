@@ -205,7 +205,7 @@ def test_portal_profile_updates_shipping_info(demo, shop):
         },
         **HX,
     )
-    assert r.status_code == 204
+    assert r.status_code == 200
     shop["me"].refresh_from_db()
     assert shop["me"].phone == "0933-222-111" and shop["me"].city == "新竹市"
     log = AuditLog.objects.get(action="客戶.更新聯絡資料")
@@ -228,7 +228,7 @@ def test_superadmin_demo_page_and_manual_reset(demo, monkeypatch):
     c = login_as(Client(), demo["superadmin"], realm="superadmin")
     page = c.get("/superadmin/demo/").content.decode()
     assert "立即重置示範資料" in page
-    assert c.post("/superadmin/demo/", **HX).status_code == 204
+    assert c.post("/superadmin/demo/", **HX).status_code == 200
     assert calls == [{"manual": True, "requested_by": demo["superadmin"].name}]
     r = c.post("/superadmin/demo/", **HX)  # 10 分鐘內第二次
     assert "稍後再試" in toast(r) and len(calls) == 1

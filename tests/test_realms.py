@@ -48,7 +48,7 @@ def test_wrong_password_and_lockout(client, demo):
 
 def test_htmx_login_returns_hx_redirect(client, demo):
     r = _login(client, "/console/login/", "agent@demo.test", HTTP_HX_REQUEST="true")
-    assert r.status_code == 204 and r["HX-Redirect"] == "/console/"
+    assert r.status_code == 200 and r["HX-Redirect"] == "/console/"
 
 
 def test_staff_session_cannot_enter_superadmin(client, demo):

@@ -29,6 +29,7 @@ from backoffice.interfaces.web.shared.htmx import (
     HtmxListView,
     ModalFormView,
     done,
+    no_content,
     toast,
     trigger,
 )
@@ -119,7 +120,7 @@ class MatrixSaveView(RequiredPermMixin, View):
         except ValueError as exc:
             return trigger(HttpResponse(status=400), {"toast": toast(str(exc), "error")})
         if not changes:
-            return trigger(HttpResponse(status=204), {"toast": toast("沒有變更", "warning")})
+            return trigger(no_content(), {"toast": toast("沒有變更", "warning")})
         if request.POST.get("confirm") != "1":
             # 第一步：回確認 Modal，列出差異與受影響的人
             summary = role_services.preview(changes)
@@ -244,7 +245,7 @@ class ErrorLogView(RequiredPermMixin, TemplateView):
     def post(self, request):
         errorlog.clear()
         audit.record(request.user, "系統.清除錯誤紀錄", category="setting")
-        return trigger(HttpResponse(status=204), {"toast": toast("已清除錯誤紀錄"), "errors:changed": True})
+        return trigger(no_content(), {"toast": toast("已清除錯誤紀錄"), "errors:changed": True})
 
 
 # ---------- 系統設定 ----------
@@ -334,15 +335,13 @@ class DemoDataView(RequiredPermMixin, View):
         from backoffice.integration.demo.tasks import reset_demo
 
         if not self.context()["allowed"]:
-            return trigger(HttpResponse(status=204), {"toast": toast("正式環境不能重置示範資料", "error")})
+            return trigger(no_content(), {"toast": toast("正式環境不能重置示範資料", "error")})
         if not cache.add("bo:demo:reset-lock", 1, self.COOLDOWN):
-            return trigger(
-                HttpResponse(status=204), {"toast": toast("10 分鐘內已經重置過，請稍後再試", "warning")}
-            )
+            return trigger(no_content(), {"toast": toast("10 分鐘內已經重置過，請稍後再試", "warning")})
         audit.record(request.user, "示範資料.手動重置", category="system", target_repr="示範資料")
         reset_demo.delay(manual=True, requested_by=request.user.name)
         return trigger(
-            HttpResponse(status=204),
+            no_content(),
             {"toast": toast("已排入重置，約 1 分鐘後完成；完成後所有人都要重新登入")},
         )
 
