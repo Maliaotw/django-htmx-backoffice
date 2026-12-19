@@ -184,8 +184,15 @@ CONSOLE_PAGE_PACKAGES = ["backoffice.interfaces.web.console.pages"]
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        # 伺服器錯誤另外記一份到 Redis，超管的「錯誤紀錄」頁看得到（免費主機看 log 不方便）
+        "recent_errors": {
+            "class": "backoffice.foundation.core.errorlog.RecentErrorsHandler",
+            "level": "ERROR",
+        },
+    },
+    "root": {"handlers": ["console", "recent_errors"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
 
 REST_FRAMEWORK = {
