@@ -179,3 +179,29 @@ class Role(TimeStampedModel):
 
     def __str__(self):
         return self.name
+
+
+class PersonalAccessToken(TimeStampedModel):
+    """個人存取權杖：只存 SHA-256 雜湊和前 8 碼。有效權限 = 使用者角色的碼 ∩ 權杖 scope。"""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="tokens", verbose_name="使用者")
+    name = models.CharField("名稱", max_length=100)
+    prefix = models.CharField("前 8 碼", max_length=8, db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    scopes = models.JSONField("scope", default=list)
+    expires_at = models.DateTimeField("到期")
+    last_used_at = models.DateTimeField("最後使用", null=True, blank=True)
+    last_used_ip = models.GenericIPAddressField("最後使用 IP", null=True, blank=True)
+    revoked_at = models.DateTimeField("撤銷時間", null=True, blank=True)
+    is_demo = models.BooleanField("示範權杖", default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "API 權杖"
+
+    def __str__(self):
+        return f"{self.name}（bo_pat_{self.prefix}…）"
+
+    @property
+    def is_active(self) -> bool:
+        return self.revoked_at is None and self.expires_at > timezone.now() and self.user.is_active

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import cache
 
@@ -43,9 +44,16 @@ def _walk(patterns, prefix="", namespaces=()):
             yield prefix + str(p.pattern), namespaces, p
 
 
+API_MODULE = "backoffice.interfaces.api"
+
+
 def _ours(view) -> bool:
     module = getattr(view, "__module__", "") or ""
     return any(module.startswith(pfx) for pfx in settings.BACKOFFICE_VIEW_MODULES)
+
+
+def _is_api(view) -> bool:
+    return (getattr(view, "__module__", "") or "").startswith(API_MODULE)
 
 
 @cache
@@ -53,7 +61,7 @@ def pages() -> tuple[PageResource, ...]:
     found = []
     for route, namespaces, pattern in _walk(get_resolver().url_patterns):
         view = _view_object(pattern.callback)
-        if not _ours(view):
+        if not _ours(view) or _is_api(getattr(pattern.callback, "cls", view)):
             continue
         realm = next((REALMS[n] for n in namespaces if n in REALMS), "")
         name = ":".join([*namespaces, pattern.name]) if pattern.name else ""
@@ -68,6 +76,49 @@ def pages() -> tuple[PageResource, ...]:
             )
         )
     return tuple(found)
+
+
+@dataclass(frozen=True)
+class ApiEndpoint:
+    method: str
+    route: str
+    action: str
+    view_path: str
+    required_perm: str | None
+
+
+def _clean_route(route: str) -> str:
+    route = route.replace("^", "").replace("$", "")
+    route = re.sub(r"\(\?P<(\w+)>[^)]*\)", r"{\1}", route)
+    route = re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", route)
+    return "/" + route
+
+
+@cache
+def api_endpoints() -> tuple[ApiEndpoint, ...]:
+    """每支 API 端點（方法加路徑）和它宣告的權限碼。DRF 的 ViewSet 在 required_perms 寫 action → 碼。"""
+    found = []
+    for route, _namespaces, pattern in _walk(get_resolver().url_patterns):
+        callback = pattern.callback
+        view = getattr(callback, "cls", None) or getattr(callback, "view_class", None)
+        if view is None or not _is_api(view) or not hasattr(view, "required_perms"):
+            continue
+        perms = view.required_perms
+        actions = getattr(callback, "actions", None)
+        if actions is None:
+            actions = {m: m for m in ("get", "post", "patch", "put", "delete") if hasattr(view, m)}
+        for method, action in actions.items():
+            code = perms if isinstance(perms, str) or perms is None else perms.get(action)
+            found.append(
+                ApiEndpoint(
+                    method.upper(),
+                    _clean_route(route),
+                    action,
+                    f"{view.__module__}.{view.__qualname__}",
+                    code,
+                )
+            )
+    return tuple(sorted(found, key=lambda e: (e.route, e.method)))
 
 
 def pages_for_perm(code: str) -> list[PageResource]:
@@ -88,9 +139,11 @@ def resources_by_perm() -> dict[str, dict]:
                 f"{p.realm} {p.route}" + (f" [選單 {p.menu.group}/{p.menu.label}]" if p.menu else "")
                 for p in pages_for_perm(code)
             ),
+            "api": sorted(f"{e.method} {e.route}" for e in api_endpoints() if e.required_perm == code),
         }
     return out
 
 
 def clear_cache() -> None:
     pages.cache_clear()
+    api_endpoints.cache_clear()

@@ -8,11 +8,20 @@
   <c-stat label="近 24 小時失敗" :value="failed_24h" />
   <c-stat label="員工／顧客帳號" value="{{ user_counts.staff|default:0 }}／{{ user_counts.customer|default:0 }}" />
 </div>
+<section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="ai-usage">
+  <h2 id="ai-usage" class="font-semibold">AI 用量（近 30 天）</h2>
+  <div class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <c-stat label="呼叫次數" value="{{ ai.calls }}" hint="成功 {{ ai.ok }}、失敗或被擋 {{ ai.failed }}" />
+    <c-stat label="token（輸入／輸出）" value="{{ ai.tokens_in }}／{{ ai.tokens_out }}" />
+    <c-stat label="估算成本" value="US${{ ai.cost|floatformat:4 }}" hint="供應商：{% if ai.provider == 'fake' %}假模型（不花錢）{% else %}{{ ai.provider }}{% endif %}" />
+    <c-stat label="今天已用／每日上限" value="US${{ ai.today_cost|floatformat:2 }}／{{ ai.cap|floatformat:2 }}" hint="{% if ai.enabled %}AI 建議啟用中{% else %}AI 建議已關閉{% endif %}" />
+  </div>
+</section>
 <section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="checks">
   <h2 id="checks" class="font-semibold">系統檢查</h2>
   {% if check_messages %}
     <ul class="mt-2 space-y-1">{% for m in check_messages %}<li class="alert alert-warning alert-soft text-sm"><code>{{ m.id }}</code> {{ m.msg }}</li>{% endfor %}</ul>
-  {% else %}<p class="mt-2 text-sm text-success">全部通過：每個頁面都宣告了權限碼，碼都存在，身分也對得上。</p>{% endif %}
+  {% else %}<p class="mt-2 text-sm text-success">全部通過：每個頁面和 API 端點都宣告了權限碼，碼都存在，身分也對得上。</p>{% endif %}
 </section>
 <section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4">
   <div class="flex items-center"><h2 class="flex-1 font-semibold">最近的稽核紀錄</h2><a class="btn btn-ghost btn-sm" href="{% url 'superadmin:audit' %}">全部</a></div>

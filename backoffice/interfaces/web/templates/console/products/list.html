@@ -1,0 +1,65 @@
+{% extends "shell/console.html" %}
+{% block title %}商品列表{% endblock %}
+{% block content %}
+<c-page-header title="商品" :count="page_obj.paginator.count" subtitle="可用庫存欄在第 2 期（庫存模組）加入。">
+  <c-slot name="actions">
+    <c-can perm="catalog.sku.create"><button class="btn btn-primary" hx-get="{% url 'console:products:create' %}" hx-target="#modal-content">新增商品</button></c-can>
+  </c-slot>
+</c-page-header>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML"
+     x-data="{ selected: [] }" @batch:clear.window="selected = []">
+  <form id="batch-form" onsubmit="return false">
+    {% if can_edit %}
+    <div x-show="selected.length" x-cloak class="flex items-center gap-2 border-b border-base-300 bg-base-200 px-4 py-2" role="region" aria-label="批次動作">
+      <span class="text-sm">已選 <span x-text="selected.length"></span> 筆</span>
+      <button type="button" class="btn btn-sm" hx-post="{% url 'console:products:batch' %}" hx-include="#batch-form" hx-vals='{"action": "activate"}' hx-swap="none">上架</button>
+      <button type="button" class="btn btn-sm" hx-post="{% url 'console:products:batch' %}" hx-include="#batch-form" hx-vals='{"action": "deactivate"}' hx-swap="none">下架</button>
+      <button type="button" class="btn btn-ghost btn-sm" @click="selected = []">取消</button>
+    </div>
+    {% endif %}
+    <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+      {% if rows %}
+      <table class="table table-zebra">
+        <caption class="sr-only">商品列表，共 {{ page_obj.paginator.count }} 筆</caption>
+        <thead><tr>
+          {% if can_edit %}<th class="w-10"><span class="sr-only">勾選</span></th>{% endif %}
+          <c-th key="name" label="商品" /><c-th key="code" label="SKU" /><th scope="col">分類</th><c-th key="price" label="售價" />
+          {% if can_view_cost %}<th scope="col" class="text-right">成本</th>{% endif %}<th scope="col">狀態</th>
+        </tr></thead>
+        <tbody>
+          {% for s in rows %}
+          <tr>
+            {% if can_edit %}<td><input type="checkbox" class="checkbox checkbox-sm" name="ids" value="{{ s.pk }}" x-model="selected" aria-label="勾選 {{ s.code }}"></td>{% endif %}
+            <td><a class="link link-hover font-medium" href="{% url 'console:products:edit' s.code %}">{{ s.product.name }}</a>{% if s.options %}<div class="text-xs text-base-content/60">{{ s.options_label }}</div>{% endif %}</td>
+            <td class="font-mono text-xs">{{ s.code }}</td>
+            <td class="text-sm">{{ s.product.category.name }}</td>
+            <td class="text-right tabular-nums">{{ s.list_price|money }}</td>
+            {% if can_view_cost %}<td class="text-right tabular-nums">{{ s.cost|money }}</td>{% endif %}
+            <td><c-badge tone="{% if s.status == 'active' %}success{% elif s.status == 'draft' %}warning{% endif %}">{{ s.get_status_display }}</c-badge></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% elif q or active_filters %}<c-no-results />
+      {% else %}<c-empty title="還沒有商品">按「新增商品」建立第一個。</c-empty>{% endif %}
+    </div>
+  </form>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

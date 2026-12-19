@@ -16,7 +16,7 @@ def _clean_cache():
 @pytest.fixture
 def demo(db):
     """seed_demo 的組織、角色與帳號。"""
-    call_command("seed_demo", verbosity=0)
+    call_command("seed_demo", "--org-only", verbosity=0)
     return {u.email.split("@")[0]: u for u in User.objects.all()}
 
 
@@ -68,3 +68,21 @@ def login_as(client, user, realm="console"):
     client.cookies[REALMS[realm].cookie_name] = session.session_key
     assert settings.SESSION_ENGINE
     return client
+
+
+@pytest.fixture
+def shop(demo):
+    from tests import shop as builder
+
+    return builder.build(demo)
+
+
+@pytest.fixture
+def run_on_commit(django_capture_on_commit_callbacks):
+    """在測試裡讓 transaction.on_commit 的事件（例如建單後跑 AI 分類）立刻執行。"""
+
+    def runner(func, *args, **kwargs):
+        with django_capture_on_commit_callbacks(execute=True):
+            return func(*args, **kwargs)
+
+    return runner

@@ -71,6 +71,16 @@
   });
 
   window.bo = {
+    chart: function (el, option) {
+      if (!window.echarts) return;
+      var dark = document.documentElement.dataset.theme === "shop-dark";
+      var chart = echarts.init(el, dark ? "dark" : null, { renderer: "svg" });
+      option.backgroundColor = "transparent";
+      option.aria = { enabled: true };
+      if (option.color === undefined) option.color = ["#7c3aed", "#0f766e", "#d97706"];
+      chart.setOption(option);
+      new ResizeObserver(function () { chart.resize(); }).observe(el);
+    },
     applyTheme: function (choice) {
       var dark = choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "shop-dark" : "shop-light";

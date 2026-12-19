@@ -42,10 +42,13 @@ def done(message: str, *changed: str, level: str = "success") -> HttpResponse:
 
 
 class Filter:
-    def __init__(self, name: str, label: str, choices, lookup: str | None = None, coerce=None):
+    """篩選下拉。lookup 是欄位查詢；需要特別條件（例如分類含子分類）時給 apply(qs, values)。"""
+
+    def __init__(self, name: str, label: str, choices, lookup: str | None = None, coerce=None, apply=None):
         self.name, self.label, self.choices = name, label, list(choices)
         self.lookup = lookup or name
         self.coerce = coerce or (lambda v: v)
+        self.apply = apply
 
 
 class HtmxListView(RequiredPermMixin, TemplateView):
@@ -80,7 +83,9 @@ class HtmxListView(RequiredPermMixin, TemplateView):
             values = [v for v in self.request.GET.getlist(flt.name) if v != ""]
             allowed = {str(c[0]) for c in flt.choices}
             values = [v for v in values if v in allowed]
-            if values:
+            if values and flt.apply is not None:
+                qs = flt.apply(qs, [flt.coerce(v) for v in values])
+            elif values:
                 qs = qs.filter(**{f"{flt.lookup}__in": [flt.coerce(v) for v in values]})
         return qs.order_by(*self.ordering())
 

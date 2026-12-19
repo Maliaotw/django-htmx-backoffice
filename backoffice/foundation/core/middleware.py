@@ -14,7 +14,11 @@ class RequestContextMiddleware:
         forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
         ip = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
         request.request_id = request_id
-        token = context.set_current(context.RequestContext(request_id=request_id, ip=ip, channel="web"))
+        token = context.set_current(
+            context.RequestContext(
+                request_id=request_id, ip=ip, channel="api" if request.path.startswith("/api/") else "web"
+            )
+        )
         try:
             response = self.get_response(request)
         finally:

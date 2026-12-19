@@ -1,0 +1,48 @@
+{% extends "shell/console.html" %}
+{% block title %}API 使用說明{% endblock %}
+{% block content %}
+<c-page-header title="API 使用說明" subtitle="畫面和 API 都只是 services 的薄殼：同一個人從哪裡做，權限和看到的資料都一樣。">
+  <c-slot name="actions"><a class="btn btn-primary" href="/api/v1/docs" target="_blank" rel="noopener">開啟 Swagger 文件</a></c-slot>
+</c-page-header>
+<div class="grid gap-4 lg:grid-cols-2">
+  <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="start-h">
+    <h2 id="start-h" class="font-semibold">怎麼開始</h2>
+    <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm">
+      <li>在下面建立一把個人存取權杖（或用示範站的公開權杖）。</li>
+      <li>每個請求帶 <code>Authorization: Bearer bo_pat_…</code>。</li>
+      <li>有效權限 = 你角色的權限碼 ∩ 權杖 scope，所以權杖永遠不會比人大；部門範圍照你本人的。</li>
+    </ol>
+    <pre class="mt-3 overflow-x-auto rounded-box bg-base-200 p-3 text-xs"><code>curl -H "Authorization: Bearer $TOKEN" {{ base_url }}/tickets?status=new
+
+# 採納 AI 建議（帶上 GET 回的 ETag 可以避免覆蓋別人的修改）
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"decision": "accept"}' {{ base_url }}/tickets/&lt;工單 id&gt;/ai-suggestion/review</code></pre>
+    <h3 class="mt-4 font-medium">錯誤、限流與版本</h3>
+    <ul class="mt-1 list-disc space-y-1 pl-5 text-sm">
+      <li>錯誤一律是 <code>application/problem+json</code>：<code>code</code> 給程式判斷，<code>title</code>、<code>detail</code> 給人看。</li>
+      <li>不在你部門範圍的工單回 404 而不是 403，避免讓人猜出它存在。</li>
+      <li>狀態轉換和修改要帶 <code>If-Match</code>（ETag）；別人先改了會回 412。建單可以帶 <code>Idempotency-Key</code>，重送不會建兩張。</li>
+      <li>超過限流回 429，帶 <code>Retry-After</code>。上限在系統設定的「API」群組。</li>
+      <li>路徑帶大版本 <code>/api/v1/</code>；只加欄位不升版。</li>
+    </ul>
+  </section>
+  <div class="space-y-4">
+    {% if demo_tokens %}
+    <section class="rounded-box border-2 border-dashed border-primary/50 bg-base-100 p-4" aria-labelledby="demo-h">
+      <h2 id="demo-h" class="font-semibold">示範站的公開權杖</h2>
+      <p class="mt-1 text-sm text-base-content/70">每天重灌示範資料時換一把。只能讀資料、留言和採納 AI 建議，不能核准。試試看：客服一組的權杖拿不到客服二組的工單。</p>
+      {% for t in demo_tokens %}
+        <div class="mt-3"><p class="text-sm font-medium">{{ t.label }}</p>
+          <div class="join w-full" x-data><input class="input input-sm join-item w-full font-mono text-xs" readonly value="{{ t.plaintext }}" aria-label="{{ t.label }}的權杖">
+            <button type="button" class="btn btn-sm join-item" @click="navigator.clipboard.writeText('{{ t.plaintext }}'); $dispatch('toast', {message: '已複製'})">複製</button></div>
+          <p class="mt-1 text-xs text-base-content/60">scope：{{ t.token.scopes|join:"、" }}；到期 {{ t.token.expires_at|date:"m/d H:i" }}</p></div>
+      {% endfor %}
+    </section>
+    {% endif %}
+    <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="tok-h">
+      <h2 id="tok-h" class="font-semibold">我的 API 權杖</h2>
+      {% include "console/api_docs/_tokens.html" %}
+    </section>
+  </div>
+</div>
+{% endblock %}

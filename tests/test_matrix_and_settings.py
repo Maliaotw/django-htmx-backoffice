@@ -26,7 +26,7 @@ def test_matrix_two_step_save(client, demo, django_capture_on_commit_callbacks):
         {"changes": _changes(agent_role, "accounts.user.view"), "version": version},
         HTTP_HX_REQUEST="true",
     )
-    assert preview.status_code == 200 and "影響 2 人" in preview.content.decode()
+    assert preview.status_code == 200 and "影響 3 人" in preview.content.decode()
     assert not has_perm(User.objects.get(pk=demo["agent"].pk), "accounts.user.view")
     no_reason = client.post(
         "/superadmin/permissions/save/",

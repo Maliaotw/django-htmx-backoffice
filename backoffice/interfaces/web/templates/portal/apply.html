@@ -1,0 +1,44 @@
+{% extends "shell/portal.html" %}
+{% block title %}申請售後{% endblock %}
+{% block content %}
+<a class="btn btn-ghost btn-sm mb-2" href="{% url 'portal:order-detail' order.number %}">← 訂單 {{ order.number }}</a>
+<form method="post" enctype="multipart/form-data" class="rounded-box border border-base-300 bg-base-100 p-4"
+      x-data="{ step: 1, type: '{{ data.type|default:'exchange' }}' }" novalidate>
+  {% csrf_token %}
+  <h1 class="text-xl font-semibold">申請售後</h1>
+  <ul class="steps mt-3 w-full" aria-label="步驟"><li class="step" :class="step >= 1 && 'step-primary'">選品項</li><li class="step" :class="step >= 2 && 'step-primary'">說明狀況</li><li class="step" :class="step >= 3 && 'step-primary'">確認</li></ul>
+  {% for e in errors %}<div class="alert alert-error alert-soft mt-3 text-sm" role="alert">{{ e }}</div>{% endfor %}
+
+  <fieldset class="mt-4" x-show="step === 1">
+    <legend class="font-medium">要處理哪些商品？</legend>
+    <label class="mt-2 block text-sm">類型
+      <select name="type" class="select select-sm w-full max-w-xs" x-model="type">
+        {% for v, l in types %}<option value="{{ v }}" {% if not can_return and v in "return exchange" %}disabled{% endif %}>{{ l }}</option>{% endfor %}
+      </select></label>
+    {% if not can_return %}<p class="mt-1 text-xs text-base-content/60">這張訂單還沒送達或已超過 {{ window_days }} 天，只能選客訴或詢問。</p>{% endif %}
+    <table class="table mt-2" x-show="type === 'return' || type === 'exchange'">
+      <thead><tr><th scope="col">商品</th><th scope="col">數量</th><th scope="col">商品狀況</th><th scope="col" x-show="type === 'exchange'">想換成</th></tr></thead>
+      <tbody>{% for l in order.lines.all %}
+        <tr><td>{{ l.product_name }}<div class="text-xs text-base-content/60">{{ l.options_label }}</div></td>
+          <td><select name="qty_{{ l.pk }}" class="select select-sm w-20" aria-label="{{ l.product_name }}數量">{% for n in "0123"|make_list %}{% if n|add:0 <= l.quantity %}<option value="{{ n }}">{{ n }}</option>{% endif %}{% endfor %}</select></td>
+          <td><select name="condition_{{ l.pk }}" class="select select-sm" aria-label="{{ l.product_name }}商品狀況"><option>未使用、吊牌還在</option><option>已拆封試用</option><option>有瑕疵或損壞</option></select></td>
+          <td x-show="type === 'exchange'"><input name="exchange_{{ l.pk }}" class="input input-sm w-32" placeholder="例如：L 號" aria-label="{{ l.product_name }}想換成"></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <div class="mt-3 flex justify-end"><button type="button" class="btn btn-primary btn-sm" @click="step = 2">下一步</button></div>
+  </fieldset>
+
+  <fieldset class="mt-4 space-y-2" x-show="step === 2" x-cloak>
+    <legend class="font-medium">遇到什麼狀況？</legend>
+    <label class="block text-sm">主旨<input name="subject" maxlength="120" class="input input-sm w-full" value="{{ data.subject|default:'' }}" placeholder="例如：尺寸太小想換大一號"></label>
+    <label class="block text-sm">說明<textarea name="description" rows="4" maxlength="2000" required class="textarea w-full" placeholder="越具體越好，例如哪裡有問題、什麼時候要用">{{ data.description|default:'' }}</textarea></label>
+    <label class="block text-sm">照片（可選，最多 5 張）<input type="file" name="photos" multiple accept="image/*" class="file-input file-input-sm w-full"></label>
+    <div class="flex justify-between"><button type="button" class="btn btn-ghost btn-sm" @click="step = 1">上一步</button><button type="button" class="btn btn-primary btn-sm" @click="step = 3">下一步</button></div>
+  </fieldset>
+
+  <div class="mt-4" x-show="step === 3" x-cloak>
+    <p class="text-sm">送出後會產生一張工單，客服會在工作時間內回覆；退換貨要等主管核准後才會安排收件或寄出新品。</p>
+    <div class="mt-3 flex justify-between"><button type="button" class="btn btn-ghost btn-sm" @click="step = 2">上一步</button><button class="btn btn-primary btn-sm">送出申請</button></div>
+  </div>
+</form>
+{% endblock %}

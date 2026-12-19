@@ -5,7 +5,8 @@ set -e
 prepare() {
   python manage.py migrate --noinput
   if [ "${DEMO_MODE:-0}" = "1" ] || [ "${DEMO_MODE:-0}" = "true" ]; then
-    python manage.py seed_demo
+    # 資料不存在或超過 20 小時才重灌（免費方案常休眠，錯過的每日重置在開機時補做）
+    python manage.py seed_demo --if-stale "${DEMO_STALE_HOURS:-20}" --customers "${DEMO_CUSTOMERS:-2000}"
   fi
 }
 

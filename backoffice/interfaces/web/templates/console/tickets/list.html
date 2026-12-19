@@ -1,0 +1,85 @@
+{% extends "shell/console.html" %}
+{% block title %}工單收件匣{% endblock %}
+{% block content %}
+<c-page-header title="工單收件匣" :count="page_obj.paginator.count" />
+<nav class="tabs tabs-border mb-3" aria-label="已存檢視">
+  {% for key, label, n in tabs %}<a role="tab" class="tab gap-1 {% if key == tab %}tab-active{% endif %}" href="?tab={{ key }}" {% if key == tab %}aria-current="page"{% endif %}>{{ label }} <span class="badge badge-ghost badge-sm tabular-nums">{{ n }}</span></a>{% endfor %}
+</nav>
+<form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋工單編號、主旨、內容或客戶"></label>
+  {% for f in filters %}
+    <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
+      <option value="">全部{{ f.label }}</option>
+      {% for value, label in f.choices %}<option value="{{ value }}" {% if value in selected|get_item:f.name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+</form>
+{% partialdef table inline %}
+<div id="list-region" class="rounded-box border border-base-300 bg-base-100"
+     hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML"
+     x-data="{ selected: [] }" @batch:clear.window="selected = []">
+  {% if scope_label %}<p class="border-b border-base-300 px-4 py-2 text-xs text-base-content/70">顯示範圍：{{ scope_label }}</p>{% endif %}
+  <form id="batch-form" onsubmit="return false">
+    {% if can_assign or can_edit %}
+    <div x-show="selected.length" x-cloak class="flex flex-wrap items-center gap-2 border-b border-base-300 bg-base-200 px-4 py-2" role="region" aria-label="批次動作">
+      <span class="text-sm">已選 <span x-text="selected.length"></span> 筆</span>
+      {% if can_assign %}
+      <select name="assignee" class="select select-sm w-auto" aria-label="指派給">
+        <option value="">指派給…</option>
+        {% for p in assignees %}<option value="{{ p.pk }}">{{ p.name }}（{{ p.department|default:"" }}）</option>{% endfor %}
+      </select>
+      <button type="button" class="btn btn-sm" hx-post="{% url 'console:tickets:batch' %}" hx-include="#batch-form" hx-vals='{"action": "assign"}' hx-swap="none">指派</button>
+      {% endif %}
+      {% if can_edit %}
+      <button type="button" class="btn btn-sm btn-secondary btn-outline" hx-post="{% url 'console:tickets:batch' %}" hx-include="#batch-form" hx-vals='{"action": "adopt_ai"}' hx-swap="none"
+              :hx-confirm="'確定要採用這 ' + selected.length + ' 張工單的 AI 建議嗎？會一併寫進 AI 準確率紀錄。'">{% icon "sparkles" %}採用 AI 建議</button>
+      {% endif %}
+      <button type="button" class="btn btn-ghost btn-sm" @click="selected = []">取消</button>
+    </div>
+    {% endif %}
+    <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
+      {% if rows %}
+      <table class="table">
+        <caption class="sr-only">工單列表，共 {{ page_obj.paginator.count }} 筆</caption>
+        <thead><tr>
+          {% if can_assign or can_edit %}<th class="w-10"><span class="sr-only">勾選</span></th>{% endif %}
+          <th scope="col">工單</th><th scope="col">主旨</th><th scope="col">客戶</th><th scope="col">類別</th>
+          <c-th key="priority" label="急迫度" /><th scope="col">指派人</th><c-th key="resolve_due" label="SLA" /><th scope="col">狀態</th>
+        </tr></thead>
+        <tbody>
+          {% for t in rows %}
+          <tr class="hover:bg-base-200">
+            {% if can_assign or can_edit %}<td><input type="checkbox" class="checkbox checkbox-sm" name="ids" value="{{ t.pk }}" x-model="selected" aria-label="勾選 {{ t.number }}"></td>{% endif %}
+            <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
+            <td class="max-w-xs"><div class="truncate font-medium">{{ t.subject }}</div><div class="truncate text-xs text-base-content/60">{{ t.description|truncatechars:40 }}</div></td>
+            <td class="whitespace-nowrap">{{ t.customer.name }}</td>
+            <td class="whitespace-nowrap">
+              {% if t.classified %}<c-badge>{{ t.get_type_display }}</c-badge>{% if t.sub_reason %} <span class="text-xs">{{ t.get_sub_reason_display }}</span>{% endif %}
+              {% elif t.ai.status == "ready" and t.ai.confidence >= min_confidence %}<span class="badge badge-sm badge-outline badge-secondary border-dashed whitespace-nowrap" title="AI 建議，還沒有人確認">AI · {{ t.ai.type|label_of:types }}</span>
+              {% else %}<c-badge>{{ t.get_type_display }}</c-badge> <span class="text-xs text-base-content/60">顧客選的</span>{% endif %}
+            </td>
+            <td>
+              {% if t.priority %}<c-badge tone="{{ t.priority|priority_tone }}">{{ t.priority_label }}</c-badge>
+              {% elif t.ai.status == "ready" and t.ai.priority %}<span class="badge badge-sm badge-outline badge-secondary border-dashed">AI · {{ t.ai.priority|label_of:priorities_map }}</span>
+              {% else %}<span class="text-base-content/50">—</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap">{{ t.assignee|default:"未指派" }}</td>
+            <td>{% sla t %}</td>
+            <td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge>{% if t.approval_requested_at and t.is_open %} <c-badge tone="warning">待核准</c-badge>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% elif q or active_filters %}<c-no-results />
+      {% else %}<c-empty title="這個檢視沒有工單">換個分頁籤看看，或等顧客從前台申請售後。</c-empty>{% endif %}
+    </div>
+  </form>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+</div>
+{% endpartialdef %}
+{% include "cotton/pager.html" %}
+{% endblock %}

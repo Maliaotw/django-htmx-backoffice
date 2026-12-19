@@ -1,0 +1,3336 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "晴木選物 後台 API",
+        "version": "1.0.0",
+        "description": "Django + htmx 後台模板的 REST API（第 1 期）。認證：同站 session，或 `Authorization: Bearer bo_pat_…`。每個操作的 `x-permission` 寫出需要的權限碼；有效權限 = 角色的碼 ∩ 權杖 scope。錯誤一律 application/problem+json。"
+    },
+    "paths": {
+        "/ai/accuracy": {
+            "get": {
+                "operationId": "getAiAccuracy",
+                "summary": "AI 分類準確率",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "days",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "只算最近 N 天的審核"
+                    }
+                ],
+                "tags": [
+                    "ai"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AIAccuracy"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "ai.report.view"
+            }
+        },
+        "/categories": {
+            "get": {
+                "operationId": "listCategories",
+                "summary": "樹狀分類",
+                "tags": [
+                    "catalog"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoryOut"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "catalog.category.view"
+            }
+        },
+        "/customers": {
+            "get": {
+                "operationId": "listCustomers",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。",
+                "summary": "客戶列表（個資遮罩）",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "tier",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "business",
+                                    "gold",
+                                    "regular",
+                                    "silver"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedCustomerOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.customer.view"
+            }
+        },
+        "/customers/{customer_id}": {
+            "get": {
+                "operationId": "getCustomer",
+                "description": "列表一律遮罩；單一客戶在有 customers.pii.view 時給全文，並寫一筆稽核。",
+                "summary": "單一客戶",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "customer_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "customers"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CustomerOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "customers.customer.view"
+            }
+        },
+        "/me": {
+            "get": {
+                "operationId": "getMe",
+                "summary": "自己的角色、部門與有效權限；用權杖時另列 scope",
+                "tags": [
+                    "共用"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MeOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/notifications": {
+            "get": {
+                "operationId": "listNotifications",
+                "summary": "通知列表（本人）",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedNotificationOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/notifications/{notification_id}/read": {
+            "post": {
+                "operationId": "markNotificationRead",
+                "summary": "標為已讀",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "notification_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/notifications/read-all": {
+            "post": {
+                "operationId": "markAllNotificationsRead",
+                "summary": "全部標為已讀",
+                "tags": [
+                    "notifications"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReadAll"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/notifications/unread-count": {
+            "get": {
+                "operationId": "getUnreadCount",
+                "summary": "未讀數",
+                "tags": [
+                    "notifications"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnreadCount"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/orders": {
+            "get": {
+                "operationId": "listOrders",
+                "description": "第 1 期只讀：含訂單行、付款與出貨狀態。",
+                "summary": "訂單列表",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "customer_id",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "placed_after",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "YYYY-MM-DD"
+                    },
+                    {
+                        "in": "query",
+                        "name": "placed_before",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "YYYY-MM-DD"
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "cancelled",
+                                    "completed",
+                                    "paid",
+                                    "pending_payment",
+                                    "picking",
+                                    "shipped"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "orders"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedOrderOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "orders.order.view"
+            }
+        },
+        "/orders/{order_id}": {
+            "get": {
+                "operationId": "getOrder",
+                "description": "第 1 期只讀：含訂單行、付款與出貨狀態。",
+                "summary": "單一訂單",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "order_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "orders"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrderOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "orders.order.view"
+            }
+        },
+        "/skus": {
+            "get": {
+                "operationId": "listSkus",
+                "summary": "SKU 列表",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "category",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "分類代碼（含子分類）"
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "SKU、商品名稱或條碼"
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "active",
+                                    "draft",
+                                    "inactive"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "catalog"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedSkuOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "catalog.sku.view"
+            }
+        },
+        "/skus/{sku_id}": {
+            "get": {
+                "operationId": "getSku",
+                "summary": "單一 SKU",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "sku_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "catalog"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SkuOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "catalog.sku.view"
+            }
+        },
+        "/tasks": {
+            "get": {
+                "operationId": "listTasks",
+                "description": "任務中心：預設只看得到自己發起的任務。取消與重試：本人或有 tasks.run.manage。",
+                "summary": "任務列表",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedTaskOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/tasks/{task_id}": {
+            "get": {
+                "operationId": "getTask",
+                "description": "任務中心：預設只看得到自己發起的任務。取消與重試：本人或有 tasks.run.manage。",
+                "summary": "單一任務",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "task_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/tasks/{task_id}/cancel": {
+            "post": {
+                "operationId": "cancelTask",
+                "description": "任務中心：預設只看得到自己發起的任務。取消與重試：本人或有 tasks.run.manage。",
+                "summary": "取消任務",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "task_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/tasks/{task_id}/retry": {
+            "post": {
+                "operationId": "retryTask",
+                "description": "任務中心：預設只看得到自己發起的任務。取消與重試：本人或有 tasks.run.manage。",
+                "summary": "重試任務",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "task_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "tasks"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "authenticated"
+            }
+        },
+        "/tickets": {
+            "get": {
+                "operationId": "listTickets",
+                "summary": "工單列表（套部門範圍）",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "assignee_id",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "overdue",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "priority",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "enum": [
+                                    1,
+                                    2,
+                                    3,
+                                    4
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "sort",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "例如 -priority,created_at"
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "approved",
+                                    "awaiting_customer",
+                                    "awaiting_receipt",
+                                    "awaiting_refund",
+                                    "closed",
+                                    "in_progress",
+                                    "inspected",
+                                    "new",
+                                    "pending_assign",
+                                    "rejected"
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "type",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "complaint",
+                                    "exchange",
+                                    "inquiry",
+                                    "return"
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedTicketOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.view"
+            },
+            "post": {
+                "operationId": "createTicket",
+                "summary": "客服代建工單；建立後非同步跑 AI 分類",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "24 小時內重送回同一結果"
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TicketCreateInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TicketCreateInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TicketCreateInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.create"
+            }
+        },
+        "/tickets/{ticket_id}": {
+            "get": {
+                "operationId": "getTicket",
+                "summary": "單一工單（回 ETag）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.view"
+            },
+            "patch": {
+                "operationId": "updateTicket",
+                "summary": "修改分類欄位（類型、子原因、急迫度、負責部門）",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedTicketPatchInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedTicketPatchInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedTicketPatchInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.edit"
+            }
+        },
+        "/tickets/{ticket_id}/ai-suggestion": {
+            "get": {
+                "operationId": "getAiSuggestion",
+                "summary": "AI 建議（還沒跑完時 status 是 pending）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SuggestionOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.view"
+            }
+        },
+        "/tickets/{ticket_id}/ai-suggestion/rerun": {
+            "post": {
+                "operationId": "rerunAiSuggestion",
+                "summary": "重跑 AI 分類（回 202 與任務）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Accepted"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "ai.classify.run"
+            }
+        },
+        "/tickets/{ticket_id}/ai-suggestion/review": {
+            "post": {
+                "operationId": "reviewAiSuggestion",
+                "summary": "採納、修改或忽略 AI 建議（寫進 AISuggestionReview）",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.edit"
+            }
+        },
+        "/tickets/{ticket_id}/approve": {
+            "post": {
+                "operationId": "approveTicket",
+                "summary": "核准退換貨",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.approve"
+            }
+        },
+        "/tickets/{ticket_id}/assign": {
+            "post": {
+                "operationId": "assignTicket",
+                "summary": "分派",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AssignInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.assign"
+            }
+        },
+        "/tickets/{ticket_id}/attachments": {
+            "post": {
+                "operationId": "uploadTicketAttachment",
+                "summary": "上傳附件（multipart，單檔上限由系統設定）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AttachmentInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AttachmentOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.reply"
+            }
+        },
+        "/tickets/{ticket_id}/close": {
+            "post": {
+                "operationId": "closeTicket",
+                "summary": "結案",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.close"
+            }
+        },
+        "/tickets/{ticket_id}/events": {
+            "get": {
+                "operationId": "listTicketEvents",
+                "summary": "狀態歷程（游標分頁）",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedEventOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.view"
+            }
+        },
+        "/tickets/{ticket_id}/messages": {
+            "get": {
+                "operationId": "listTicketMessages",
+                "summary": "訊息（顧客對話與內部備註以 visibility 區分；游標分頁）",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "cursor",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedMessageOutList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.view"
+            },
+            "post": {
+                "operationId": "createTicketMessage",
+                "summary": "留言（public 回覆顧客、internal 內部備註）",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MessageInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MessageInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MessageInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MessageOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.reply"
+            }
+        },
+        "/tickets/{ticket_id}/reject": {
+            "post": {
+                "operationId": "rejectTicket",
+                "summary": "駁回退換貨（要寫理由）",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RequiredReasonInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RequiredReasonInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RequiredReasonInRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.approve"
+            }
+        },
+        "/tickets/{ticket_id}/request-info": {
+            "post": {
+                "operationId": "requestTicketInfo",
+                "summary": "轉「待顧客回覆」",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "ticket_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "aftersales"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReasonInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TicketOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "aftersales.ticket.edit"
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "AIAccuracy": {
+                "type": "object",
+                "properties": {
+                    "reviewed_count": {
+                        "type": "integer"
+                    },
+                    "fully_accepted_rate": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        }
+                    },
+                    "confidence_buckets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        }
+                    }
+                },
+                "required": [
+                    "confidence_buckets",
+                    "fields",
+                    "fully_accepted_rate",
+                    "reviewed_count"
+                ]
+            },
+            "Accepted": {
+                "type": "object",
+                "properties": {
+                    "task_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "links": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    }
+                },
+                "required": [
+                    "kind",
+                    "links",
+                    "status",
+                    "task_id"
+                ]
+            },
+            "AssignInRequest": {
+                "type": "object",
+                "properties": {
+                    "assignee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "note": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "assignee_id"
+                ]
+            },
+            "AttachmentInRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary"
+                    }
+                },
+                "required": [
+                    "file"
+                ]
+            },
+            "AttachmentOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "filename": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "size_bytes": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0
+                    },
+                    "content_type": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "url": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "filename",
+                    "id",
+                    "size_bytes",
+                    "url"
+                ]
+            },
+            "AuthorKindEnum": {
+                "enum": [
+                    "customer",
+                    "staff",
+                    "system"
+                ],
+                "type": "string",
+                "description": "* `customer` - 顧客\n* `staff` - 客服\n* `system` - 系統"
+            },
+            "BlankEnum": {
+                "enum": [
+                    ""
+                ]
+            },
+            "CategoryOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "children": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        },
+                        "description": "同樣結構的子分類"
+                    }
+                },
+                "required": [
+                    "children",
+                    "code",
+                    "id",
+                    "name"
+                ]
+            },
+            "CustomerOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "title": "客戶編號",
+                        "maxLength": 20
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "姓名",
+                        "maxLength": 100
+                    },
+                    "tier": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TierEnum"
+                            }
+                        ],
+                        "title": "等級"
+                    },
+                    "city": {
+                        "type": "string",
+                        "title": "縣市",
+                        "maxLength": 20
+                    },
+                    "phone": {
+                        "type": "string",
+                        "description": "預設遮罩，例如 0912-•••-678"
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "預設遮罩"
+                    },
+                    "address": {
+                        "type": "string"
+                    },
+                    "pii_masked": {
+                        "type": "boolean"
+                    },
+                    "tags": {
+                        "title": "標籤"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "建立時間"
+                    }
+                },
+                "required": [
+                    "address",
+                    "created_at",
+                    "email",
+                    "id",
+                    "name",
+                    "number",
+                    "phone",
+                    "pii_masked"
+                ]
+            },
+            "DecisionEnum": {
+                "enum": [
+                    "accept",
+                    "modify",
+                    "ignore"
+                ],
+                "type": "string",
+                "description": "* `accept` - accept\n* `modify` - modify\n* `ignore` - ignore"
+            },
+            "EventOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/KindEnum"
+                    },
+                    "from_status": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "to_status": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "actor": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "channel": {
+                        "type": "string",
+                        "maxLength": 10
+                    },
+                    "note": {
+                        "type": "string",
+                        "maxLength": 500
+                    },
+                    "data": {},
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "actor",
+                    "id",
+                    "kind"
+                ]
+            },
+            "KindEnum": {
+                "enum": [
+                    "created",
+                    "status_changed",
+                    "assigned",
+                    "classified",
+                    "ai_suggested",
+                    "ai_reviewed",
+                    "approval_requested",
+                    "sla_breached"
+                ],
+                "type": "string",
+                "description": "* `created` - 建立\n* `status_changed` - 狀態變更\n* `assigned` - 分派\n* `classified` - 修改分類\n* `ai_suggested` - AI 建議\n* `ai_reviewed` - AI 建議審核\n* `approval_requested` - 送主管核准\n* `sla_breached` - 逾時"
+            },
+            "MeOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "departments": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": {}
+                        }
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "有效權限碼"
+                    },
+                    "token": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TokenInfo"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "required": [
+                    "departments",
+                    "id",
+                    "name",
+                    "permissions",
+                    "roles",
+                    "token"
+                ]
+            },
+            "MessageInRequest": {
+                "type": "object",
+                "properties": {
+                    "visibility": {
+                        "$ref": "#/components/schemas/MessageInVisibilityEnum"
+                    },
+                    "body": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                    },
+                    "attachment_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                },
+                "required": [
+                    "body",
+                    "visibility"
+                ]
+            },
+            "MessageInVisibilityEnum": {
+                "enum": [
+                    "public",
+                    "internal"
+                ],
+                "type": "string",
+                "description": "* `public` - public\n* `internal` - internal"
+            },
+            "MessageOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "visibility": {
+                        "$ref": "#/components/schemas/MessageOutVisibilityEnum"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/AuthorKindEnum"
+                    },
+                    "author": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "body": {
+                        "type": "string",
+                        "title": "內容"
+                    },
+                    "attachments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttachmentOut"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "attachments",
+                    "author",
+                    "author_kind",
+                    "body",
+                    "id"
+                ]
+            },
+            "MessageOutVisibilityEnum": {
+                "enum": [
+                    "public",
+                    "internal"
+                ],
+                "type": "string",
+                "description": "* `public` - 回覆顧客\n* `internal` - 內部備註"
+            },
+            "NotificationOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string",
+                        "title": "標題",
+                        "maxLength": 200
+                    },
+                    "body": {
+                        "type": "string",
+                        "title": "說明",
+                        "maxLength": 500
+                    },
+                    "link": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "read": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "時間"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "link",
+                    "read",
+                    "title"
+                ]
+            },
+            "OrderLineOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "sku_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "sku_code": {
+                        "type": "string",
+                        "title": "SKU 代碼",
+                        "maxLength": 60
+                    },
+                    "product_name": {
+                        "type": "string",
+                        "title": "商品名稱",
+                        "maxLength": 200
+                    },
+                    "options": {
+                        "title": "規格"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "數量"
+                    },
+                    "unit_price": {
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "currency": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "line_total": {
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "currency": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "line_total",
+                    "product_name",
+                    "quantity",
+                    "sku_code",
+                    "sku_id",
+                    "unit_price"
+                ]
+            },
+            "OrderOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "title": "訂單編號",
+                        "maxLength": 20
+                    },
+                    "customer_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "channel": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrderOutChannelEnum"
+                            }
+                        ],
+                        "title": "通路"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrderStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "payment_status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PaymentStatusEnum"
+                            }
+                        ],
+                        "title": "付款狀態"
+                    },
+                    "total": {
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "currency": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderLineOut"
+                        },
+                        "readOnly": true
+                    },
+                    "shipment": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "customer_id",
+                    "id",
+                    "lines",
+                    "number",
+                    "shipment",
+                    "total"
+                ]
+            },
+            "OrderOutChannelEnum": {
+                "enum": [
+                    "web",
+                    "app",
+                    "phone"
+                ],
+                "type": "string",
+                "description": "* `web` - 官網\n* `app` - App\n* `phone` - 電話訂購"
+            },
+            "OrderStatusEnum": {
+                "enum": [
+                    "pending_payment",
+                    "paid",
+                    "picking",
+                    "shipped",
+                    "completed",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `pending_payment` - 待付款\n* `paid` - 已付款\n* `picking` - 揀貨中\n* `shipped` - 已出貨\n* `completed` - 已完成\n* `cancelled` - 已取消"
+            },
+            "PaginatedCustomerOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CustomerOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedEventOutList": {
+                "type": "object",
+                "required": [
+                    "next_cursor",
+                    "items"
+                ],
+                "properties": {
+                    "next_cursor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedMessageOutList": {
+                "type": "object",
+                "required": [
+                    "next_cursor",
+                    "items"
+                ],
+                "properties": {
+                    "next_cursor": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MessageOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedNotificationOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NotificationOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedOrderOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrderOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedSkuOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SkuOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedTaskOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TaskOut"
+                        }
+                    }
+                }
+            },
+            "PaginatedTicketOutList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "limit",
+                    "offset",
+                    "items"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "limit": {
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TicketOut"
+                        }
+                    }
+                }
+            },
+            "PatchedTicketPatchInRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/TicketTypeEnum"
+                    },
+                    "sub_reason": {
+                        "$ref": "#/components/schemas/TicketSubReasonEnum"
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "department_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "PaymentStatusEnum": {
+                "enum": [
+                    "unpaid",
+                    "paid",
+                    "refunded"
+                ],
+                "type": "string",
+                "description": "* `unpaid` - 未付款\n* `paid` - 已付款\n* `refunded` - 已退款"
+            },
+            "ReadAll": {
+                "type": "object",
+                "properties": {
+                    "updated": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "updated"
+                ]
+            },
+            "ReasonInRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 1000
+                    }
+                }
+            },
+            "Ref": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "RequiredReasonInRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "reason"
+                ]
+            },
+            "ReviewFinalInRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/TicketTypeEnum"
+                    },
+                    "sub_reason": {
+                        "$ref": "#/components/schemas/TicketSubReasonEnum"
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "department_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "ReviewInRequest": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "$ref": "#/components/schemas/DecisionEnum"
+                    },
+                    "final": {
+                        "$ref": "#/components/schemas/ReviewFinalInRequest"
+                    }
+                },
+                "required": [
+                    "decision"
+                ]
+            },
+            "SkuOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "code": {
+                        "type": "string",
+                        "title": "SKU",
+                        "maxLength": 60
+                    },
+                    "product_name": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "title": "規格"
+                    },
+                    "barcode": {
+                        "type": "string",
+                        "title": "條碼",
+                        "maxLength": 32
+                    },
+                    "list_price": {
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "currency": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "cost": {
+                        "type": "object",
+                        "properties": {
+                            "amount": {
+                                "type": "string"
+                            },
+                            "currency": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "只有 catalog.sku.view_cost 才會出現"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SkuStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "category",
+                    "code",
+                    "cost",
+                    "id",
+                    "is_active",
+                    "list_price",
+                    "product_name"
+                ]
+            },
+            "SkuStatusEnum": {
+                "enum": [
+                    "active",
+                    "inactive",
+                    "draft"
+                ],
+                "type": "string",
+                "description": "* `active` - 上架\n* `inactive` - 下架\n* `draft` - 草稿"
+            },
+            "SuggestionOut": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/SuggestionOutStatusEnum"
+                    },
+                    "type": {
+                        "type": "string",
+                        "maxLength": 20
+                    },
+                    "sub_reason": {
+                        "type": "string",
+                        "maxLength": 30
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "nullable": true
+                    },
+                    "department_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "rationale": {
+                        "type": "string"
+                    },
+                    "confidence": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true
+                    },
+                    "model": {
+                        "type": "string",
+                        "maxLength": 60
+                    },
+                    "task_run_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "generated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "error": {
+                        "type": "string",
+                        "maxLength": 300
+                    }
+                },
+                "required": [
+                    "department_id",
+                    "rationale"
+                ]
+            },
+            "SuggestionOutStatusEnum": {
+                "enum": [
+                    "pending",
+                    "ready",
+                    "failed",
+                    "reviewed",
+                    "unavailable"
+                ],
+                "type": "string",
+                "description": "* `pending` - 產生中\n* `ready` - 可審核\n* `failed` - 失敗\n* `reviewed` - 已審核\n* `unavailable` - 暫停使用"
+            },
+            "TaskOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TaskOutStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "progress": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "title": "進度"
+                    },
+                    "result": {
+                        "title": "結果"
+                    },
+                    "result_url": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "error": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "建立時間"
+                    },
+                    "finished_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "title": "結束時間"
+                    },
+                    "duration_ms": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "nullable": true,
+                        "title": "耗時（毫秒）"
+                    }
+                },
+                "required": [
+                    "error",
+                    "id",
+                    "kind",
+                    "name",
+                    "result_url"
+                ]
+            },
+            "TaskOutStatusEnum": {
+                "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `queued` - 排隊中\n* `running` - 執行中\n* `succeeded` - 完成\n* `failed` - 失敗\n* `cancelled` - 已取消"
+            },
+            "TicketCreateInRequest": {
+                "type": "object",
+                "properties": {
+                    "order_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/TicketTypeEnum"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TicketLineInRequest"
+                        }
+                    }
+                },
+                "required": [
+                    "description",
+                    "order_id",
+                    "type"
+                ]
+            },
+            "TicketLineInRequest": {
+                "type": "object",
+                "properties": {
+                    "order_line_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "reason": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "condition": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "order_line_id",
+                    "quantity"
+                ]
+            },
+            "TicketLineOut": {
+                "type": "object",
+                "properties": {
+                    "order_line_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "product_name": {
+                        "type": "string"
+                    },
+                    "quantity": {
+                        "type": "integer"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "condition": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "condition",
+                    "order_line_id",
+                    "product_name",
+                    "quantity",
+                    "reason"
+                ]
+            },
+            "TicketOut": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "number": {
+                        "type": "string",
+                        "title": "工單編號",
+                        "maxLength": 20
+                    },
+                    "type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TicketTypeEnum"
+                            }
+                        ],
+                        "title": "類型"
+                    },
+                    "sub_reason": {
+                        "title": "子原因",
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/TicketSubReasonEnum"
+                            },
+                            {
+                                "$ref": "#/components/schemas/BlankEnum"
+                            }
+                        ]
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "nullable": true,
+                        "title": "急迫度"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TicketStatusEnum"
+                            }
+                        ],
+                        "title": "狀態"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "title": "主旨",
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": "string",
+                        "title": "說明"
+                    },
+                    "channel": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TicketOutChannelEnum"
+                            }
+                        ],
+                        "title": "來源"
+                    },
+                    "department": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Ref"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "assignee": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Ref"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "order_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "customer_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TicketLineOut"
+                        }
+                    },
+                    "sla": {
+                        "type": "object",
+                        "additionalProperties": {},
+                        "readOnly": true
+                    },
+                    "ai_suggestion_status": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "approval_requested": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "建立時間"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "更新時間"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "版本"
+                    }
+                },
+                "required": [
+                    "ai_suggestion_status",
+                    "approval_requested",
+                    "assignee",
+                    "created_at",
+                    "customer_id",
+                    "department",
+                    "description",
+                    "id",
+                    "lines",
+                    "number",
+                    "order_id",
+                    "sla",
+                    "subject",
+                    "type",
+                    "updated_at"
+                ]
+            },
+            "TicketOutChannelEnum": {
+                "enum": [
+                    "portal",
+                    "console",
+                    "api"
+                ],
+                "type": "string",
+                "description": "* `portal` - 前台\n* `console` - 後台代建\n* `api` - API"
+            },
+            "TicketStatusEnum": {
+                "enum": [
+                    "new",
+                    "pending_assign",
+                    "in_progress",
+                    "awaiting_customer",
+                    "approved",
+                    "rejected",
+                    "awaiting_receipt",
+                    "inspected",
+                    "awaiting_refund",
+                    "closed"
+                ],
+                "type": "string",
+                "description": "* `new` - 新建\n* `pending_assign` - 待分派\n* `in_progress` - 處理中\n* `awaiting_customer` - 待顧客回覆\n* `approved` - 已核准\n* `rejected` - 已駁回\n* `awaiting_receipt` - 待收貨\n* `inspected` - 已驗收\n* `awaiting_refund` - 待退款\n* `closed` - 結案"
+            },
+            "TicketSubReasonEnum": {
+                "enum": [
+                    "size",
+                    "defect",
+                    "wrong_item",
+                    "damaged",
+                    "missing",
+                    "not_as_described",
+                    "changed_mind",
+                    "late",
+                    "service",
+                    "payment",
+                    "usage",
+                    "order_status",
+                    "other"
+                ],
+                "type": "string",
+                "description": "* `size` - 尺寸不合\n* `defect` - 瑕疵／故障\n* `wrong_item` - 寄錯商品\n* `damaged` - 運送破損\n* `missing` - 少件\n* `not_as_described` - 與描述不符\n* `changed_mind` - 不想要了\n* `late` - 配送延遲\n* `service` - 服務態度\n* `payment` - 付款與發票\n* `usage` - 使用詢問\n* `order_status` - 訂單進度\n* `other` - 其他"
+            },
+            "TicketTypeEnum": {
+                "enum": [
+                    "return",
+                    "exchange",
+                    "complaint",
+                    "inquiry"
+                ],
+                "type": "string",
+                "description": "* `return` - 退貨\n* `exchange` - 換貨\n* `complaint` - 客訴\n* `inquiry` - 詢問"
+            },
+            "TierEnum": {
+                "enum": [
+                    "regular",
+                    "silver",
+                    "gold",
+                    "business"
+                ],
+                "type": "string",
+                "description": "* `regular` - 一般\n* `silver` - 銀卡\n* `gold` - 金卡\n* `business` - 企業客戶"
+            },
+            "TokenInfo": {
+                "type": "object",
+                "properties": {
+                    "prefix": {
+                        "type": "string"
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "expires_at",
+                    "prefix",
+                    "scopes"
+                ]
+            },
+            "UnreadCount": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "count"
+                ]
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "個人存取權杖，格式 bo_pat_…；有效權限 = 角色權限碼 ∩ 權杖 scope"
+            },
+            "cookieAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "sessionid"
+            }
+        }
+    },
+    "servers": [
+        {
+            "url": "/api/v1"
+        }
+    ]
+}

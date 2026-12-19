@@ -1,0 +1,502 @@
+# 晴木選物 演示用商品目錄（虛構品牌與商品，僅供 demo 使用）
+# SKU 由 options 各軸的笛卡兒積產生；price / cost 單位為新台幣（整數）。
+
+brands:
+  - 木隅
+  - LUMEN&CO
+  - 晴木日常
+  - 拾光織物
+  - 雲朵寢室
+  - 小森電研
+  - 聲波工坊
+  - 青瓷所
+  - 灰階 GREYLINE
+  - 禾間
+
+categories:
+  - code: apparel
+    name: 服飾
+    children:
+      - code: apparel-tops
+        name: 上衣
+      - code: apparel-bottoms
+        name: 下身
+      - code: apparel-outerwear
+        name: 外套
+  - code: accessories
+    name: 3C 配件
+    children:
+      - code: accessories-charging
+        name: 充電與線材
+      - code: accessories-phone
+        name: 手機周邊
+      - code: accessories-audio
+        name: 耳機與音訊
+  - code: home
+    name: 居家
+    children:
+      - code: home-bedding
+        name: 寢具與織品
+      - code: home-kitchen
+        name: 廚房與餐桌
+
+products:
+  # ---------- 服飾／上衣 ----------
+  - code: AP-TEE-001
+    name: 有機棉寬版短袖 T 恤
+    category: apparel-tops
+    brand: 木隅
+    description: 220g 有機棉，落肩寬版剪裁，洗後不易變形，日常單穿或內搭都好看。
+    price: 690
+    cost: 280
+    options:
+      尺寸: [S, M, L, XL]
+      顏色: [燕麥, 霧黑]
+  - code: AP-TEE-002
+    name: 重磅落肩長袖 T 恤
+    category: apparel-tops
+    brand: 灰階 GREYLINE
+    description: 300g 重磅棉，挺版不透膚，袖口羅紋收邊，秋冬單穿也有份量。
+    price: 890
+    cost: 380
+    options:
+      尺寸: [M, L, XL]
+      顏色: [白, 炭灰]
+  - code: AP-SHT-001
+    name: 亞麻混紡休閒襯衫
+    category: apparel-tops
+    brand: 晴木日常
+    description: 亞麻與棉混紡，透氣有垂墜感，可當薄外套敞開穿。
+    price: 1280
+    cost: 520
+    options:
+      尺寸: [S, M, L]
+      顏色: [米白]
+  - code: AP-KNT-001
+    name: 美麗諾羊毛圓領針織衫
+    category: apparel-tops
+    brand: 拾光織物
+    description: 細支美麗諾羊毛，貼膚不刺癢，建議手洗或洗衣袋輕柔模式。
+    price: 1980
+    cost: 860
+    options:
+      尺寸: [S, M, L]
+      顏色: [駝色, 深藍]
+  - code: AP-POL-001
+    name: 機能涼感 Polo 衫
+    category: apparel-tops
+    brand: 灰階 GREYLINE
+    description: 吸濕排汗涼感布料，領型不易捲，通勤與打球都適合。
+    price: 990
+    cost: 420
+    options:
+      尺寸: [M, L, XL]
+  - code: AP-SWT-001
+    name: 內刷毛大學 T
+    category: apparel-tops
+    brand: 木隅
+    description: 內裡刷毛保暖，寬鬆版型，台灣冬天剛剛好。
+    price: 1480
+    cost: 620
+    options:
+      尺寸: [S, M, L, XL]
+      顏色: [麻灰, 墨綠]
+
+  # ---------- 服飾／下身 ----------
+  - code: AP-PNT-001
+    name: 彈性直筒工作褲
+    category: apparel-bottoms
+    brand: 灰階 GREYLINE
+    description: 四面彈性布料，多口袋設計，蹲下不緊繃。
+    price: 1290
+    cost: 540
+    options:
+      尺寸: [S, M, L, XL]
+      顏色: [卡其, 黑]
+  - code: AP-PNT-002
+    name: 寬版棉麻九分褲
+    category: apparel-bottoms
+    brand: 晴木日常
+    description: 鬆緊腰頭加抽繩，棉麻材質涼爽，九分長度露出腳踝。
+    price: 1180
+    cost: 480
+    options:
+      尺寸: [S, M, L]
+  - code: AP-JNS-001
+    name: 微彈修身牛仔褲
+    category: apparel-bottoms
+    brand: 木隅
+    description: 12oz 微彈丹寧，修身不緊勒，首次洗滌請反面單獨冷水洗。
+    price: 1680
+    cost: 700
+    options:
+      尺寸: ["28", "30", "32", "34"]
+  - code: AP-SKT-001
+    name: 百褶中長裙
+    category: apparel-bottoms
+    brand: 拾光織物
+    description: 細褶設計，走路時有自然擺動感，附內裡不透膚。
+    price: 1380
+    cost: 560
+    options:
+      尺寸: [S, M]
+      顏色: [霧藍, 奶茶]
+  - code: AP-SHO-001
+    name: 輕量運動短褲
+    category: apparel-bottoms
+    brand: 灰階 GREYLINE
+    description: 速乾布料，內附網眼內襯與拉鍊口袋，跑步健身都好穿。
+    price: 690
+    cost: 290
+    options:
+      尺寸: [M, L, XL]
+
+  # ---------- 服飾／外套 ----------
+  - code: AP-JKT-001
+    name: 防潑水連帽風衣
+    category: apparel-outerwear
+    brand: 晴木日常
+    description: 表布防潑水處理，帽子可收納進領口，梅雨季通勤必備。
+    price: 2680
+    cost: 1150
+    options:
+      尺寸: [S, M, L, XL]
+      顏色: [黑, 軍綠]
+  - code: AP-JKT-002
+    name: 輕量羽絨外套
+    category: apparel-outerwear
+    brand: 拾光織物
+    description: 90/10 羽絨，可收納成隨身袋，出國旅行好攜帶。
+    price: 3980
+    cost: 1750
+    options:
+      尺寸: [M, L, XL]
+      顏色: [霧黑, 米白]
+  - code: AP-JKT-003
+    name: 羊毛混紡長版大衣
+    category: apparel-outerwear
+    brand: 拾光織物
+    description: 羊毛混紡雙面呢，落肩長版剪裁，建議乾洗。
+    price: 5980
+    cost: 2600
+    options:
+      尺寸: [S, M, L]
+  - code: AP-JKT-004
+    name: 刷毛立領外套
+    category: apparel-outerwear
+    brand: 木隅
+    description: 雙面刷毛，立領防風，騎車或露營都很實用。
+    price: 1890
+    cost: 780
+    options:
+      尺寸: [M, L]
+  - code: AP-VST-001
+    name: 鋪棉保暖背心
+    category: apparel-outerwear
+    brand: 晴木日常
+    description: 輕薄鋪棉，可內搭在大衣裡，按扣設計穿脫方便。
+    price: 1580
+    cost: 650
+    options:
+      尺寸: [M, L, XL]
+
+  # ---------- 3C 配件／充電與線材 ----------
+  - code: AC-CHG-001
+    name: 65W 氮化鎵三孔快充頭
+    category: accessories-charging
+    brand: 小森電研
+    description: 2C1A 三孔輸出，單孔最高 65W，可同時充筆電、手機與耳機。
+    price: 1290
+    cost: 560
+    options:
+      顏色: [白, 黑]
+  - code: AC-CHG-002
+    name: 20W PD 快充頭
+    category: accessories-charging
+    brand: 小森電研
+    description: 單孔 USB-C 輸出，體積小巧，支援主流手機快充協定。
+    price: 590
+    cost: 220
+    options:
+      顏色: [白]
+  - code: AC-CBL-001
+    name: 編織 USB-C 快充線
+    category: accessories-charging
+    brand: LUMEN&CO
+    description: 尼龍編織外皮，支援 60W 充電，彎折測試一萬次以上。
+    price: 390
+    cost: 150
+    options:
+      長度: [1m, 2m]
+  - code: AC-CBL-002
+    name: USB-C 轉 Lightning 傳輸線
+    category: accessories-charging
+    brand: LUMEN&CO
+    description: 支援 PD 快充與資料傳輸，接頭加厚防斷裂。
+    price: 490
+    cost: 190
+    options:
+      長度: [1m, 2m]
+  - code: AC-CBL-003
+    name: 一分三多接頭充電線
+    category: accessories-charging
+    brand: LUMEN&CO
+    description: 一條線同時提供 USB-C、Lightning、Micro USB 三種接頭，僅供充電。
+    price: 450
+    cost: 170
+    options:
+      接頭: [USB-A, USB-C]
+  - code: AC-PWB-001
+    name: 10000mAh 磁吸行動電源
+    category: accessories-charging
+    brand: 小森電研
+    description: 磁吸無線充電加 USB-C 有線輸出，附支架，可帶上飛機。
+    price: 1490
+    cost: 680
+    options:
+      顏色: [白, 霧黑, 薄荷綠]
+  - code: AC-WCH-001
+    name: 三合一無線充電座
+    category: accessories-charging
+    brand: 小森電研
+    description: 手機、耳機、手錶同時充電，底座附防滑墊，需搭配 30W 以上充電頭。
+    price: 2480
+    cost: 1050
+    options:
+      顏色: [黑, 白]
+
+  # ---------- 3C 配件／手機周邊 ----------
+  - code: AC-CSE-001
+    name: 四角防摔透明手機殼
+    category: accessories-phone
+    brand: LUMEN&CO
+    description: 四角氣囊防摔，鏡頭框加高，支援磁吸充電。
+    price: 590
+    cost: 220
+    options:
+      規格: [6.1 吋, 6.7 吋]
+      顏色: [透明, 霧黑]
+  - code: AC-GLS-001
+    name: 9H 滿版鋼化玻璃保護貼
+    category: accessories-phone
+    brand: LUMEN&CO
+    description: 滿版覆蓋防指紋，附貼膜定位框，新手也能一次貼好。
+    price: 390
+    cost: 150
+    options:
+      規格: [6.1 吋, 6.7 吋]
+  - code: AC-STD-001
+    name: 鋁合金摺疊手機支架
+    category: accessories-phone
+    brand: 小森電研
+    description: 高度角度雙段調整，可放平板，摺疊後可收進包包。
+    price: 790
+    cost: 300
+    options:
+      顏色: [銀, 太空灰]
+  - code: AC-STP-001
+    name: 可調式手機掛繩背帶
+    category: accessories-phone
+    brand: 晴木日常
+    description: 附夾片可搭配任何手機殼，長度可調，斜背或手腕都行。
+    price: 450
+    cost: 170
+    options:
+      顏色: [黑, 奶茶, 橄欖綠]
+  - code: AC-TRP-001
+    name: 藍牙遙控自拍腳架
+    category: accessories-phone
+    brand: 小森電研
+    description: 腳架與自拍棒二合一，附可拆式藍牙遙控器。
+    price: 890
+    cost: 360
+    options:
+      規格: [標準款]
+
+  # ---------- 3C 配件／耳機與音訊 ----------
+  - code: AC-EAR-001
+    name: 主動降噪真無線藍牙耳機
+    category: accessories-audio
+    brand: 聲波工坊
+    description: 主動降噪與通透模式，單次續航 7 小時，支援無線充電盒。
+    price: 3290
+    cost: 1450
+    options:
+      顏色: [黑, 白]
+  - code: AC-EAR-002
+    name: 開放式運動藍牙耳機
+    category: accessories-audio
+    brand: 聲波工坊
+    description: 不入耳設計，戶外運動仍能聽見環境音，IPX5 防汗。
+    price: 1990
+    cost: 860
+    options:
+      顏色: [黑, 灰]
+  - code: AC-EAR-003
+    name: 入門款真無線耳機
+    category: accessories-audio
+    brand: 聲波工坊
+    description: 輕巧耳殼，觸控操作，適合通勤與講電話。
+    price: 1290
+    cost: 520
+    options:
+      顏色: [白]
+  - code: AC-HPH-001
+    name: 頭戴式降噪耳機
+    category: accessories-audio
+    brand: 聲波工坊
+    description: 蛋白皮耳罩長時間配戴不悶熱，降噪續航 30 小時，可摺疊收納。
+    price: 3990
+    cost: 1780
+    options:
+      顏色: [霧黑, 奶油白]
+  - code: AC-SPK-001
+    name: 防水隨身藍牙喇叭
+    category: accessories-audio
+    brand: 聲波工坊
+    description: IPX7 防水，附掛繩，露營、淋浴時都能用。
+    price: 1680
+    cost: 720
+    options:
+      顏色: [湖水藍, 黑]
+  - code: AC-SPK-002
+    name: 胡桃木桌上型藍牙喇叭
+    category: accessories-audio
+    brand: 禾間
+    description: 實木音箱外殼，雙單體立體聲，支援 AUX 有線輸入。
+    price: 3280
+    cost: 1400
+    options:
+      顏色: [胡桃木]
+
+  # ---------- 居家／寢具與織品 ----------
+  - code: HM-BED-001
+    name: 天絲床包四件組
+    category: home-bedding
+    brand: 雲朵寢室
+    description: 60 支天絲，觸感冰涼滑順，含床包一件、被套一件、枕套兩件。
+    price: 2680
+    cost: 1150
+    options:
+      尺寸: [單人, 雙人, 雙人加大]
+      顏色: [灰藍, 米杏]
+  - code: HM-BED-002
+    name: 純棉雙層紗涼被
+    category: home-bedding
+    brand: 雲朵寢室
+    description: 雙層紗織越洗越柔軟，夏天蓋不悶熱，可直接丟洗衣機。
+    price: 1680
+    cost: 700
+    options:
+      尺寸: [單人, 雙人]
+  - code: HM-BED-003
+    name: 人體工學記憶枕
+    category: home-bedding
+    brand: 雲朵寢室
+    description: 慢回彈記憶棉，高低兩側可依睡姿選擇，枕套可拆洗。
+    price: 1280
+    cost: 520
+    options:
+      尺寸: [標準]
+  - code: HM-BED-004
+    name: 白鵝絨冬被
+    category: home-bedding
+    brand: 雲朵寢室
+    description: 白鵝絨填充，立體隔間不跑絨，寒流來也溫暖。
+    price: 3680
+    cost: 1600
+    options:
+      尺寸: [雙人, 雙人加大]
+  - code: HM-TOW-001
+    name: 有機棉毛巾三入組
+    category: home-bedding
+    brand: 拾光織物
+    description: 無撚紗織法吸水快乾，第一次使用前建議先清洗一次。
+    price: 680
+    cost: 250
+    options:
+      顏色: [白, 灰, 霧藍]
+  - code: HM-RUG-001
+    name: 棉麻編織地墊
+    category: home-bedding
+    brand: 禾間
+    description: 棉麻手感編織，背面防滑顆粒，適合玄關與床邊。
+    price: 980
+    cost: 390
+    options:
+      尺寸: [60x90cm, 90x150cm]
+  - code: HM-CUR-001
+    name: 霧面遮光窗簾
+    category: home-bedding
+    brand: 禾間
+    description: 遮光率約 90%，附掛勾，單片販售。
+    price: 1880
+    cost: 780
+    options:
+      尺寸: [150x165cm, 150x230cm]
+
+  # ---------- 居家／廚房與餐桌 ----------
+  - code: HM-MUG-001
+    name: 手作釉色陶瓷馬克杯
+    category: home-kitchen
+    brand: 青瓷所
+    description: 手工上釉，每個釉色略有不同，可微波，不建議放洗碗機。
+    price: 480
+    cost: 180
+    options:
+      顏色: [青瓷, 霧白, 墨黑]
+  - code: HM-MUG-002
+    name: 雙層耐熱玻璃杯
+    category: home-kitchen
+    brand: 青瓷所
+    description: 雙層隔熱不燙手，冷飲不易結水珠。
+    price: 380
+    cost: 140
+    options:
+      容量: [250ml, 350ml]
+  - code: HM-BTL-001
+    name: 316 不鏽鋼保溫瓶
+    category: home-kitchen
+    brand: 晴木日常
+    description: 內膽 316 不鏽鋼，保溫 12 小時，杯蓋可拆洗。
+    price: 880
+    cost: 340
+    options:
+      容量: [500ml, 750ml]
+      顏色: [白, 黑]
+  - code: HM-PLT-001
+    name: 日式陶瓷餐盤四入組
+    category: home-kitchen
+    brand: 青瓷所
+    description: 四種尺寸各一，可微波可洗碗機，收納可堆疊。
+    price: 1280
+    cost: 500
+    options:
+      規格: [四入組]
+  - code: HM-KNF-001
+    name: 大馬士革鋼主廚刀
+    category: home-kitchen
+    brand: 禾間
+    description: 67 層大馬士革鋼，8 吋刀身，附木盒，請勿放洗碗機。
+    price: 3280
+    cost: 1350
+    options:
+      尺寸: [8 吋]
+  - code: HM-PAN-001
+    name: 陶瓷塗層不沾平底鍋
+    category: home-kitchen
+    brand: 禾間
+    description: 陶瓷不沾塗層，電磁爐可用，請搭配木鏟或矽膠鏟。
+    price: 1580
+    cost: 620
+    options:
+      尺寸: [24cm, 28cm]
+  - code: HM-CUT-001
+    name: 竹製雙面砧板
+    category: home-kitchen
+    brand: 晴木日常
+    description: 一面切生食一面切熟食，用後請立放晾乾。
+    price: 680
+    cost: 260
+    options:
+      尺寸: [中, 大]

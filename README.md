@@ -3,7 +3,21 @@
 Django + htmx 的後台模板，示範情境是一家虛構的台灣網路商店「晴木選物」的電商售後。
 這是作品集：重點在分層、權限設計、可重複使用的 htmx 互動模式，以及把耗時工作安全地丟到背景。
 
-目前是**第 0 期：骨架**。訂單、售後工單、AI 分類從第 1 期開始加。
+目前是**第 1 期：售後**。示範站：<https://django-htmx-backoffice.onrender.com/accounts/login/>
+（免費主機，閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右）。
+
+## 3 分鐘看重點
+
+1. **前台申請換貨**：用「顧客」一鍵登入 → 我的訂單 → 申請售後 → 選品項、說明、送出。
+2. **AI 分類建議**：用「客服專員」登入 → 售後工單 → 打開剛剛那張單。右欄的 AI 建議是背景任務產生的
+   （任務中心看得到執行紀錄），客服可以全部採用、依勾選採用或忽略；**AI 不會自己改工單**。
+3. **送主管核准**：指派給自己、回覆顧客、送主管核准。客服專員看不到「核准」按鈕。
+4. **主管核准**：用「客服主管」登入 → 待核准 → 核准。顧客在前台看到結果和系統通知。
+5. **權限邊界**：客服一組看不到客服二組的工單（網址直接打也是 404）；後台帳號進不了 `/superadmin/`；
+   超級管理員的稽核紀錄看得到上面每一步。
+6. **API**：後台「API」頁有示範站的公開權杖（每天換），貼到 `/api/v1/docs` 的 Authorize 就能試。
+
+示範站每天清晨 4 點重灌資料（網站休眠錯過的話，下次開機時補做），所以可以放心亂按。
 
 ## 一條指令跑起來
 
@@ -12,7 +26,7 @@ docker compose up --build
 ```
 
 打開 <http://localhost:8000/console/login/>，在登入頁下方用示範帳號一鍵登入（每個角色一個帳號）。
-web 啟動時會自動 migrate 並建立示範組織與帳號。
+web 啟動時會自動 migrate 並灌示範資料（資料不存在或超過 20 小時才重灌）。
 
 | 入口 | 網址 | 給誰 |
 | --- | --- | --- |
@@ -36,6 +50,52 @@ uv run python manage.py seed_demo
 uv run python manage.py runserver
 uv run celery -A config worker -l info   # 另一個終端機：任務中心需要
 ```
+
+## 第 1 期做了什麼
+
+| 項目 | 內容 |
+| --- | --- |
+| 商品 | 3 大類（服飾、3C 配件、居家）、48 個商品、147 個 SKU；成本是欄位層級權限（`catalog.sku.view_cost`），沒有碼的人畫面和 API 都看不到 |
+| 客戶 | 列表一律遮罩電話、Email、地址；有 `customers.pii.view` 的人按「顯示全文」才看得到，每次都寫稽核 |
+| 訂單 | 狀態與查詢（唯讀）、出貨與送達；代客下單在第 2 期 |
+| 售後工單 | 退貨、換貨、客訴、詢問；收件匣分頁（指派給我、未指派、即將逾時、待核准）、批次指派、處理頁三欄工作台、內部備註與顧客回覆分開、附件、SLA（依急迫度）、逾時每 15 分鐘檢查並通知、退換貨要主管核准、駁回要寫理由 |
+| 前台 | 我的訂單、送達 7 天內申請退換貨（分三步）、沒有訂單的問題直接聯絡客服、我的工單與對話；看不到內部備註 |
+| AI 分類 | 建單後背景任務呼叫 AI 閘道，產生類型、子原因、急迫度、負責部門的建議與理由；客服採用、修改、忽略都記下來，算出準確率報表（每個欄位的採納率、最常被改成什麼、信心度分桶） |
+| AI 閘道 | 送出前遮罩電話和 Email、回應用 pydantic 驗證格式、失敗重試一次、每日花費上限（超過就停用並通知超管）、每次呼叫都留紀錄 |
+| 並行修改 | 工單有版本號；畫面上兩個人同時改，後送出的會看到「已重新載入最新內容」，API 回 412 |
+| REST API | DRF，33 個端點（見下方）；Swagger 在 `/api/v1/docs` |
+| 示範資料 | `seed_demo`：固定亂數種子、每次結果相同；300 張已標註工單（80% 已結案且有 AI 審核紀錄，報表一打開就有數字） |
+
+### AI 用的是假模型
+
+示範站用 `FakeLLMClient`：以關鍵字規則分類，不花錢、不需要金鑰、結果可重現。介面和真的模型一樣
+（`LLMClient.classify_ticket`），換成真模型只要實作一個 client。
+**誠實說明**：關鍵字規則是對著那 300 張標註工單調出來的，所以報表上的準確率（類型約 9 成、子原因約 9 成、
+急迫度約 6 成）是樂觀的，不能拿來代表真實模型的表現。
+
+## REST API
+
+```bash
+TOKEN=bo_pat_...   # 後台「API」頁建立，或用示範站的公開權杖
+curl -H "Authorization: Bearer $TOKEN" https://django-htmx-backoffice.onrender.com/api/v1/me
+curl -H "Authorization: Bearer $TOKEN" "https://django-htmx-backoffice.onrender.com/api/v1/tickets?status=new&sort=-priority"
+
+# 改工單要帶 If-Match（取自 GET 的 ETag），版本過期回 412、沒帶回 428
+curl -X PATCH -H "Authorization: Bearer $TOKEN" -H 'If-Match: "3"' -H "Content-Type: application/json" \
+     -d '{"priority": 3}' https://django-htmx-backoffice.onrender.com/api/v1/tickets/<id>
+```
+
+| 規則 | 說明 |
+| --- | --- |
+| 權限 | 和畫面共用同一份權限碼；每個端點在 OpenAPI 標 `x-permission`。權杖的有效權限 = 角色的碼 ∩ 權杖 scope（可用 `*.view` 這種萬用字元），scope 不能超過自己的角色 |
+| 資料範圍 | 和畫面一樣套部門範圍；範圍外的資料回 404 |
+| 錯誤 | 一律 `application/problem+json`（RFC 9457），帶 `code`；403 會寫出缺哪個碼 |
+| 冪等 | 建工單可帶 `Idempotency-Key`，24 小時內重送回同一張 |
+| 分頁 | 一般列表 limit/offset；訊息與歷程用游標分頁 |
+| 限流 | 每分鐘次數在系統設定裡可調，超過回 429 帶 `Retry-After` |
+| 規格 | `docs/openapi.json`，CI 檢查它和程式一致；測試依 `x-permission` 逐一確認少一個碼就是 403 |
+
+示範站的公開權杖只能讀資料、留言和採納 AI 建議，不能核准。
 
 ## 第 0 期做了什麼
 
@@ -76,9 +136,16 @@ flowchart TB
     superadmin[web/superadmin 超管]
     shared[web/shared 共用元件與 htmx 模式]
   end
-  integration[integration/flows 跨業務流程（第 2 期）]
-  domain[domain 業務 app（第 1 期起）]
+  api[api REST API（DRF，只有這層能 import DRF）]
+  integration[integration/demo 示範資料（可以用所有業務 app）]
+  subgraph domain
+    aftersales[aftersales 售後工單、AI 建議與審核]
+    orders[orders 訂單與出貨]
+    catalog[catalog 商品]
+    customers[customers 客戶]
+  end
   subgraph platform
+    ai[ai AI 閘道（遮罩、驗證、花費上限）]
     tasks[tasks 任務中心]
     notifications[notifications 通知中心]
     sysconfig[sysconfig 系統設定]
@@ -88,13 +155,19 @@ flowchart TB
     core[core 基底 model、稽核、事件、註冊表]
   end
   interfaces --> integration --> domain --> platform --> foundation
+  api --> domain
+  aftersales --> orders --> catalog
+  orders --> customers
   accounts --> core
 ```
 
-- 三個入口互不 import，只共用 `web/shared`。
+- 三個入口互不 import，只共用 `web/shared`；網頁層和 API 層也互不 import，兩邊都只是 service 的薄殼。
 - 寫入動作都在 service 層：開頭呼叫 `authorize(user, code, obj)`，碼和資料範圍一起檢查；沒碼回 403，不在範圍內回 404（不讓人猜出資料存在）。
 - 有效權限快取在 Redis，角色、部門或成員一改就讓受影響的人失效。
-- 事件匯流排是同步的、在交易提交後派送；耗時的工作交給 Celery。第 2 期可升級成 outbox 表。
+- 事件匯流排是同步的、在交易提交後派送；耗時的工作交給 Celery（例如 `ticket.created` → AI 分類任務）。第 2 期可升級成 outbox 表。
+
+部署（全部免費方案）：Render 免費網站服務（gunicorn、Celery worker、beat 跑在同一個容器）、
+Render Key Value（Redis）、Neon 免費 PostgreSQL。
 
 ## 品質檢查
 
@@ -106,7 +179,8 @@ uv run python manage.py permissions_lock --check     # 權限碼 → 頁面的�
 uv run pytest                                        # 需要 PostgreSQL（DATABASE_URL）
 ```
 
-CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔。
+CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔，再用 docker compose 起整套服務，
+以 Playwright 在真的瀏覽器裡走第 0 期與第 1 期的驗收流程（截圖存成 artifact）。
 
 `permissions.lock` 記每個權限碼開啟哪些頁面與選單；PR 改到權限時，審閱者在 diff 裡就看得到。
 
@@ -114,11 +188,16 @@ CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔。
 
 | 期 | 內容 |
 | --- | --- |
-| **0 骨架（這一版）** | core、accounts、RBAC、三入口、htmx 模式、CRUD 基底、Celery 基底、任務中心、通知中心、系統設定、權限矩陣基本版、compose、CI |
-| 1 售後 | 商品、基本客戶、訂單（狀態與查詢）、售後工單、AI 分類與準確率報表、seed_demo 完整資料、DRF 最小版 API、公開 demo 站 |
-| 2 庫存與定價 | 庫存、跨模組流程、客戶專屬折扣、代客下單、報表註冊表、匯入匯出 |
+| 0 骨架 | core、accounts、RBAC、三入口、htmx 模式、CRUD 基底、Celery 基底、任務中心、通知中心、系統設定、權限矩陣基本版、compose、CI |
+| **1 售後（這一版）** | 商品、基本客戶、訂單（狀態與查詢）、售後工單、AI 分類與準確率報表、seed_demo 完整資料、DRF 最小版 API、公開 demo 站 |
+| 2 庫存與定價 | 庫存、跨模組流程、客戶專屬折扣、代客下單、報表註冊表、匯入匯出、前台 API、工單的待收貨／驗收／退款 |
 | 3 客戶關係與 AI 查詢 | RFM 分群、客戶 360、自然語言問報表、Playwright 端到端測試、AI 服務拆成 FastAPI |
 
-## 授權
+## 資料來源與授權
 
-MIT
+- 程式碼：MIT。
+- 示範客戶的購買節奏取自 [UCI Online Retail II](https://doi.org/10.24432/C5CG6D)（Chen, D., 2012，CC BY 4.0）的抽樣，
+  只用匿名客戶代號、發票、日期、商品代碼與數量；日期壓縮到最近 6 個月，商品對應到晴木選物的虛構商品。
+  抽樣檔由 `scripts/build_uci_sample.py` 產生（GitHub Actions 的「產生 UCI 購買行為抽樣檔」）。
+- 客戶姓名、電話、地址由 Faker（zh_TW）生成，都是假的；商品、品牌、店名都是虛構的。
+- ECharts（Apache-2.0）、Tailwind CSS 與 DaisyUI（MIT）、htmx 與 Alpine.js（BSD／MIT）。

@@ -1,0 +1,9 @@
+<c-vars id option caption="" height="280px" />
+{# ECharts 包裝：內建「以表格檢視」切換，圖表旁永遠有文字替代。 #}
+<figure x-data="{ table: false }" class="w-full">
+  <div class="mb-1 flex justify-end"><button type="button" class="btn btn-ghost btn-xs" @click="table = !table" x-text="table ? '以圖表檢視' : '以表格檢視'">以表格檢視</button></div>
+  <div x-show="!table" id="{{ id }}" class="w-full" style="height: {{ height }}" role="img" aria-label="{{ caption }}"
+       x-init="window.bo.chart($el, {{ option }})"></div>
+  <div x-show="table" x-cloak>{{ slot }}</div>
+  {% if caption %}<figcaption class="mt-1 text-xs text-base-content/60">{{ caption }}</figcaption>{% endif %}
+</figure>

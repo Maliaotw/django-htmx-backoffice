@@ -1,0 +1,35 @@
+name: 產生 UCI 購買行為抽樣檔
+
+# 抽樣腳本改了、或手動觸發時，下載 UCI Online Retail II 並把抽樣檔 commit 回同一個分支。
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [scripts/build_uci_sample.py, .github/workflows/uci-sample.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: 下載 UCI Online Retail II（CC BY 4.0）
+        run: |
+          curl -fsSL -o /tmp/uci.zip https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip
+          unzip -o /tmp/uci.zip -d /tmp/uci
+          ls -la /tmp/uci
+      - name: 抽樣
+        run: |
+          uv run --no-project --with pandas --with openpyxl python scripts/build_uci_sample.py \
+            /tmp/uci/online_retail_II.xlsx backoffice/integration/demo/fixtures/uci_sample.csv.gz
+      - name: commit 回分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backoffice/integration/demo/fixtures/uci_sample.csv.gz
+          git diff --cached --quiet || git commit -m "更新 UCI 購買行為抽樣檔（scripts/build_uci_sample.py 產生）"
+          git pull --rebase origin "${GITHUB_REF_NAME}"  # 這段時間分支上有新 commit 時，接在後面
+          git push origin HEAD:"${GITHUB_REF_NAME}"

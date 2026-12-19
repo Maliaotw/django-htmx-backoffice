@@ -1,0 +1,154 @@
+"""示範組織、角色與帳號（每個角色一個帳號）。重灌時也用這份把角色的權限碼還原。"""
+
+from backoffice.foundation.accounts.models import Department, Permission, Role, User
+from backoffice.foundation.accounts.permissions import invalidate
+from backoffice.foundation.accounts.services.registry_sync import sync_permissions
+
+DEPARTMENTS = [
+    ("hq", "總經理室", None),
+    ("cs", "客服部", "hq"),
+    ("cs-1", "客服一組", "cs"),
+    ("cs-2", "客服二組", "cs"),
+    ("sales", "業務部", "hq"),
+    ("ops", "營運部", "hq"),
+    ("logistics", "物流部", "hq"),
+    ("wh-north", "北倉", "logistics"),
+    ("wh-south", "南倉", "logistics"),
+    ("purchasing", "採購部", "hq"),
+]
+
+CATALOG_VIEW = ["catalog.category.view", "catalog.sku.view"]
+TICKET_WORK = [
+    "aftersales.ticket.view",
+    "aftersales.ticket.create",
+    "aftersales.ticket.edit",
+    "aftersales.ticket.assign",
+    "aftersales.ticket.reply",
+    "aftersales.ticket.close",
+]
+
+# (key, 名稱, 身分, 範圍, 說明, 權限碼)
+ROLES = [
+    ("customer", "顧客", "portal", "own_dept", "前台顧客", ["portal.order.view", "portal.ticket.create"]),
+    (
+        "agent",
+        "客服專員",
+        "console",
+        "own_dept",
+        "處理本組的工單",
+        [*TICKET_WORK, "orders.order.view", "customers.customer.view", *CATALOG_VIEW],
+    ),
+    (
+        "cs-lead",
+        "客服主管",
+        "console",
+        "dept_tree",
+        "分派、核准退換貨、看 AI 準確率",
+        [
+            *TICKET_WORK,
+            "aftersales.ticket.approve",
+            "orders.order.view",
+            "customers.customer.view",
+            "customers.pii.view",
+            *CATALOG_VIEW,
+            "ai.classify.run",
+            "ai.report.view",
+            "tasks.run.manage",
+            "accounts.user.view",
+        ],
+    ),
+    (
+        "warehouse",
+        "倉管",
+        "console",
+        "own_dept",
+        "商品與出貨（庫存在第 2 期）",
+        [*CATALOG_VIEW, "orders.order.view"],
+    ),
+    (
+        "sales",
+        "業務",
+        "console",
+        "own_dept",
+        "客戶與訂單",
+        ["customers.customer.view", "customers.pii.view", "orders.order.view", *CATALOG_VIEW],
+    ),
+    (
+        "manager",
+        "店長",
+        "console",
+        "all",
+        "看全部",
+        [
+            "aftersales.ticket.view",
+            "aftersales.ticket.approve",
+            "aftersales.ticket.assign",
+            "orders.order.view",
+            "customers.customer.view",
+            "customers.pii.view",
+            *CATALOG_VIEW,
+            "catalog.sku.create",
+            "catalog.sku.edit",
+            "catalog.sku.view_cost",
+            "ai.report.view",
+            "ai.classify.run",
+            "tasks.run.manage",
+            "accounts.user.view",
+            "accounts.user.edit",
+            "sysconfig.setting.view",
+        ],
+    ),
+    (
+        "purchaser",
+        "採購",
+        "console",
+        "own_dept",
+        "商品主檔與成本",
+        [*CATALOG_VIEW, "catalog.sku.create", "catalog.sku.edit", "catalog.sku.view_cost"],
+    ),
+]
+
+# (email, 姓名, 身分, 部門, 角色)
+ACCOUNTS = [
+    ("customer@demo.test", "林小晴", User.Kind.CUSTOMER, None, ["customer"]),
+    ("agent@demo.test", "陳客服", User.Kind.STAFF, "cs-1", ["agent"]),
+    ("agent2@demo.test", "張客服", User.Kind.STAFF, "cs-2", ["agent"]),
+    ("agent3@demo.test", "黃客服", User.Kind.STAFF, "cs-1", ["agent"]),
+    ("cs-lead@demo.test", "王主管", User.Kind.STAFF, "cs", ["cs-lead"]),
+    ("warehouse@demo.test", "李倉管", User.Kind.STAFF, "wh-north", ["warehouse"]),
+    ("sales@demo.test", "吳業務", User.Kind.STAFF, "sales", ["sales"]),
+    ("manager@demo.test", "周店長", User.Kind.STAFF, "hq", ["manager"]),
+    ("purchaser@demo.test", "鄭採購", User.Kind.STAFF, "purchasing", ["purchaser"]),
+    ("superadmin@demo.test", "系統管理者", User.Kind.SUPERADMIN, None, []),
+]
+DEMO_EMAILS = {a[0] for a in ACCOUNTS}
+
+
+def seed_org(password: str) -> dict:
+    sync_permissions()
+    depts = {}
+    for i, (code, name, parent) in enumerate(DEPARTMENTS):
+        dept, _ = Department.objects.update_or_create(
+            code=code, defaults={"name": name, "parent": depts.get(parent), "sort_order": i}
+        )
+        depts[code] = dept
+    roles = {}
+    for key, name, identity, scope, description, codes in ROLES:
+        role, _ = Role.objects.update_or_create(
+            key=key, defaults={"name": name, "identity": identity, "scope": scope, "description": description}
+        )
+        role.permissions.set(Permission.objects.filter(code__in=codes))
+        roles[key] = role
+    users = {}
+    for email, name, kind, dept, role_keys in ACCOUNTS:
+        user = User.objects.filter(email=email).first()
+        if user is None:
+            user = User.objects.create_user(email=email, password=password, name=name, kind=kind)
+        user.name, user.kind, user.department, user.is_active = name, kind, depts.get(dept), True
+        user.save()
+        user.roles.set([roles[k] for k in role_keys])
+        users[email.split("@")[0]] = user
+    Department.objects.filter(code="cs").update(manager=users["cs-lead"])
+    Department.objects.filter(code="hq").update(manager=users["manager"])
+    invalidate(User.objects.values_list("pk", flat=True))
+    return {"departments": depts, "roles": roles, "users": users}

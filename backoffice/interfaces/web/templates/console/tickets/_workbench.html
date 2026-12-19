@@ -1,0 +1,160 @@
+{# 工單處理頁的工作台：每個動作都只換這一塊（hx-target="#workbench"）。 #}
+<div id="workbench" hx-target="#workbench" hx-swap="outerHTML"
+     x-data @keydown.window="if ($event.target.closest('input,textarea,select')) return;
+       if ($event.key === 'a' || $event.key === 'A') { const b = document.getElementById('ai-accept'); if (b) { $event.preventDefault(); b.click(); } }
+       if ($event.key === 'r' || $event.key === 'R') { const t = document.getElementById('reply-body'); if (t) { $event.preventDefault(); t.focus(); } }">
+  <header class="mb-4 flex flex-wrap items-center gap-2">
+    <h1 class="text-2xl font-semibold tabular-nums">{{ ticket.number }}</h1>
+    <c-badge tone="{{ ticket.status|ticket_tone }}">{{ ticket.get_status_display }}</c-badge>
+    <c-badge>{{ ticket.get_type_display }}</c-badge>
+    {% if ticket.approval_requested_at and ticket.is_open %}<c-badge tone="warning">已送主管核准</c-badge>{% endif %}
+    <span class="text-sm text-base-content/60">{{ ticket.get_channel_display }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</span>
+    <div class="ml-auto flex flex-wrap gap-2">
+      {% if can_request_info %}<button class="btn btn-sm" hx-get="{% url 'console:tickets:request-info' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">請顧客補資料</button>{% endif %}
+      {% if can_request_approval %}
+      <form hx-post="{% url 'console:tickets:request-approval' ticket.number %}">{% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+        <button class="btn btn-sm btn-primary">送主管核准</button></form>{% endif %}
+      {% if can_decide %}
+      <form hx-post="{% url 'console:tickets:approve' ticket.number %}" hx-confirm="確定核准這張{{ ticket.get_type_display }}申請嗎？會通知顧客。">{% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+        <button class="btn btn-sm btn-success">核准</button></form>
+      <button class="btn btn-sm btn-error btn-outline" hx-get="{% url 'console:tickets:reject' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">駁回</button>{% endif %}
+      {% if can_close %}
+      <form hx-post="{% url 'console:tickets:close' ticket.number %}" hx-confirm="確定要結案嗎？結案後不能再留言。">{% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+        <button class="btn btn-sm">結案</button></form>{% endif %}
+    </div>
+  </header>
+
+  <div class="grid gap-4 xl:grid-cols-[260px_1fr_320px]">
+    {# 左欄：工單屬性 #}
+    <section class="space-y-3 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="attr-h">
+      <h2 id="attr-h" class="font-semibold">工單屬性</h2>
+      <form hx-post="{% url 'console:tickets:classify' ticket.number %}" hx-trigger="change" class="space-y-2" {% if not can.edit or not ticket.is_open %}inert{% endif %}>
+        {% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+        <label class="block text-sm">類型
+          <select name="type" class="select select-sm w-full">{% for v, l in types %}<option value="{{ v }}" {% if v == ticket.type %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="block text-sm">子原因
+          <select name="sub_reason" class="select select-sm w-full"><option value="">未分類</option>{% for v, l in sub_reasons %}<option value="{{ v }}" {% if v == ticket.sub_reason %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="block text-sm">急迫度
+          <select name="priority" class="select select-sm w-full"><option value="">未設定</option>{% for v, l in priorities %}<option value="{{ v }}" {% if v == ticket.priority|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label class="block text-sm">負責部門
+          <select name="department" class="select select-sm w-full">{% for d in departments %}<option value="{{ d.pk }}" {% if d.pk == ticket.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
+        {% if not ticket.classified %}<p class="text-xs text-base-content/60">還沒有人確認分類；改任何一項，或採用 AI 建議，工單就會轉「待分派」。</p>{% endif %}
+      </form>
+      <form hx-post="{% url 'console:tickets:assign' ticket.number %}" hx-trigger="change" {% if not can.assign or not ticket.is_open %}inert{% endif %}>
+        {% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+        <label class="block text-sm">指派人
+          <select name="assignee" class="select select-sm w-full"><option value="">未指派</option>
+            {% for p in assignees %}<option value="{{ p.pk }}" {% if p.pk == ticket.assignee_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+            {% if ticket.assignee and not assignees %}<option selected>{{ ticket.assignee.name }}</option>{% endif %}
+          </select></label>
+      </form>
+      <dl class="space-y-1 text-sm">
+        <div class="flex justify-between gap-2"><dt class="text-base-content/60">SLA</dt><dd>{% sla ticket %}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-base-content/60">首次回覆期限</dt><dd class="tabular-nums">{{ ticket.first_response_due|date:"m/d H:i" }}{% if ticket.first_responded_at %} ✓{% endif %}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-base-content/60">結案期限</dt><dd class="tabular-nums">{{ ticket.resolve_due|date:"m/d H:i" }}</dd></div>
+        {% if ticket.order %}<div class="flex justify-between gap-2"><dt class="text-base-content/60">訂單</dt><dd><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' ticket.order.number %}">{{ ticket.order.number }}</a></dd></div>{% endif %}
+        {% if ticket.decided_by %}<div class="flex justify-between gap-2"><dt class="text-base-content/60">{{ ticket.get_status_display }}</dt><dd>{{ ticket.decided_by.name }}</dd></div>{% endif %}
+      </dl>
+      {% if ticket.lines.all %}
+      <div><h3 class="text-sm font-medium">申請的品項</h3>
+        <ul class="mt-1 space-y-1 text-sm">{% for l in ticket.lines.all %}<li>{{ l.order_line.product_name }}（{{ l.order_line.options_label|default:"單一規格" }}）× {{ l.quantity }}
+          {% if l.exchange_note %}<div class="text-xs text-base-content/60">想換成：{{ l.exchange_note }}</div>{% endif %}
+          {% if l.condition %}<div class="text-xs text-base-content/60">商品狀況：{{ l.condition }}</div>{% endif %}</li>{% endfor %}</ul>
+        <p class="mt-1 text-xs text-base-content/60">金額 {{ refund_amount|money }}{% if refund_amount >= approval_threshold %}，超過 {{ approval_threshold|money }} 的退款在第 2 期要主管核准{% endif %}</p>
+      </div>{% endif %}
+    </section>
+
+    {# 中欄：對話 #}
+    <section class="flex min-w-0 flex-col rounded-box border border-base-300 bg-base-100" aria-labelledby="conv-h">
+      <div class="border-b border-base-300 p-4">
+        <h2 id="conv-h" class="font-semibold">{{ ticket.subject }}</h2>
+        <p class="mt-1 whitespace-pre-line text-sm">{{ ticket.description }}</p>
+        <p class="mt-1 text-xs text-base-content/60">{{ ticket.customer.name }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</p>
+      </div>
+      <ol class="flex-1 space-y-3 p-4" aria-label="對話與歷程">
+        {% for kind, when, item in timeline %}
+          {% if kind == "message" %}
+            <li class="rounded-box p-3 text-sm {% if item.visibility == 'internal' %}bg-warning/15{% elif item.author_kind == 'customer' %}bg-base-200{% elif item.author_kind == 'system' %}border border-base-300{% else %}bg-primary/10{% endif %}">
+              <p class="mb-1 text-xs text-base-content/60">{% if item.visibility == 'internal' %}內部備註 · {% endif %}{{ item.author.name|default:item.get_author_kind_display }} · {{ item.created_at|date:"m/d H:i" }}</p>
+              <p class="whitespace-pre-line">{{ item.body }}</p>
+              {% for a in item.attachments.all %}<a class="link mt-1 inline-flex items-center gap-1 text-xs" href="{% url 'console:tickets:attachment' a.pk %}" target="_blank" rel="noopener">{% icon "clip" "size-3" %}{{ a.filename }}</a>{% endfor %}
+            </li>
+          {% else %}
+            <li class="text-xs text-base-content/60">{{ item.created_at|date:"m/d H:i" }} · {{ item.actor.name|default:"系統" }} {{ item.get_kind_display }}{% if item.to_status %}：{{ item.to_status|label_of:statuses }}{% endif %}{% if item.note %}（{{ item.note }}）{% endif %}</li>
+          {% endif %}
+        {% endfor %}
+      </ol>
+      {% if can.reply and ticket.status != "closed" %}
+      <form class="border-t border-base-300 p-4" hx-post="{% url 'console:tickets:reply' ticket.number %}" hx-encoding="multipart/form-data"
+            x-data="{ vis: 'public' }" @keydown.ctrl.enter="$el.requestSubmit()" @keydown.meta.enter="$el.requestSubmit()">
+        {% csrf_token %}
+        <div role="tablist" class="tabs tabs-box tabs-sm mb-2 w-fit">
+          <button type="button" role="tab" class="tab" :class="vis === 'public' && 'tab-active'" @click="vis = 'public'" :aria-selected="vis === 'public'">回覆顧客</button>
+          <button type="button" role="tab" class="tab" :class="vis === 'internal' && 'tab-active'" @click="vis = 'internal'" :aria-selected="vis === 'internal'">內部備註</button>
+        </div>
+        <input type="hidden" name="visibility" :value="vis">
+        <label for="reply-body" class="sr-only">內容</label>
+        <textarea id="reply-body" name="body" rows="3" required class="textarea w-full" :class="vis === 'internal' && 'bg-warning/10'"
+                  :placeholder="vis === 'public' ? '回覆會寄給顧客' : '只有同事看得到'"></textarea>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <label class="btn btn-ghost btn-sm">{% icon "clip" %}附件<input type="file" name="files" multiple accept="image/*,application/pdf" class="sr-only"></label>
+          <button class="btn btn-primary btn-sm ml-auto" x-text="vis === 'public' ? '送出回覆' : '加內部備註'">送出回覆</button>
+        </div>
+      </form>
+      {% endif %}
+    </section>
+
+    {# 右欄：AI 建議與客戶 #}
+    <aside class="space-y-4">
+      <section class="rounded-box border-2 border-dashed border-secondary/60 bg-base-100 p-4" aria-labelledby="ai-h">
+        <h2 id="ai-h" class="flex items-center gap-1 font-semibold text-secondary">{% icon "sparkles" %}AI 建議</h2>
+        {% if not ai %}
+          {% if ai_hidden %}<p class="mt-2 text-sm text-base-content/70">AI 這次的信心度低於設定的門檻，先不顯示建議。</p>
+          {% else %}<p class="mt-2 text-sm text-base-content/70">這張工單沒有 AI 建議。</p>{% endif %}
+        {% elif ai.status == "pending" %}
+          <p class="mt-2 text-sm" id="ai-poll" hx-get="{% url 'console:tickets:workbench' ticket.number %}?poll=1" hx-trigger="every 2s" hx-target="#workbench" hx-swap="outerHTML">
+            <span class="loading loading-dots loading-sm"></span> 產生中，完成後會自動顯示…</p>
+        {% elif ai.status == "failed" or ai.status == "unavailable" %}
+          <p class="mt-2 text-sm">AI 建議暫時無法使用，工單照常由人處理。{% if ai.error %}<span class="text-base-content/60">（{{ ai.error|truncatechars:60 }}）</span>{% endif %}</p>
+        {% else %}
+          <p class="mt-1 text-xs text-base-content/60">信心 {% widthratio ai.confidence 1 100 %}% · {{ ai.model }} · {{ ai.generated_at|date:"m/d H:i" }}</p>
+          {% if ai.status == "ready" and can.edit and ticket.is_open %}
+          <form class="mt-2 space-y-2" hx-post="{% url 'console:tickets:ai-review' ticket.number %}">
+            {% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
+            <table class="w-full text-sm"><tbody>
+              {% for f in ai_fields %}
+              <tr><td class="py-1 pr-2 text-base-content/60">{{ f.label }}</td>
+                <td class="py-1 font-medium">{{ f.display }}</td>
+                <td class="py-1 text-right"><label class="label gap-1 text-xs"><input type="checkbox" class="checkbox checkbox-xs checkbox-secondary" name="take_{{ f.name }}" value="1" checked aria-label="採用 AI 建議的{{ f.label }}">採用</label></td></tr>
+              {% endfor %}
+            </tbody></table>
+            <p class="rounded-box bg-base-200 p-2 text-xs">{{ ai.rationale }}</p>
+            <div class="flex flex-wrap gap-2">
+              <button id="ai-accept" class="btn btn-secondary btn-sm" name="decision" value="accept">全部採用</button>
+              <button class="btn btn-sm" name="decision" value="pick" title="沒勾的欄位維持左邊目前的值">依勾選採用</button>
+              <button class="btn btn-ghost btn-sm" name="decision" value="ignore">忽略</button>
+            </div>
+            <p class="text-xs text-base-content/60">AI 不會自己改工單；採用、修改或忽略都會記下來，拿來算準確率。AI 看不到付款資料，電話和 Email 送出前已遮罩。</p>
+          </form>
+          {% else %}
+          <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+            {% for f in ai_fields %}<dt class="text-base-content/60">{{ f.label }}</dt><dd>{{ f.display }}{% if not f.same %} <span class="text-xs text-base-content/60">（已改成別的值）</span>{% endif %}</dd>{% endfor %}
+          </dl>
+          <p class="mt-2 text-xs text-base-content/60">{% if ai.status == "reviewed" %}已審核{% endif %}</p>
+          {% endif %}
+        {% endif %}
+        {% if can.rerun and ticket.is_open and ai.status != "pending" %}
+        <form class="mt-2" hx-post="{% url 'console:tickets:ai-rerun' ticket.number %}">{% csrf_token %}<button class="btn btn-ghost btn-xs">重新分析</button></form>
+        {% endif %}
+      </section>
+      <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="cust-h">
+        <h2 id="cust-h" class="font-semibold">客戶</h2>
+        <p class="mt-2"><c-can perm="customers.customer.view"><a class="link link-hover" href="{% url 'console:customers:detail' customer.number %}">{{ customer.name }}</a></c-can>{% if not request.user|can:"customers.customer.view" %}{{ customer.name }}{% endif %} <c-badge>{{ customer.get_tier_display }}</c-badge></p>
+        <p class="text-sm text-base-content/70">{{ contact.phone }} · {{ contact.email }}</p>
+        <p class="mt-1 text-sm text-base-content/70">過往工單 {{ past_tickets }} 張</p>
+        <h3 class="mt-3 text-sm font-medium">近 5 筆訂單</h3>
+        <ul class="text-sm">{% for o in recent_orders %}<li class="flex gap-2"><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' o.number %}">{{ o.number }}</a><span class="ml-auto tabular-nums">{{ o.total|money }}</span></li>{% endfor %}</ul>
+      </section>
+    </aside>
+  </div>
+</div>
