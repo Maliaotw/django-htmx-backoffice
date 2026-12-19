@@ -7,7 +7,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from backoffice.domain.aftersales import selectors, services
-from backoffice.domain.aftersales.models import AISuggestion, AISuggestionReview, Ticket
+from backoffice.domain.aftersales.models import AISuggestion, Ticket
 from backoffice.foundation.accounts.exceptions import MissingPermission
 from backoffice.foundation.accounts.models import Department
 from backoffice.foundation.core.exceptions import DomainError, InvalidTransition, StaleVersion
@@ -21,7 +21,9 @@ pytestmark = pytest.mark.django_db
 S = Ticket.Status
 
 
-def _portal_ticket(demo, shop, run_on_commit, *, body="M 號穿起來太緊，可以換大一號嗎？吊牌還在。", kind="exchange"):
+def _portal_ticket(
+    demo, shop, run_on_commit, *, body="M 號穿起來太緊，可以換大一號嗎？吊牌還在。", kind="exchange"
+):
     return run_on_commit(
         services.create_ticket,
         demo["customer"],
@@ -68,24 +70,64 @@ def test_ai_input_is_masked_before_sending(demo, shop, run_on_commit, monkeypatc
 
 def test_return_window_and_line_validation(demo, shop):
     with pytest.raises(DomainError, match="超過送達後 7 天"):
-        services.create_ticket(demo["customer"], customer=shop["me"], order=shop["old"], type="return",
-                               subject="x", description="想退", lines=[])
+        services.create_ticket(
+            demo["customer"],
+            customer=shop["me"],
+            order=shop["old"],
+            type="return",
+            subject="x",
+            description="想退",
+            lines=[],
+        )
     with pytest.raises(DomainError, match="還沒送達"):
-        services.create_ticket(demo["customer"], customer=shop["me"], order=shop["shipping"], type="return",
-                               subject="x", description="想退", lines=[])
+        services.create_ticket(
+            demo["customer"],
+            customer=shop["me"],
+            order=shop["shipping"],
+            type="return",
+            subject="x",
+            description="想退",
+            lines=[],
+        )
     with pytest.raises(DomainError, match="至少一個品項"):
-        services.create_ticket(demo["customer"], customer=shop["me"], order=shop["recent"], type="return",
-                               subject="x", description="想退", lines=[])
+        services.create_ticket(
+            demo["customer"],
+            customer=shop["me"],
+            order=shop["recent"],
+            type="return",
+            subject="x",
+            description="想退",
+            lines=[],
+        )
     with pytest.raises(DomainError, match="數量要在 1 到 2"):
-        services.create_ticket(demo["customer"], customer=shop["me"], order=shop["recent"], type="return",
-                               subject="x", description="想退", lines=[services.LineIn(shop["recent_line"], 3)])
+        services.create_ticket(
+            demo["customer"],
+            customer=shop["me"],
+            order=shop["recent"],
+            type="return",
+            subject="x",
+            description="想退",
+            lines=[services.LineIn(shop["recent_line"], 3)],
+        )
     # 不是自己的訂單
     with pytest.raises(DomainError, match="不是這位客戶"):
-        services.create_ticket(demo["customer"], customer=shop["me"], order=shop["others"], type="inquiry",
-                               subject="x", description="請問")
+        services.create_ticket(
+            demo["customer"],
+            customer=shop["me"],
+            order=shop["others"],
+            type="inquiry",
+            subject="x",
+            description="請問",
+        )
     # 詢問不需要送達
-    t = services.create_ticket(demo["customer"], customer=shop["me"], order=shop["shipping"], type="inquiry",
-                               subject="什麼時候到", description="請問什麼時候會送到？")
+    t = services.create_ticket(
+        demo["customer"],
+        customer=shop["me"],
+        order=shop["shipping"],
+        type="inquiry",
+        subject="什麼時候到",
+        description="請問什麼時候會送到？",
+    )
     assert t.status == S.NEW
 
 
@@ -93,9 +135,13 @@ def test_portal_daily_limit(demo, shop, settings):
     from backoffice.platform.sysconfig.services import set_many
 
     set_many(demo["superadmin"], {"aftersales.portal_daily_limit": 1})
-    services.create_ticket(demo["customer"], customer=shop["me"], type="inquiry", subject="a", description="請問")
+    services.create_ticket(
+        demo["customer"], customer=shop["me"], type="inquiry", subject="a", description="請問"
+    )
     with pytest.raises(DomainError, match="上限"):
-        services.create_ticket(demo["customer"], customer=shop["me"], type="inquiry", subject="b", description="請問")
+        services.create_ticket(
+            demo["customer"], customer=shop["me"], type="inquiry", subject="b", description="請問"
+        )
 
 
 def test_review_accept_modify_ignore(demo, shop, run_on_commit):
@@ -128,8 +174,14 @@ def test_review_accept_modify_ignore(demo, shop, run_on_commit):
 
 def test_department_scope_agent_cannot_see_other_group(demo, shop):
     cs2 = Department.objects.get(code="cs-2")
-    t = services.create_ticket(demo["agent"], customer=shop["other"], order=shop["others"], type="complaint",
-                               subject="態度很差", description="客服態度很差")
+    t = services.create_ticket(
+        demo["agent"],
+        customer=shop["other"],
+        order=shop["others"],
+        type="complaint",
+        subject="態度很差",
+        description="客服態度很差",
+    )
     assert selectors.tickets_for(demo["agent"]).filter(pk=t.pk).exists()  # 進件部門是客服一組
     services.update_classification(demo["agent"], t, department=str(cs2.pk))
     assert not selectors.tickets_for(demo["agent"]).filter(pk=t.pk).exists()
@@ -140,8 +192,15 @@ def test_department_scope_agent_cannot_see_other_group(demo, shop):
 
 
 def test_assign_checks_assignee_scope_and_notifies(demo, shop):
-    t = services.create_ticket(demo["agent"], customer=shop["other"], order=shop["others"], type="return",
-                               subject="想退", description="想退貨", lines=[services.LineIn(shop["other_line"], 1)])
+    t = services.create_ticket(
+        demo["agent"],
+        customer=shop["other"],
+        order=shop["others"],
+        type="return",
+        subject="想退",
+        description="想退貨",
+        lines=[services.LineIn(shop["other_line"], 1)],
+    )
     with pytest.raises(DomainError, match="看不到這張工單"):
         services.assign(demo["cs-lead"], t, demo["agent2"])  # 客服二組看不到客服一組的單
     services.assign(demo["cs-lead"], t, demo["agent"])
@@ -171,7 +230,14 @@ def test_full_exchange_flow_until_approval(demo, shop, run_on_commit):
     t.refresh_from_db()
     assert t.status == S.CLOSED
     actions = list(AuditLog.objects.filter(target_id=str(t.pk)).values_list("action", flat=True))
-    for expected in ["工單.建立", "AI 建議.全部採納", "工單.分派", "工單.送主管核准", "工單.核准", "工單.結案"]:
+    for expected in [
+        "工單.建立",
+        "AI 建議.全部採納",
+        "工單.分派",
+        "工單.送主管核准",
+        "工單.核准",
+        "工單.結案",
+    ]:
         assert expected in actions
 
 
@@ -189,7 +255,9 @@ def test_request_info_and_customer_reply(demo, shop, run_on_commit):
     # 別的顧客不能回覆
     from backoffice.foundation.accounts.models import User
 
-    stranger = User.objects.create_user(email="x@example.com", password="pw-123456789", name="x", kind="customer")
+    stranger = User.objects.create_user(
+        email="x@example.com", password="pw-123456789", name="x", kind="customer"
+    )
     stranger.roles.set(demo["customer"].roles.all())
     with pytest.raises(MissingPermission):
         services.customer_reply(stranger, t, body="hi")
@@ -197,8 +265,15 @@ def test_request_info_and_customer_reply(demo, shop, run_on_commit):
 
 def test_reject_needs_reason_and_close_rules(demo, shop):
     lead = demo["cs-lead"]
-    t = services.create_ticket(demo["agent"], customer=shop["other"], order=shop["others"], type="return",
-                               subject="想退", description="想退貨", lines=[services.LineIn(shop["other_line"], 1)])
+    t = services.create_ticket(
+        demo["agent"],
+        customer=shop["other"],
+        order=shop["others"],
+        type="return",
+        subject="想退",
+        description="想退貨",
+        lines=[services.LineIn(shop["other_line"], 1)],
+    )
     services.assign(lead, t, demo["agent"])
     with pytest.raises(DomainError, match="理由"):
         services.reject(lead, t, reason=" ")
@@ -210,13 +285,17 @@ def test_reject_needs_reason_and_close_rules(demo, shop):
     with pytest.raises(InvalidTransition):
         services.approve(lead, t)
     # 詢問可以直接結案
-    q = services.create_ticket(demo["agent"], customer=shop["other"], type="inquiry", subject="q", description="請問")
+    q = services.create_ticket(
+        demo["agent"], customer=shop["other"], type="inquiry", subject="q", description="請問"
+    )
     services.assign(lead, q, demo["agent"])
     services.close(lead, q)
 
 
 def test_stale_version_is_rejected(demo, shop):
-    t = services.create_ticket(demo["agent"], customer=shop["other"], type="inquiry", subject="q", description="請問")
+    t = services.create_ticket(
+        demo["agent"], customer=shop["other"], type="inquiry", subject="q", description="請問"
+    )
     v = Ticket.objects.get(pk=t.pk).version
     services.update_classification(demo["agent"], t, priority=1, expected_version=v)
     with pytest.raises(StaleVersion):
@@ -224,7 +303,9 @@ def test_stale_version_is_rejected(demo, shop):
 
 
 def test_flag_overdue_notifies_once(demo, shop):
-    t = services.create_ticket(demo["agent"], customer=shop["other"], type="inquiry", subject="q", description="請問")
+    t = services.create_ticket(
+        demo["agent"], customer=shop["other"], type="inquiry", subject="q", description="請問"
+    )
     services.assign(demo["cs-lead"], t, demo["agent"])
     Ticket.objects.filter(pk=t.pk).update(first_response_due=timezone.now() - timedelta(minutes=5))
     assert services.flag_overdue() == 1

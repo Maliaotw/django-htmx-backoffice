@@ -42,6 +42,10 @@ jobs:
         run: uv run python manage.py makemigrations --check --dry-run
       - name: permissions.lock 是最新的
         run: uv run python manage.py permissions_lock --check
+      - name: docs/openapi.json 是最新的（API 規格和程式一致）
+        run: |
+          uv run python manage.py spectacular --format openapi-json --validate --fail-on-warn --file /tmp/openapi.json
+          diff -u docs/openapi.json /tmp/openapi.json
       - name: pytest
         run: uv run pytest
 

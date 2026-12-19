@@ -35,7 +35,7 @@ def test_02_wrong_password_then_login(page, errors):
     page.locator("input[name=password]").fill("demo-password-2026")
     page.get_by_role("button", name="登入", exact=True).click()
     page.wait_for_url(f"{BASE_URL}/console/")
-    expect(page.get_by_role("heading", name=re.compile("早安"))).to_be_visible()
+    expect(page.get_by_role("heading", name=re.compile("(早安|午安|晚安)"))).to_be_visible()
 
 
 def test_03_manager_dashboard_and_menu(page, errors):
@@ -112,7 +112,7 @@ def test_05_department_scope(page, errors):
     page.goto(f"{BASE_URL}/console/settings/people/")
     expect(page.get_by_text("顯示範圍：客服部（本部門與下層）")).to_be_visible()
     names = page.locator("#list-region tbody tr td.font-medium").all_inner_texts()
-    assert sorted(names) == sorted(["陳客服", "張客服", "王主管"]), names
+    assert sorted(names) == sorted(["陳客服", "張客服", "黃客服", "王主管"]), names
     shot(page, "05-cs-lead-scope")
 
 
@@ -199,7 +199,7 @@ def test_09_superadmin_matrix_changes_agent_menu(page, browser, errors):
     expect(_menu(agent).get_by_role("link", name="部門、人員與角色")).to_be_visible()
     agent.goto(f"{BASE_URL}/console/settings/people/")
     names = agent.locator("#list-region tbody tr td.font-medium").all_inner_texts()
-    assert names == ["陳客服"], names  # 角色範圍是本部門
+    assert sorted(names) == sorted(["陳客服", "黃客服"]), names  # 角色範圍是本部門（客服一組）
     agent.close()
 
 
@@ -229,7 +229,8 @@ def test_11_realms_are_separate(page, errors):
 def test_12_customer_portal_and_dark_mode(page, errors):
     demo_login(page, "顧客")
     expect(page).to_have_url(f"{BASE_URL}/me/orders/")
-    expect(page.get_by_text("還沒有訂單")).to_be_visible()
+    expect(page.get_by_role("heading", name="我的訂單")).to_be_visible()
+    expect(page.get_by_role("link", name="申請售後").first).to_be_visible()
     shot(page, "12a-portal")
     page.get_by_role("link", name="個人資料").click()
     page.get_by_label("主題").select_option("dark")

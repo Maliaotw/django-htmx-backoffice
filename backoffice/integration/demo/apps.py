@@ -8,3 +8,7 @@ class DemoConfig(RegistryAppConfig):
     name = "backoffice.integration.demo"
     label = "demo"
     verbose_name = "示範資料"
+
+    def ready(self):
+        super().ready()
+        from . import tasks  # noqa: F401  示範站每天重置

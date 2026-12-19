@@ -5,7 +5,8 @@
     "sensitive": false,
     "pages": [
       "superadmin /superadmin/audit/ [選單 設定/稽核紀錄]"
-    ]
+    ],
+    "api": []
   },
   "accounts.role.edit": {
     "name": "編輯角色與權限碼",
@@ -16,7 +17,8 @@
       "superadmin /superadmin/permissions/<str:code>/",
       "superadmin /superadmin/permissions/roles/new/",
       "superadmin /superadmin/permissions/save/"
-    ]
+    ],
+    "api": []
   },
   "accounts.user.edit": {
     "name": "管理人員",
@@ -26,7 +28,8 @@
       "console /console/settings/people/<uuid:pk>/edit/",
       "console /console/settings/people/batch/",
       "console /console/settings/people/new/"
-    ]
+    ],
+    "api": []
   },
   "accounts.user.view": {
     "name": "檢視人員與部門",
@@ -36,7 +39,228 @@
       "console /console/settings/people/ [選單 設定/部門、人員與角色]",
       "console /console/settings/people/departments/",
       "console /console/settings/people/roles/"
+    ],
+    "api": []
+  },
+  "aftersales.ticket.approve": {
+    "name": "核准或駁回退換貨",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/tickets/<str:number>/approve/",
+      "console /console/tickets/<str:number>/reject/"
+    ],
+    "api": [
+      "POST /api/v1/tickets/{ticket_id}/approve",
+      "POST /api/v1/tickets/{ticket_id}/reject"
     ]
+  },
+  "aftersales.ticket.assign": {
+    "name": "分派工單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/<str:number>/assign/"
+    ],
+    "api": [
+      "POST /api/v1/tickets/{ticket_id}/assign"
+    ]
+  },
+  "aftersales.ticket.close": {
+    "name": "結案",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/<str:number>/close/"
+    ],
+    "api": [
+      "POST /api/v1/tickets/{ticket_id}/close"
+    ]
+  },
+  "aftersales.ticket.create": {
+    "name": "代客建立工單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/new/"
+    ],
+    "api": [
+      "POST /api/v1/tickets"
+    ]
+  },
+  "aftersales.ticket.edit": {
+    "name": "修改工單分類、審核 AI 建議",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/<str:number>/ai/review/",
+      "console /console/tickets/<str:number>/classify/",
+      "console /console/tickets/<str:number>/request-approval/",
+      "console /console/tickets/<str:number>/request-info/"
+    ],
+    "api": [
+      "PATCH /api/v1/tickets/{ticket_id}",
+      "POST /api/v1/tickets/{ticket_id}/ai-suggestion/review",
+      "POST /api/v1/tickets/{ticket_id}/request-info"
+    ]
+  },
+  "aftersales.ticket.reply": {
+    "name": "回覆顧客與內部備註",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/<str:number>/reply/"
+    ],
+    "api": [
+      "POST /api/v1/tickets/{ticket_id}/attachments",
+      "POST /api/v1/tickets/{ticket_id}/messages"
+    ]
+  },
+  "aftersales.ticket.view": {
+    "name": "檢視工單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/ [選單 售後/工單收件匣]",
+      "console /console/tickets/<str:number>/",
+      "console /console/tickets/<str:number>/workbench/",
+      "console /console/tickets/attachments/<uuid:pk>/",
+      "console /console/tickets/batch/"
+    ],
+    "api": [
+      "GET /api/v1/tickets",
+      "GET /api/v1/tickets/{ticket_id}",
+      "GET /api/v1/tickets/{ticket_id}/ai-suggestion",
+      "GET /api/v1/tickets/{ticket_id}/events",
+      "GET /api/v1/tickets/{ticket_id}/messages"
+    ]
+  },
+  "ai.classify.run": {
+    "name": "重新跑 AI 分類",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/<str:number>/ai/rerun/"
+    ],
+    "api": [
+      "POST /api/v1/tickets/{ticket_id}/ai-suggestion/rerun"
+    ]
+  },
+  "ai.report.view": {
+    "name": "看 AI 分類準確率",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/reports/ai-accuracy/ [選單 報表/AI 分類準確率]"
+    ],
+    "api": [
+      "GET /api/v1/ai/accuracy"
+    ]
+  },
+  "catalog.category.view": {
+    "name": "檢視商品分類",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [],
+    "api": [
+      "GET /api/v1/categories"
+    ]
+  },
+  "catalog.sku.create": {
+    "name": "新增商品",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/products/new/"
+    ],
+    "api": []
+  },
+  "catalog.sku.edit": {
+    "name": "編輯商品",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/products/batch/"
+    ],
+    "api": []
+  },
+  "catalog.sku.view": {
+    "name": "檢視商品與 SKU",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/products/ [選單 庫存/商品列表]",
+      "console /console/products/<str:code>/"
+    ],
+    "api": [
+      "GET /api/v1/skus",
+      "GET /api/v1/skus/{sku_id}"
+    ]
+  },
+  "catalog.sku.view_cost": {
+    "name": "看成本",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [],
+    "api": []
+  },
+  "customers.customer.view": {
+    "name": "檢視客戶",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/customers/ [選單 客戶/客戶列表]",
+      "console /console/customers/<str:number>/"
+    ],
+    "api": [
+      "GET /api/v1/customers",
+      "GET /api/v1/customers/{customer_id}"
+    ]
+  },
+  "customers.pii.view": {
+    "name": "看客戶個資全文",
+    "identity": "console",
+    "sensitive": true,
+    "pages": [
+      "console /console/customers/<str:number>/reveal/"
+    ],
+    "api": []
+  },
+  "orders.order.view": {
+    "name": "檢視訂單",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/orders/ [選單 訂單/訂單列表]",
+      "console /console/orders/<str:number>/"
+    ],
+    "api": [
+      "GET /api/v1/orders",
+      "GET /api/v1/orders/{order_id}"
+    ]
+  },
+  "portal.order.view": {
+    "name": "看自己的訂單",
+    "identity": "portal",
+    "sensitive": false,
+    "pages": [
+      "portal /me/orders/",
+      "portal /me/orders/<str:number>/"
+    ],
+    "api": []
+  },
+  "portal.ticket.create": {
+    "name": "申請售後與回覆客服",
+    "identity": "portal",
+    "sensitive": false,
+    "pages": [
+      "portal /me/orders/<str:number>/return/",
+      "portal /me/tickets/",
+      "portal /me/tickets/<str:number>/",
+      "portal /me/tickets/attachments/<uuid:pk>/",
+      "portal /me/tickets/new/"
+    ],
+    "api": []
   },
   "sysconfig.setting.edit": {
     "name": "修改系統設定",
@@ -44,7 +268,8 @@
     "sensitive": true,
     "pages": [
       "superadmin /superadmin/settings/ [選單 設定/系統設定]"
-    ]
+    ],
+    "api": []
   },
   "sysconfig.setting.view": {
     "name": "檢視系統設定",
@@ -52,12 +277,14 @@
     "sensitive": false,
     "pages": [
       "console /console/settings/ [選單 設定/系統設定]"
-    ]
+    ],
+    "api": []
   },
   "tasks.run.manage": {
     "name": "管理部門的任務",
     "identity": "console",
     "sensitive": false,
-    "pages": []
+    "pages": [],
+    "api": []
   }
 }
