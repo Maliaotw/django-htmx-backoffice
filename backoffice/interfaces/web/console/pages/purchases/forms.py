@@ -12,7 +12,7 @@ class PurchaseHeaderForm(StyledFormMixin, forms.Form):
     expected_at = forms.DateField(
         label="預計到貨",
         required=False,
-        widget=forms.DateInput(attrs={"type": "date"}),
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
         help_text="空白就用供應商的平均交期",
     )
     note = forms.CharField(label="備註", max_length=200, required=False)

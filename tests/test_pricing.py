@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
 from backoffice.domain.catalog.models import Category
 from backoffice.domain.customers.models import Customer
@@ -171,6 +172,9 @@ def test_place_order_rejects_short_stock_and_wrong_payment(demo, shop, biz):
 def test_rule_pages_create_simulate_approve(demo, shop, biz):
     sales = login_as(Client(), demo["sales"])
     assert sales.get("/console/pricing/rules/").status_code == 200
+    # 開始日預設今天，而且要是 <input type=date> 認得的 YYYY-MM-DD（不然瀏覽器會當成空的、擋住試算）
+    page = sales.get("/console/pricing/rules/new/?customer=C-000900").content.decode()
+    assert f'value="{timezone.localdate():%Y-%m-%d}"' in page
     data = {
         "name": "鹿角咖啡 85 折",
         "kind": "customer",

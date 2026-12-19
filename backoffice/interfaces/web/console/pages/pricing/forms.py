@@ -39,9 +39,13 @@ class PriceRuleForm(StyledFormMixin, forms.Form):
         widget=forms.TextInput(attrs={"list": "sku-options", "autocomplete": "off"}),
     )
     min_qty = forms.IntegerField(label="同一品項至少幾件", min_value=1, initial=1)
-    starts_at = forms.DateField(label="開始日", widget=forms.DateInput(attrs={"type": "date"}))
+    starts_at = forms.DateField(
+        label="開始日", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
+    )
     ends_at = forms.DateField(
-        label="結束日（含）", required=False, widget=forms.DateInput(attrs={"type": "date"})
+        label="結束日（含）",
+        required=False,
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
     priority = forms.IntegerField(
         label="優先序", min_value=1, max_value=999, initial=100, help_text="數字小的先算"

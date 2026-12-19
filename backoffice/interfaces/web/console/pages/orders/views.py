@@ -68,7 +68,11 @@ class OrderDetailView(RequiredPermMixin, TemplateView):
         if order is None:
             raise Http404
         user = self.request.user
-        history = [(order.placed_at, "下單", f"{order.get_channel_display()}，{order.lines.count()} 項")]
+        if order.kind == order.Kind.EXCHANGE:
+            first = ("建立換貨出貨單", f"來源工單 {order.source_ref}，{order.lines.count()} 項")
+        else:
+            first = ("下單", f"{order.get_channel_display()}，{order.lines.count()} 項")
+        history = [(order.placed_at, *first)]
         for when, label in [
             (order.paid_at, "付款完成"),
             (order.shipped_at, "出貨"),
