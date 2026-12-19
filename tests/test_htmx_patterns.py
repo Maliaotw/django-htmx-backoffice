@@ -144,3 +144,12 @@ def test_no_content_responses_are_200_with_reswap_none():
 
     for response in (no_content(), done("好了")):
         assert response.status_code == 200 and response["HX-Reswap"] == "none" and response.content == b""
+
+
+def test_web_code_never_returns_204():
+    """防回歸：網頁程式不直接回 204，一律用 no_content()。"""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "backoffice" / "interfaces" / "web"
+    offenders = [str(p) for p in root.rglob("*.py") if "status=204" in p.read_text()]
+    assert offenders == []

@@ -6,7 +6,7 @@ AI 分類準確率是第 1 期就有的專門頁，報表中心裡放連結。
 import json
 from urllib.parse import urlencode
 
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
 from django.views import View
@@ -17,7 +17,7 @@ from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
-from backoffice.interfaces.web.shared.htmx import toast, trigger
+from backoffice.interfaces.web.shared.htmx import no_content, toast, trigger
 from backoffice.platform.dataio import asks, reports
 from backoffice.platform.dataio import services as dataio
 from backoffice.platform.dataio.reports import InvalidParams
@@ -103,7 +103,7 @@ class AskRunView(RequiredPermMixin, View):
     def post(self, request, number):
         query = asks.get(request.user, number)
         asks.mark_executed(request.user, query)
-        response = HttpResponse(status=204)
+        response = no_content()
         response["HX-Redirect"] = report_url(query)
         return response
 

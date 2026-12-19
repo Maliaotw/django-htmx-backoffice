@@ -47,3 +47,15 @@ def test_root_and_login_land_on_member_home(demo, client):
 def test_staff_cannot_open_member_home(demo, client):
     login_as(client, demo["agent"], "console")
     assert client.get("/me/").status_code == 302
+
+
+def test_upgrade_progress(demo, shop, client):
+    me = shop["me"]
+    me.tier = "regular"
+    me.save(update_fields=["tier"])
+    login_as(client, demo["customer"], "portal")
+    page = client.get("/me/").content.decode()
+    assert "升級銀卡" in page and "近一年消費" in page
+    me.tier = "gold"
+    me.save(update_fields=["tier"])
+    assert 'data-testid="upgrade"' not in client.get("/me/").content.decode()

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,8 +15,11 @@ from django.views.generic import RedirectView, TemplateView
 from backoffice.domain.aftersales import selectors as tickets
 from backoffice.domain.aftersales import services as aftersales
 from backoffice.domain.aftersales.models import Ticket, TicketAttachment
+from backoffice.domain.customers import tiers as tier_rules
+from backoffice.domain.customers.models import Customer
 from backoffice.domain.customers.selectors import for_user_account
 from backoffice.domain.orders import selectors as orders
+from backoffice.domain.orders.models import Order
 from backoffice.domain.pricing import selectors as pricing
 from backoffice.domain.pricing.models import PriceRule
 from backoffice.foundation.accounts.access import PUBLIC, RequiredPermMixin
@@ -66,6 +70,31 @@ def _offer(rule: PriceRule, customer) -> dict:
     return {"title": title, "what": what, "discount": rule.discount_label, "conditions": conditions}
 
 
+PAID = (Order.Status.PAID, Order.Status.PICKING, Order.Status.SHIPPED, Order.Status.COMPLETED)
+
+
+def _upgrade(customer) -> dict | None:
+    """近一年消費與下一級門檻；已經是最高等級或企業客戶就不顯示。"""
+    found = tier_rules.next_tier(customer.tier)
+    if found is None:
+        return None
+    upper, threshold = found
+    since = timezone.now() - timedelta(days=365)
+    spent = (
+        Order.objects.filter(
+            customer=customer, kind=Order.Kind.SALE, status__in=PAID, paid_at__gte=since
+        ).aggregate(s=Sum("total"))["s"]
+        or 0
+    )
+    return {
+        "label": dict(Customer.Tier.choices)[upper],
+        "spent": spent,
+        "threshold": threshold,
+        "remaining": max(threshold - spent, 0),
+        "percent": min(100, int(spent * 100 / threshold)),
+    }
+
+
 def _greeting() -> str:
     hour = timezone.localtime().hour
     return "早安" if hour < 11 else "午安" if hour < 18 else "晚安"
@@ -93,6 +122,7 @@ class MemberHomeView(RequiredPermMixin, TemplateView):
         )
         ctx["recent_orders"] = list(orders.for_customer(customer).order_by("-placed_at")[:3])
         ctx["order_count"] = orders.for_customer(customer).count()
+        ctx["upgrade"] = _upgrade(customer)
         return ctx
 
 
