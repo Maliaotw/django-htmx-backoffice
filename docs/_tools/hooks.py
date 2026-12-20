@@ -181,7 +181,7 @@ def _screens(src: str, meta: dict, config) -> str:
             f'<details class="bo-shot-mobile" markdown>\n<summary>手機畫面</summary>\n\n'
             f"[![{title}（手機）]({path}){{ loading=lazy }}]({path})\n\n</details>"
         )
-    note = "<small>截圖用示範資料自動產生（`scripts/docs_screenshots.py`），畫面上的數字每次會不一樣。</small>"
+    note = "<small>截圖用示範資料自動產生（`scripts/docs_screenshots.py`），數字每次會不一樣。</small>"
     return "\n\n".join([*out, note]) + "\n\n"
 
 
