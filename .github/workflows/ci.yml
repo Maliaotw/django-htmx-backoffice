@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# 同一個 PR 推了新的 commit，就取消還在跑的舊 CI（兩次 e2e 同時寫 e2e-evidence 分支會互撞）
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -126,7 +131,11 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
           git commit -q -m "e2e evidence for ${{ github.event.pull_request.head.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" e2e-evidence
+          # 別的 PR 的 CI 可能同時在寫這個分支：撞到就等一下再推
+          for i in 1 2 3; do
+            git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" e2e-evidence && break
+            sleep $((i * 5))
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

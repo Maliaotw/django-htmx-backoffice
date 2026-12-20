@@ -1,36 +1,28 @@
-/* 頁面參考的自動截圖：桌機在左、手機在右；窄螢幕時上下排 */
-.bo-shots {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
+/* 頁面參考的自動截圖：桌機圖佔滿內文寬度，手機圖收在可展開的區塊 */
+.bo-shot {
   margin: 1rem 0 0.25rem;
 }
-.bo-shots figure {
-  margin: 0;
-}
-.bo-shots img {
+.bo-shot img,
+.bo-shot-mobile img {
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 0.4rem;
   box-shadow: var(--md-shadow-z1);
 }
-.bo-shot-desktop {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.bo-shot-mobile {
-  flex: 0 0 13rem;
-}
-.bo-shots figcaption {
+.bo-shot figcaption {
   margin-top: 0.3rem;
   font-size: 0.7rem;
   color: var(--md-default-fg-color--light);
 }
-@media (max-width: 44.9375em) {
-  .bo-shots {
-    flex-direction: column;
-  }
-  .bo-shot-mobile {
-    flex-basis: auto;
-    width: 60%;
-  }
+.bo-shot-mobile {
+  margin: 0.5rem 0;
+}
+.bo-shot-mobile summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+.bo-shot-mobile img {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  margin-top: 0.5rem;
 }
