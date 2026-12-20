@@ -9,6 +9,7 @@
 3. 內文可以寫 [文字](page:console:tickets:list)，建置時換成記載那個畫面的文件頁。
 4. 建置完寫出 manual_map.json（url_name → 文件網址），系統頁首的「說明」按鈕讀它。
 5. 算文件覆蓋率（選單頁加上 mkdocs.yml 的 docs_coverage_extra），寫進附錄的覆蓋率頁和 coverage.json。
+6. 頁面參考有自動截圖（scripts/docs_screenshots.py 產生在 docs/assets/screens/）就插在「你在這裡」下面。
 """
 
 from __future__ import annotations
@@ -152,6 +153,29 @@ def _you_are_here(meta: dict) -> str:
     return "\n".join(lines) + "\n\n"
 
 
+def _screens(src: str, meta: dict, config) -> str:
+    """scripts/docs_screenshots.py 產生的桌機／手機截圖；沒有圖檔就不插。"""
+    docs_dir = Path(config["docs_dir"])
+    shots = []
+    for kind, label in (("desktop", "桌機"), ("mobile", "手機")):
+        rel = f"assets/screens/{src[:-3]}-{kind}.jpg"
+        if (docs_dir / rel).exists():
+            shots.append((kind, label, posixpath.relpath(rel, posixpath.dirname(src) or ".")))
+    if not shots:
+        return ""
+    title = meta.get("title") or _meta_by_src.get(src, {}).get("title", "")
+    figures = "\n".join(
+        f'<figure class="bo-shot bo-shot-{kind}" markdown>\n'
+        f"![{title}（{label}）]({path}){{ loading=lazy }}\n"
+        f"<figcaption>{label}</figcaption>\n</figure>"
+        for kind, label, path in shots
+    )
+    return (
+        f'<div class="bo-shots" markdown>\n{figures}\n</div>\n\n'
+        "<small>截圖用示範資料自動產生（`scripts/docs_screenshots.py`），畫面上的數字每次會不一樣。</small>\n\n"
+    )
+
+
 def on_page_markdown(markdown, page, config, files):
     src = page.file.src_uri
     meta = page.meta or {}
@@ -172,6 +196,8 @@ def on_page_markdown(markdown, page, config, files):
         head += '!!! warning "撰寫中"\n    這頁還在寫，內容可能不完整。\n\n'
     if meta.get("pages"):
         head += _you_are_here(meta)
+        if meta.get("kind") == "reference" and meta.get("screenshot") is not False:
+            head += _screens(src, meta, config)
     if head:
         # 插在第一個標題後面
         parts = markdown.split("\n", 1)

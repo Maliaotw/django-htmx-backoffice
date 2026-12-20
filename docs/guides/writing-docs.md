@@ -2,7 +2,7 @@
 summary: 文件怎麼分類、每類寫哪些段落、front-matter 怎麼填、怎麼在本機建置與檢查
 kind: explanation
 status: stable
-updated: 2026-12-19
+updated: 2026-12-20
 audience: developer
 ---
 
@@ -39,6 +39,8 @@ updated: 2026-12-19
 audience: user             # user（系統使用者）/ developer / operator
 pages: [console:tickets:list]   # 這頁記載的畫面，用 docs/_generated/pages.json 裡的 url_name
 roles: [客服專員, 客服主管]       # 誰會用；頁面參考必填
+screenshot:                     # 選填：自動截圖要換畫面、角色或網址時才寫；寫 false 就不截
+  role: 客服主管
 ---
 ```
 
@@ -96,10 +98,26 @@ uv run --group docs mkdocs build         # 嚴格模式；CI 和 Docker build �
 建置完會在 `site/` 產生 `manual_map.json`（畫面 → 文件網址）和 `coverage.json`（哪些畫面還沒有頁面參考）。
 覆蓋率目前只列在 [文件覆蓋率](../appendix/coverage.md)；設 `DOCS_COVERAGE_MIN=80` 可以讓低於門檻的建置失敗。
 
+## 畫面截圖（自動產生）
+
+頁面參考的「你在這裡」下面會有一張桌機、一張手機截圖。圖不是手動截的：`scripts/docs_screenshots.py` 用 Playwright
+登入示範帳號、打開每篇頁面參考記載的第一個畫面，截在 `docs/assets/screens/`（桌機 1280×800、手機 390×844），
+建置時 hook 看到圖檔就插進那一篇。網址有參數的畫面（例如客戶 360）會從同一組的列表點第一筆進去。
+
+重新截圖有三種方式：
+
+- **本機：** 用 `docker compose up -d --wait` 起整套服務，再執行
+  `E2E_BASE_URL=http://localhost:8000 uv run python scripts/docs_screenshots.py`（加 `--only manual/console/segments.md` 只截一篇）。
+- **GitHub：** Actions 的「說明文件截圖」按 Run workflow。在功能分支上跑會把新圖 commit 回那個分支；在 main 上跑會開一個 PR。
+- **每次 PR 的 e2e：** 也會截一次放進 e2e 證據（不會改 repo），確認每篇都截得到。
+
+截不到的頁面（登入失敗、找不到資料、回 4xx／5xx）會讓指令失敗並列出原因。
+
 ## 改到畫面時
 
 - 新增或改名的畫面：重跑 `docs_catalog`，在對應的頁面參考把 url_name 加進 `pages`。
 - 改到按鈕、欄位或訊息：同一個 PR 一起改文件；錯誤訊息同時更新 [錯誤訊息總表](../appendix/errors.md)。
+- 畫面外觀變了：合併後到 Actions 跑一次「說明文件截圖」。
 - 同一個問題被問兩次，就補進那一頁的「常見問題與錯誤訊息」。
 
 ## 審稿清單

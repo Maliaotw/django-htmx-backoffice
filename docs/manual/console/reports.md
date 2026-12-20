@@ -6,6 +6,8 @@ updated: 2026-12-19
 audience: user
 pages: [console:reports:center, console:reports:detail]
 roles: [客服主管, 倉管, 業務, 店長, 營運主管, 採購]
+screenshot:
+  role: 店長
 ---
 
 # 報表中心

@@ -83,6 +83,10 @@ jobs:
           E2E_BASE_URL: http://localhost:8000
           E2E_SCREENSHOT_DIR: e2e-artifacts
         run: uv run pytest tests/e2e -v --tracing retain-on-failure --output e2e-artifacts/traces
+      - name: 說明文件截圖每篇都截得到（截在證據裡，不改 repo）
+        env:
+          E2E_BASE_URL: http://localhost:8000
+        run: uv run python scripts/docs_screenshots.py --out e2e-artifacts/docs-screens
       - name: Celery 的佇列走 RabbitMQ（compose 設了 CELERY_BROKER_URL）
         run: docker compose logs worker 2>&1 | grep -E "Connected to amqp://backoffice:\*\*@rabbitmq:5672/backoffice"
       - name: ai-svc 是獨立服務：web 透過 JWT 呼叫它，/metrics 只回應內部網路
