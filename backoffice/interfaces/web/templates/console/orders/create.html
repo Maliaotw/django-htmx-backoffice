@@ -38,7 +38,7 @@
     <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-ship">
       <h2 id="h-ship" class="mb-2 font-semibold">收件與付款</h2>
       <div class="grid gap-x-4 sm:grid-cols-2">
-        <label class="block text-sm">收件人<input name="recipient_name" required class="input mt-1 w-full" value="{{ values.recipient_name|default:customer.name|default:'' }}"></label>
+        <label class="block text-sm">收件人<input name="recipient_name" required class="input mt-1 w-full" value="{% firstof values.recipient_name customer.name %}"></label>
         <label class="block text-sm">收件電話<input name="recipient_phone" required inputmode="tel" class="input mt-1 w-full" value="{{ values.recipient_phone }}"></label>
         <label class="block text-sm sm:col-span-2">收件地址<input name="shipping_address" required class="input mt-1 w-full" value="{{ values.shipping_address }}"></label>
         <label class="block text-sm">付款方式

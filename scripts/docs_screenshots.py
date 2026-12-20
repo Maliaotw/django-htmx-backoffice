@@ -10,6 +10,7 @@ front-matter 的 pages 第一個畫面，用 roles 第一個角色的示範帳�
       page: console:tickets:detail   # 換成 pages 裡的另一個畫面
       role: 客服主管                  # 換角色（要是登入頁的示範帳號）
       path: /console/reports/?x=1     # 直接指定網址（可帶查詢字串）
+      from: /me/orders/               # 網址有參數時，從這頁找第一筆（預設是同一組的列表頁）
 
 不要截圖的頁面寫 `screenshot: false`。
 
@@ -126,7 +127,7 @@ def targets(only: set[str] | None = None) -> list[Target]:
                 src=src,
                 url_name=name,
                 route=route,
-                list_route=_list_route_for(name, catalog) if "<" in route else None,
+                list_route=(custom.get("from") or _list_route_for(name, catalog)) if "<" in route else None,
                 role=role,
             )
         )

@@ -308,3 +308,11 @@ def test_api_rule_lifecycle_and_order(demo, shop, biz):
     keeper = api(demo["warehouse"])
     assert keeper.post(f"/api/v1/orders/{order_id}/ship", {}, format="json").json()["status"] == "shipped"
     assert keeper.post(f"/api/v1/orders/{order_id}/ship", {}, format="json").status_code == 409
+
+
+def test_assisted_order_page_opens_without_a_customer(demo, client):
+    """從選單直接點「代客下單」（還沒選客戶）也要打得開；之前收件人欄位的預設值讓它 500。"""
+    login_as(client, demo["agent"])
+    page = client.get("/console/orders/new/")
+    assert page.status_code == 200
+    assert 'name="recipient_name"' in page.content.decode()
