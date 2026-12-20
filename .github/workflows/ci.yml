@@ -78,6 +78,10 @@ jobs:
         run: uv run playwright install --with-deps chromium
       - name: docker compose 起整套服務（web、worker、beat、Postgres、Redis）
         run: docker compose up -d --build --wait --wait-timeout 300
+      - name: 說明文件截圖每篇都截得到（在 e2e 改資料之前截，只放進證據，不改 repo）
+        env:
+          E2E_BASE_URL: http://localhost:8000
+        run: uv run python scripts/docs_screenshots.py --out e2e-artifacts/docs-screens
       - name: 端到端測試（真的瀏覽器打真的服務）
         env:
           E2E_BASE_URL: http://localhost:8000

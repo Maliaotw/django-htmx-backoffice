@@ -6,6 +6,8 @@ updated: 2026-12-19
 audience: user
 pages: [portal:apply]
 roles: [顧客]
+screenshot:
+  from: /me/orders/
 ---
 
 # 申請售後

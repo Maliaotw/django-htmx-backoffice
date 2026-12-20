@@ -60,6 +60,9 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
 
+extra_css:
+  - stylesheets/screens.css
+
 extra:
   # 文件覆蓋率要算的畫面：所有選單頁，加上這些不在選單裡、但使用者會停留的頁面
   docs_coverage_extra:

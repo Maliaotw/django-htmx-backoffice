@@ -6,6 +6,8 @@ updated: 2026-12-19
 audience: user
 pages: [console:dashboard]
 roles: [客服專員, 客服主管, 倉管, 業務, 店長, 營運主管, 採購]
+screenshot:
+  role: 店長
 ---
 
 # 儀表板

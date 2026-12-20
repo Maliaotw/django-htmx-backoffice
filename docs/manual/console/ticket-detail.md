@@ -6,6 +6,8 @@ updated: 2026-12-19
 audience: user
 pages: [console:tickets:detail]
 roles: [客服專員, 客服主管, 店長]
+screenshot:
+  role: 客服主管
 ---
 
 # 工單處理頁

@@ -1,0 +1,36 @@
+/* 頁面參考的自動截圖：桌機在左、手機在右；窄螢幕時上下排 */
+.bo-shots {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 1rem 0 0.25rem;
+}
+.bo-shots figure {
+  margin: 0;
+}
+.bo-shots img {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  box-shadow: var(--md-shadow-z1);
+}
+.bo-shot-desktop {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bo-shot-mobile {
+  flex: 0 0 13rem;
+}
+.bo-shots figcaption {
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+@media (max-width: 44.9375em) {
+  .bo-shots {
+    flex-direction: column;
+  }
+  .bo-shot-mobile {
+    flex-basis: auto;
+    width: 60%;
+  }
+}
