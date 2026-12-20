@@ -164,16 +164,25 @@ def _screens(src: str, meta: dict, config) -> str:
     if not shots:
         return ""
     title = meta.get("title") or _meta_by_src.get(src, {}).get("title", "")
-    figures = "\n".join(
-        f'<figure class="bo-shot bo-shot-{kind}" markdown>\n'
-        f"![{title}（{label}）]({path}){{ loading=lazy }}\n"
-        f"<figcaption>{label}</figcaption>\n</figure>"
-        for kind, label, path in shots
-    )
-    return (
-        f'<div class="bo-shots" markdown>\n{figures}\n</div>\n\n'
-        "<small>截圖用示範資料自動產生（`scripts/docs_screenshots.py`），畫面上的數字每次會不一樣。</small>\n\n"
-    )
+    by_kind = {kind: path for kind, _, path in shots}
+    out = []
+    if "desktop" in by_kind:
+        # 桌機圖佔滿內文寬度；點圖開原尺寸
+        path = by_kind["desktop"]
+        out.append(
+            f'<figure class="bo-shot bo-shot-desktop" markdown>\n'
+            f"[![{title}（桌機）]({path}){{ loading=lazy }}]({path})\n"
+            f"<figcaption>桌機畫面（點圖看原尺寸）</figcaption>\n</figure>"
+        )
+    if "mobile" in by_kind:
+        # 手機圖收在可展開的區塊，不讓頁面一開始就很長
+        path = by_kind["mobile"]
+        out.append(
+            f'<details class="bo-shot-mobile" markdown>\n<summary>手機畫面</summary>\n\n'
+            f"[![{title}（手機）]({path}){{ loading=lazy }}]({path})\n\n</details>"
+        )
+    note = "<small>截圖用示範資料自動產生（`scripts/docs_screenshots.py`），畫面上的數字每次會不一樣。</small>"
+    return "\n\n".join([*out, note]) + "\n\n"
 
 
 def on_page_markdown(markdown, page, config, files):
