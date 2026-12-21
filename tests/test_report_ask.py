@@ -61,6 +61,7 @@ def test_manager_asks_last_month_return_reasons(demo, client):
     page = client.post("/console/reports/ask/", {"question": "上個月退貨原因"}, HTTP_HX_REQUEST="true")
     html = page.content.decode()
     assert "我會執行「退換貨原因分布」" in html and "期間：上個月" in html
+    assert "AI 建議" in html  # 規格：AI 結果一律標示「AI 建議」
     number = ReportQuery.objects.filter(user=manager).first().number
     run = client.post(f"/console/reports/ask/{number}/run/", HTTP_HX_REQUEST="true")
     target = run["HX-Redirect"]

@@ -2,8 +2,9 @@
 {% if error %}
   <div role="alert" class="alert alert-warning alert-soft text-sm">{{ error }}</div>
 {% elif query.status == "planned" %}
-  <div class="rounded-box border border-primary/40 bg-base-100 p-4" data-testid="ask-plan">
-    <p class="font-medium">我會執行「{{ definition.title }}」</p>
+  <div class="rounded-box border border-dashed border-secondary/60 bg-base-100 p-4" data-testid="ask-plan">
+    <p class="flex items-center gap-1 text-xs font-semibold text-secondary">{% icon "sparkles" %}AI 建議 · 還沒執行</p>
+    <p class="mt-1 font-medium">我會執行「{{ definition.title }}」</p>
     <ul class="mt-2 flex flex-wrap gap-2" aria-label="條件">
       {% for label, value in chips %}<li class="badge badge-outline">{{ label }}：{{ value }}</li>{% endfor %}
     </ul>

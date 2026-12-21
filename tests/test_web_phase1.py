@@ -270,3 +270,76 @@ def test_pick_keeps_current_values_for_unticked_fields(demo, shop, run_on_commit
     t.refresh_from_db()
     assert t.priority == keep  # 沒勾急迫度：維持原本的值，不被 AI 的值蓋掉
     assert t.type == suggestion.type
+
+
+def test_portal_apply_keeps_picks_after_error_and_checks_steps(demo, shop):
+    """送出失敗時保留已選的品項與數量（WCAG 3.3.7），每一步有前端檢查（逐頁驗收發現）。"""
+    c = portal(demo["customer"])
+    line = shop["recent_line"]
+    r = c.post(
+        "/me/orders/O-TEST-0001/return/",
+        {
+            "type": "exchange",
+            "subject": "想換大一號",
+            "description": "",
+            f"qty_{line.pk}": "1",
+            f"condition_{line.pk}": "已拆封試用",
+            f"exchange_{line.pk}": "L 號",
+        },
+    )
+    assert r.status_code == 422
+    page = r.content.decode()
+    assert '<option value="1" selected>' in page
+    assert "<option selected>已拆封試用</option>" in page
+    assert 'value="L 號"' in page
+    # 前端在每一步擋下：沒選品項、沒寫說明不能往下
+    blank = c.get("/me/orders/O-TEST-0001/return/").content.decode()
+    assert "請至少選一項商品" in blank and "請描述遇到的狀況" in blank
+
+
+def test_my_permissions_only_claim_department_scope_where_data_is_scoped(demo):
+    """「我的權限」只在真的依部門分資料的碼寫「只看本部門」；訂單、商品不分部門（逐頁驗收發現）。"""
+    import re
+
+    page = console(demo["agent"]).get("/console/me/").content.decode()
+
+    def label(code):
+        m = re.search(rf"<code>{re.escape(code)}</code>[^<]*(?:<span[^>]*>（([^）]*)）</span>)?", page)
+        assert m, code
+        return m.group(1)
+
+    assert label("aftersales.ticket.view") == "只看本部門"
+    # 不分部門的碼不寫範圍（有些動作還會被別的碼的範圍限制，寫「全部」也不對）
+    assert label("orders.order.view") is None
+    assert label("catalog.sku.view") is None
+
+
+def test_profile_page_does_not_light_up_dashboard_menu(demo):
+    """不在選單裡的頁面（個人資料）不該被當成儀表板（逐頁驗收發現）。"""
+    r = console(demo["agent"]).get("/console/me/")
+    assert not any(e.active for g in r.context["menu_groups"] for e in g.entries)
+    assert r.context["breadcrumb"] == ["後台"]
+    # 子頁仍然亮起所屬選單
+    sub = console(demo["manager"]).get("/console/stock/movements/")
+    assert sub.context["breadcrumb"][-1] == "庫存異動紀錄"
+
+
+def test_dashboard_hides_ticket_card_without_ticket_permission(demo):
+    """沒有工單權限的角色不出現「平均首次回覆」空卡片（逐頁驗收發現）。"""
+    assert "平均首次回覆" not in console(demo["warehouse"]).get("/console/").content.decode()
+    assert "退換貨申請率" not in console(demo["warehouse"]).get("/console/").content.decode()
+    assert "平均首次回覆" in console(demo["agent"]).get("/console/").content.decode()
+
+
+def test_portal_apply_never_echoes_unknown_type_into_script(demo, shop):
+    """類型只回填合法值，不把任意字串塞進 x-data（審查發現）。"""
+    c = portal(demo["customer"])
+    r = c.post("/me/orders/O-TEST-0001/return/", {"type": "exchange'+alert(1)+'", "description": ""})
+    assert r.status_code == 422
+    assert "alert(1)" not in r.content.decode()
+
+
+def test_portal_apply_starts_on_complaint_when_order_cannot_be_returned(demo, shop):
+    """不能退換的訂單（O-TEST-0002 過了鑑賞期）一進來就選客訴，不卡在被停用的換貨。"""
+    page = portal(demo["customer"]).get("/me/orders/O-TEST-0002/return/").content.decode()
+    assert "type: 'complaint'" in page

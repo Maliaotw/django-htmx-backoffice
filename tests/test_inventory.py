@@ -422,3 +422,30 @@ def test_inventory_api_purchase_order_flow_and_permissions(demo, shop, wh):
     assert r.status_code == 200 and r.json()["status"] == "received"
     r = api(demo["warehouse"], scopes=["inventory.stock.view"]).get(f"/api/v1/purchase-orders/{po_id}")
     assert r.status_code == 403 and r.json()["missing_permission"] == "inventory.po.view"
+
+
+def test_movement_source_links_only_when_user_can_open_them(demo, shop, wh):
+    """來源單據沒權限開的話只顯示編號，不給會被擋的連結（逐頁驗收發現）。"""
+    level = stock(shop["tee"], wh["north"], 5)
+    services._move(
+        level.sku,
+        wh["north"],
+        type=StockMovement.Type.ADJUSTMENT,
+        quantity=-1,
+        source_type="order",
+        source_ref="O-20990101-0001",
+    )
+    services._move(
+        level.sku,
+        wh["north"],
+        type=StockMovement.Type.ADJUSTMENT,
+        quantity=1,
+        source_type="stock_count",
+        source_ref="SC-20990101-0001",
+    )
+    purchaser = console(demo["purchaser"]).get("/console/stock/movements/").content.decode()
+    assert "O-20990101-0001" in purchaser and "/console/orders/O-20990101-0001/" not in purchaser
+    assert "/console/stocktakes/SC-20990101-0001/" not in purchaser
+    manager = console(demo["manager"]).get("/console/stock/movements/").content.decode()
+    assert "/console/orders/O-20990101-0001/" in manager
+    assert "/console/stocktakes/SC-20990101-0001/" in manager

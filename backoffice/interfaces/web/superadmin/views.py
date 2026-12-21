@@ -229,7 +229,7 @@ class ErrorLogView(RequiredPermMixin, TemplateView):
     """最近的伺服器錯誤（500 與背景程式的 ERROR log），記在 Redis，只留 50 筆。"""
 
     required_perm = LOGIN
-    menu = MenuItem("平台", "錯誤紀錄", icon="failed", order=20)
+    menu = MenuItem("平台", "錯誤紀錄", icon="alert", order=20)
     template_name = "superadmin/errors.html"
 
     def get_context_data(self, **kwargs):

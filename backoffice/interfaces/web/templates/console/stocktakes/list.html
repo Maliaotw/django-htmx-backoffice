@@ -27,7 +27,7 @@
       <tbody>
         {% for c in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:stocktakes:detail' c.number %}">{{ c.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:stocktakes:detail' c.number %}">{{ c.number }}</a></td>
           <td class="text-sm">{{ c.warehouse.name }}</td>
           <td class="text-sm">{{ c.category.name|default:"整個倉庫" }}</td>
           <td class="text-right tabular-nums">{{ c.counted_lines }} / {{ c.total_lines }}</td>
@@ -41,6 +41,7 @@
     {% elif q or active_filters %}<c-no-results />
     {% else %}<c-empty title="還沒有盤點單">按「建立盤點單」選倉庫和分類。</c-empty>{% endif %}
   </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
   {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}

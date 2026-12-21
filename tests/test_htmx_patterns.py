@@ -161,3 +161,27 @@ def test_report_table_numbers_get_thousands_separators():
     assert num(5662) == "5,662"
     assert num("10,208,550") == "10,208,550"
     assert num(True) is True and num(None) is None
+
+
+@pytest.mark.parametrize(
+    "role,url",
+    [
+        ("manager", "/console/stock/movements/"),
+        ("manager", "/console/returns/"),
+        ("manager", "/console/purchases/"),
+        ("warehouse", "/console/stock/returns/"),
+        ("manager", "/console/stocktakes/"),
+        ("manager", "/console/pricing/rules/"),
+    ],
+)
+def test_list_pages_announce_counts_to_screen_readers(client, demo, role, url):
+    """每個列表換頁、篩選後都用 aria-live 讀出筆數（規格：無障礙檢查項）。"""
+    login_as(client, demo[role])
+    part = client.get(url, **HX).content.decode()
+    assert 'aria-live="polite"' in part and "顯示" in part
+
+
+def test_audit_list_announces_count(client, demo):
+    login_as(client, demo["superadmin"], realm="superadmin")
+    part = client.get("/superadmin/audit/", **HX).content.decode()
+    assert 'aria-live="polite"' in part

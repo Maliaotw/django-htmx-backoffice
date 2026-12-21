@@ -32,7 +32,7 @@
       <tbody>
         {% for r in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:stockreturns:detail' r.number %}">{{ r.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:stockreturns:detail' r.number %}">{{ r.number }}</a></td>
           <td><c-badge>{{ r.kind_label|default:"退貨" }}</c-badge></td>
           <td class="tabular-nums text-sm">{{ r.source_ref }}</td>
           <td class="text-sm">{{ r.customer_label }}</td>
@@ -47,6 +47,7 @@
     {% elif q or active_filters %}<c-no-results />
     {% else %}<c-empty title="{% if tab == 'awaiting' %}沒有等待收貨的退貨{% else %}沒有資料{% endif %}">客服核准退貨或換貨後，單子會自動出現在這裡。</c-empty>{% endif %}
   </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
   {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}

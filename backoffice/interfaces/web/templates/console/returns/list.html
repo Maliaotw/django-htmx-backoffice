@@ -32,7 +32,7 @@
       <tbody>
         {% for t in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
           <td><c-badge>{{ t.get_type_display }}</c-badge></td>
           <td class="text-sm">{{ t.customer.name }}</td>
           <td class="max-w-56 truncate text-sm">{% for l in t.lines.all %}{{ l.order_line.product_name }} × {{ l.quantity }}{% if not forloop.last %}、{% endif %}{% endfor %}</td>
@@ -48,6 +48,7 @@
     {% elif q or active_filters %}<c-no-results />
     {% else %}<c-empty title="這一格目前是空的">工單核准退貨或換貨後，會出現在「進行中」。</c-empty>{% endif %}
   </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
   {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}

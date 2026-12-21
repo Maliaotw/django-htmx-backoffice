@@ -35,7 +35,7 @@
           {% if p.sensitive %}<c-badge tone="warning">敏感</c-badge>{% endif %}
           {% if not p.n_roles and p.identity != "superadmin" %}<span class="text-xs text-base-content/50">未使用</span>{% endif %}
         </th>
-        <td class="text-center">{% if p.identity == "superadmin" %}<input type="checkbox" class="checkbox checkbox-sm" checked disabled aria-label="超級管理員：{{ p.code }}">{% endif %}</td>
+        <td class="text-center">{% if p.identity == "superadmin" %}<input type="checkbox" class="checkbox checkbox-sm" checked disabled aria-label="超級管理員：{{ p.code }}">{% else %}<span class="text-base-content/30" aria-label="不適用">—</span>{% endif %}</td>
         {% for r in roles %}
           <td class="text-center">
             {% if p.identity == r.identity %}
