@@ -311,3 +311,13 @@ def test_my_permissions_only_claim_department_scope_where_data_is_scoped(demo):
     assert label("aftersales.ticket.view") == "只看本部門"
     assert label("orders.order.view") == "全部"
     assert label("catalog.sku.view") == "全部"
+
+
+def test_profile_page_does_not_light_up_dashboard_menu(demo):
+    """不在選單裡的頁面（個人資料）不該被當成儀表板（逐頁驗收發現）。"""
+    r = console(demo["agent"]).get("/console/me/")
+    assert not any(e.active for g in r.context["menu_groups"] for e in g.entries)
+    assert r.context["breadcrumb"] == ["後台"]
+    # 子頁仍然亮起所屬選單
+    sub = console(demo["manager"]).get("/console/stock/movements/")
+    assert sub.context["breadcrumb"][-1] == "庫存異動紀錄"
