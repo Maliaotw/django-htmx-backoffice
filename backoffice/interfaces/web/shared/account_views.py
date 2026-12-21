@@ -117,10 +117,17 @@ class ProfileView(RequiredPermMixin, View):
         if user.identity == registry.PORTAL:
             # 顧客沒有部門：前台的碼一律只看得到自己的資料
             scope_labels = dict.fromkeys(scope_labels, "只看自己的")
-        my_perms = [
-            (p, scope_labels.get(grants(user).get(p.code), ""))
-            for p in Permission.objects.filter(code__in=codes)
-        ]
+        # 只有宣告了部門範圍規則的模組，資料才真的依部門切；其他模組（訂單、商品、客戶…）一律看全部
+        dept_scoped = {
+            label.split(".")[0] for label, rule in registry.scope_rules().items() if rule.department_field
+        }
+
+        def scope_label(code):
+            if user.identity != registry.PORTAL and code.split(".")[0] not in dept_scoped:
+                return scope_labels["all"]
+            return scope_labels.get(grants(user).get(code), "")
+
+        my_perms = [(p, scope_label(p.code)) for p in Permission.objects.filter(code__in=codes)]
         customer = _customer_of(user)
         shipping_form = extra.pop("shipping_form", None)
         if customer is not None and shipping_form is None:

@@ -48,6 +48,7 @@
     {% elif q or active_filters %}<c-no-results />
     {% else %}<c-empty title="還沒有進貨單">按「建立進貨單」開第一張。</c-empty>{% endif %}
   </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
   {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}

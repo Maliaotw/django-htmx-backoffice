@@ -39,10 +39,10 @@
           <td class="text-right tabular-nums {% if m.quantity > 0 %}text-success{% elif m.quantity < 0 %}text-error{% endif %}">{% if m.quantity %}{{ m.quantity|signed }}<span class="sr-only">{% if m.quantity > 0 %}（增加）{% else %}（減少）{% endif %}</span>{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
           <td class="text-right tabular-nums text-sm">{% if m.reserved_delta %}{{ m.reserved_delta|signed }}{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
           <td class="text-right tabular-nums">{{ m.on_hand_after }}</td>
-          <td class="text-sm">{% if m.source_type == "purchase_order" %}<a class="link link-hover tabular-nums" href="{% url 'console:purchases:detail' m.source_ref %}">{{ m.source_ref }}</a>
-            {% elif m.source_type == "stock_count" %}<a class="link link-hover tabular-nums" href="{% url 'console:stocktakes:detail' m.source_ref %}">{{ m.source_ref }}</a>
-            {% elif m.source_type == "order" %}<a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' m.source_ref %}">{{ m.source_ref }}</a>
-            {% elif m.source_type == "ticket" %}<a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' m.source_ref %}">{{ m.source_ref }}</a>
+          <td class="text-sm">{% if m.source_type == "purchase_order" and can_open.purchase_order %}<a class="link link-hover tabular-nums" href="{% url 'console:purchases:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% elif m.source_type == "stock_count" and can_open.stock_count %}<a class="link link-hover tabular-nums" href="{% url 'console:stocktakes:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% elif m.source_type == "order" and can_open.order %}<a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' m.source_ref %}">{{ m.source_ref }}</a>
+            {% elif m.source_type == "ticket" and can_open.ticket %}<a class="link link-hover tabular-nums" href="{% url 'console:tickets:detail' m.source_ref %}">{{ m.source_ref }}</a>
             {% else %}<span class="tabular-nums">{{ m.source_ref|default:"—" }}</span>{% endif %}</td>
           <td class="text-sm">{{ m.actor.name|default:"系統" }}</td>
         </tr>
@@ -52,6 +52,7 @@
     {% elif q or active_filters or sku_filter %}<c-no-results />
     {% else %}<c-empty title="還沒有異動">進貨、出貨、調整、盤點都會在這裡留下一筆。</c-empty>{% endif %}
   </div>
+  <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
   {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}

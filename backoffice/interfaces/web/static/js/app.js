@@ -89,7 +89,10 @@
       // ECharts 內建的無障礙說明是簡體字；改用圖表的中文說明，數字請看「以表格檢視」
       var label = el.getAttribute("aria-label") || "";
       option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
-      if (option.color === undefined) option.color = ["#7c3aed", "#0f766e", "#d97706"];
+      // 主色深青、輔色琥珀與灰；紫色只留給 AI 相關的圖（由該圖自己指定）
+      if (option.color === undefined) {
+        option.color = dark ? ["#2dd4bf", "#fbbf24", "#94a3b8"] : ["#0f766e", "#d97706", "#64748b"];
+      }
       // 數值軸：大數字用「萬／億」縮寫、重疊的刻度自動藏掉，手機寬度才不會擠成一串
       [].concat(option.xAxis || [], option.yAxis || []).forEach(function (axis) {
         if (axis.type !== "value") return;

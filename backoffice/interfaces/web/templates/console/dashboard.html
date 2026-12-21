@@ -55,7 +55,7 @@
   <c-stat label="營收（{{ range_label }}）" value="{{ sales.revenue|money }}" hint="{% if sales.revenue_change is not None %}比前期 {% if sales.revenue_change >= 0 %}+{% endif %}{{ sales.revenue_change }}%{% endif %}" />
   <c-stat label="訂單數" :value="sales.orders" hint="{% if sales.orders_change is not None %}比前期 {% if sales.orders_change >= 0 %}+{% endif %}{{ sales.orders_change }}%{% endif %}" />
   <c-stat label="退換貨申請率" value="{% if sales.return_rate is not None %}{{ sales.return_rate }}%{% else %}—{% endif %}" hint="退換貨工單 ÷ 訂單數" />
-  <c-stat label="平均首次回覆" value="{% if avg_first_response is not None %}{{ avg_first_response }} 小時{% else %}—{% endif %}" />
+  {% if request.user|can:"aftersales.ticket.view" %}<c-stat label="平均首次回覆" value="{% if avg_first_response is not None %}{{ avg_first_response }} 小時{% else %}—{% endif %}" />{% endif %}
 </div>
 {% endif %}
 

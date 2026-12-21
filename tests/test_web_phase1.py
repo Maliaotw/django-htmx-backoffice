@@ -321,3 +321,9 @@ def test_profile_page_does_not_light_up_dashboard_menu(demo):
     # 子頁仍然亮起所屬選單
     sub = console(demo["manager"]).get("/console/stock/movements/")
     assert sub.context["breadcrumb"][-1] == "庫存異動紀錄"
+
+
+def test_dashboard_hides_ticket_card_without_ticket_permission(demo):
+    """沒有工單權限的角色不出現「平均首次回覆」空卡片（逐頁驗收發現）。"""
+    assert "平均首次回覆" not in console(demo["warehouse"]).get("/console/").content.decode()
+    assert "平均首次回覆" in console(demo["agent"]).get("/console/").content.decode()

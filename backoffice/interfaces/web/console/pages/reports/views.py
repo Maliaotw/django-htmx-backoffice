@@ -46,6 +46,7 @@ class AIAccuracyView(RequiredPermMixin, TemplateView):
             "yAxis": [{"type": "value", "name": "正確率 %", "max": 100}, {"type": "value", "name": "筆數"}],
             "tooltip": {"trigger": "axis"},
             "legend": {"data": ["正確率", "筆數"]},
+            "color": ["#7c3aed", "#64748b"],  # AI 相關的畫面用紫色
             "series": [
                 {
                     "name": "正確率",

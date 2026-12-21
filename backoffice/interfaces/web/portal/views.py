@@ -187,6 +187,9 @@ class OrderDetailView(RequiredPermMixin, TemplateView):
         return ctx
 
 
+CONDITIONS = ("未使用、吊牌還在", "已拆封試用", "有瑕疵或損壞")
+
+
 class ApplyView(RequiredPermMixin, View):
     """申請售後：選品項與數量 → 選類型、原因、說明、照片 → 確認。三步在同一頁，前一步填的不會不見。"""
 
@@ -197,11 +200,29 @@ class ApplyView(RequiredPermMixin, View):
         return get_object_or_404(orders.for_customer(_customer(request)), number=number)
 
     def render_form(self, request, order, errors=None, data=None, status=200):
+        data = data or {}
+        rows = []
+        for line in order.lines.all():
+            try:
+                qty = int(data.get(f"qty_{line.pk}", 0) or 0)
+            except ValueError:
+                qty = 0
+            rows.append(
+                {
+                    "line": line,
+                    "qty": qty,
+                    "qty_choices": range(min(line.quantity, 3) + 1),
+                    "condition": data.get(f"condition_{line.pk}", ""),
+                    "exchange": data.get(f"exchange_{line.pk}", ""),
+                }
+            )
         return render(
             request,
             self.template_name,
             {
                 "order": order,
+                "rows": rows,
+                "conditions": CONDITIONS,
                 "types": CUSTOMER_TYPES,
                 "can_return": _can_apply(order),
                 "errors": errors or [],

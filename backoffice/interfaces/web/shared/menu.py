@@ -51,7 +51,13 @@ def build(request, realm: str) -> list[Group]:
         )
     # 子頁（例如編輯、匯出）也要亮起所屬選單：沒有完全相同的 view 時，取網址前綴最長的那一項
     if not any(e.active for g in groups.values() for e in g.entries):
-        candidates = [e for g in groups.values() for e in g.entries if request.path.startswith(e.url)]
+        # 入口首頁（例如 /console/）是所有網址的前綴，只在完全相同時才算，否則個人資料頁也會亮起儀表板
+        candidates = [
+            e
+            for g in groups.values()
+            for e in g.entries
+            if request.path.startswith(e.url) and e.url.rstrip("/").count("/") > 1
+        ]
         if candidates:
             max(candidates, key=lambda e: len(e.url)).active = True
     order = {g: i for i, g in enumerate(MENU_GROUP_ORDER)}

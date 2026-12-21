@@ -130,6 +130,17 @@ class MovementListView(HtmxListView):
         ctx = super().get_context_data(**kwargs)
         ctx["scope_label"] = scope_label(self.request.user)
         ctx["sku_filter"] = self.request.GET.get("sku", "").strip()
+        user = self.request.user
+        # 來源單據只在打得開時給連結，否則只顯示編號（權限決定看得到什麼）
+        ctx["can_open"] = {
+            source: has_perm(user, code)
+            for source, code in (
+                ("purchase_order", "inventory.po.view"),
+                ("stock_count", "inventory.stocktake.view"),
+                ("order", "orders.order.view"),
+                ("ticket", "aftersales.ticket.view"),
+            )
+        }
         return ctx
 
 
