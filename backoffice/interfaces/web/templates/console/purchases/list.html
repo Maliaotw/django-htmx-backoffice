@@ -34,7 +34,7 @@
       <tbody>
         {% for po in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:purchases:detail' po.number %}">{{ po.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:purchases:detail' po.number %}">{{ po.number }}</a></td>
           <td class="text-sm">{{ po.supplier.name }}</td>
           <td class="text-sm">{{ po.warehouse.name }}</td>
           <td class="text-sm tabular-nums">{{ po.expected_at|date:"Y/m/d"|default:"—" }}</td>

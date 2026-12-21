@@ -63,3 +63,12 @@ def test_failing_handler_does_not_break_others(django_capture_on_commit_callback
 def test_request_id_header_and_audit_context(client, db):
     r = client.get("/accounts/login/", HTTP_X_REQUEST_ID="abc123")
     assert r["X-Request-ID"] == "abc123"
+
+
+def test_every_menu_icon_exists():
+    """選單宣告的圖示都要有圖，不然會退成小圓點（逐頁驗收發現：錯誤紀錄）。"""
+    from backoffice.foundation.core import catalog
+    from backoffice.interfaces.web.shared.templatetags.backoffice import ICONS
+
+    missing = {p.menu.icon for p in catalog.pages() if p.menu and p.menu.icon not in ICONS}
+    assert not missing

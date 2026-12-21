@@ -32,7 +32,7 @@
       <tbody>
         {% for r in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:stockreturns:detail' r.number %}">{{ r.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:stockreturns:detail' r.number %}">{{ r.number }}</a></td>
           <td><c-badge>{{ r.kind_label|default:"退貨" }}</c-badge></td>
           <td class="tabular-nums text-sm">{{ r.source_ref }}</td>
           <td class="text-sm">{{ r.customer_label }}</td>

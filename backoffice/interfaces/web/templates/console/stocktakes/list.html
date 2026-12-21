@@ -27,7 +27,7 @@
       <tbody>
         {% for c in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:stocktakes:detail' c.number %}">{{ c.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:stocktakes:detail' c.number %}">{{ c.number }}</a></td>
           <td class="text-sm">{{ c.warehouse.name }}</td>
           <td class="text-sm">{{ c.category.name|default:"整個倉庫" }}</td>
           <td class="text-right tabular-nums">{{ c.counted_lines }} / {{ c.total_lines }}</td>

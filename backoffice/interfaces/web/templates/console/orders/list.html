@@ -33,7 +33,7 @@
       <tbody>
         {% for o in rows %}
         <tr>
-          <td><a class="link link-hover font-medium tabular-nums" href="{% url 'console:orders:detail' o.number %}" hx-boost="false">{{ o.number }}</a></td>
+          <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:orders:detail' o.number %}" hx-boost="false">{{ o.number }}</a></td>
           <td class="tabular-nums">{{ o.placed_at|date:"Y/m/d H:i" }}</td>
           <td>{{ o.customer.name }} {% if o.customer.tier != "regular" %}<c-badge>{{ o.customer.get_tier_display }}</c-badge>{% endif %}</td>
           <td class="text-right tabular-nums">{{ o.line_count }}</td>
