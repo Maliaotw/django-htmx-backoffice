@@ -270,3 +270,28 @@ def test_pick_keeps_current_values_for_unticked_fields(demo, shop, run_on_commit
     t.refresh_from_db()
     assert t.priority == keep  # 沒勾急迫度：維持原本的值，不被 AI 的值蓋掉
     assert t.type == suggestion.type
+
+
+def test_portal_apply_keeps_picks_after_error_and_checks_steps(demo, shop):
+    """送出失敗時保留已選的品項與數量（WCAG 3.3.7），每一步有前端檢查（逐頁驗收發現）。"""
+    c = portal(demo["customer"])
+    line = shop["recent_line"]
+    r = c.post(
+        "/me/orders/O-TEST-0001/return/",
+        {
+            "type": "exchange",
+            "subject": "想換大一號",
+            "description": "",
+            f"qty_{line.pk}": "1",
+            f"condition_{line.pk}": "已拆封試用",
+            f"exchange_{line.pk}": "L 號",
+        },
+    )
+    assert r.status_code == 422
+    page = r.content.decode()
+    assert '<option value="1" selected>' in page
+    assert '<option selected>已拆封試用</option>' in page
+    assert 'value="L 號"' in page
+    # 前端在每一步擋下：沒選品項、沒寫說明不能往下
+    blank = c.get("/me/orders/O-TEST-0001/return/").content.decode()
+    assert "請至少選一項商品" in blank and "請描述遇到的狀況" in blank
