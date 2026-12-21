@@ -309,8 +309,9 @@ def test_my_permissions_only_claim_department_scope_where_data_is_scoped(demo):
         return m.group(1)
 
     assert label("aftersales.ticket.view") == "只看本部門"
-    assert label("orders.order.view") == "全部"
-    assert label("catalog.sku.view") == "全部"
+    # 不分部門的碼不寫範圍（有些動作還會被別的碼的範圍限制，寫「全部」也不對）
+    assert label("orders.order.view") is None
+    assert label("catalog.sku.view") is None
 
 
 def test_profile_page_does_not_light_up_dashboard_menu(demo):
@@ -326,4 +327,19 @@ def test_profile_page_does_not_light_up_dashboard_menu(demo):
 def test_dashboard_hides_ticket_card_without_ticket_permission(demo):
     """沒有工單權限的角色不出現「平均首次回覆」空卡片（逐頁驗收發現）。"""
     assert "平均首次回覆" not in console(demo["warehouse"]).get("/console/").content.decode()
+    assert "退換貨申請率" not in console(demo["warehouse"]).get("/console/").content.decode()
     assert "平均首次回覆" in console(demo["agent"]).get("/console/").content.decode()
+
+
+def test_portal_apply_never_echoes_unknown_type_into_script(demo, shop):
+    """類型只回填合法值，不把任意字串塞進 x-data（審查發現）。"""
+    c = portal(demo["customer"])
+    r = c.post("/me/orders/O-TEST-0001/return/", {"type": "exchange'+alert(1)+'", "description": ""})
+    assert r.status_code == 422
+    assert "alert(1)" not in r.content.decode()
+
+
+def test_portal_apply_starts_on_complaint_when_order_cannot_be_returned(demo, shop):
+    """不能退換的訂單（O-TEST-0002 過了鑑賞期）一進來就選客訴，不卡在被停用的換貨。"""
+    page = portal(demo["customer"]).get("/me/orders/O-TEST-0002/return/").content.decode()
+    assert "type: 'complaint'" in page
