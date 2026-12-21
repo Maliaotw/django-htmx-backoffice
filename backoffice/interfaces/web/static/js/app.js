@@ -91,8 +91,12 @@
       option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
       // 主色深青、輔色琥珀與灰；紫色只留給 AI 相關的圖（由該圖自己指定）
       if (option.color === undefined) {
-        option.color = dark ? ["#2dd4bf", "#fbbf24", "#94a3b8"] : ["#0f766e", "#d97706", "#64748b"];
+        var ai = option.palette === "ai";
+        option.color = ai
+          ? (dark ? ["#a78bfa", "#94a3b8"] : ["#7c3aed", "#64748b"])
+          : (dark ? ["#2dd4bf", "#fbbf24", "#94a3b8"] : ["#0f766e", "#d97706", "#64748b"]);
       }
+      delete option.palette;
       // 數值軸：大數字用「萬／億」縮寫、重疊的刻度自動藏掉，手機寬度才不會擠成一串
       [].concat(option.xAxis || [], option.yAxis || []).forEach(function (axis) {
         if (axis.type !== "value") return;

@@ -3,7 +3,7 @@
 {% block content %}
 <a class="btn btn-ghost btn-sm mb-2" href="{% url 'portal:order-detail' order.number %}">← 訂單 {{ order.number }}</a>
 <form method="post" enctype="multipart/form-data" class="rounded-box border border-base-300 bg-base-100 p-4"
-      x-data="{ step: 1, type: '{{ data.type|default:'exchange' }}', err1: false, err2: false,
+      x-data="{ step: 1, type: '{{ initial_type }}', err1: false, err2: false,
         needLines() { return this.type === 'return' || this.type === 'exchange' },
         count() { return [...this.$root.querySelectorAll('select[data-qty]')].reduce((n, s) => n + Number(s.value), 0) },
         next1() { this.err1 = this.needLines() && this.count() === 0; if (!this.err1) this.step = 2 },

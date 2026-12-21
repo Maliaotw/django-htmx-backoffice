@@ -201,6 +201,10 @@ class ApplyView(RequiredPermMixin, View):
 
     def render_form(self, request, order, errors=None, data=None, status=200):
         data = data or {}
+        can_return = _can_apply(order)
+        # 只回填合法的類型（這個值會放進 Alpine 的 x-data）；不能退換的訂單從客訴開始
+        allowed = [v for v, _ in CUSTOMER_TYPES if can_return or v not in ("return", "exchange")]
+        initial_type = data.get("type") if data.get("type") in allowed else allowed[0]
         rows = []
         for line in order.lines.all():
             try:
@@ -224,7 +228,8 @@ class ApplyView(RequiredPermMixin, View):
                 "rows": rows,
                 "conditions": CONDITIONS,
                 "types": CUSTOMER_TYPES,
-                "can_return": _can_apply(order),
+                "can_return": can_return,
+                "initial_type": initial_type,
                 "errors": errors or [],
                 "data": data or {},
                 "window_days": int(setting("aftersales.return_window_days")),
