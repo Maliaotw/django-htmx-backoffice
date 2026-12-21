@@ -290,8 +290,24 @@ def test_portal_apply_keeps_picks_after_error_and_checks_steps(demo, shop):
     assert r.status_code == 422
     page = r.content.decode()
     assert '<option value="1" selected>' in page
-    assert '<option selected>已拆封試用</option>' in page
+    assert "<option selected>已拆封試用</option>" in page
     assert 'value="L 號"' in page
     # 前端在每一步擋下：沒選品項、沒寫說明不能往下
     blank = c.get("/me/orders/O-TEST-0001/return/").content.decode()
     assert "請至少選一項商品" in blank and "請描述遇到的狀況" in blank
+
+
+def test_my_permissions_only_claim_department_scope_where_data_is_scoped(demo):
+    """「我的權限」只在真的依部門分資料的碼寫「只看本部門」；訂單、商品不分部門（逐頁驗收發現）。"""
+    import re
+
+    page = console(demo["agent"]).get("/console/me/").content.decode()
+
+    def label(code):
+        m = re.search(rf"<code>{re.escape(code)}</code>[^<]*(?:<span[^>]*>（([^）]*)）</span>)?", page)
+        assert m, code
+        return m.group(1)
+
+    assert label("aftersales.ticket.view") == "只看本部門"
+    assert label("orders.order.view") == "全部"
+    assert label("catalog.sku.view") == "全部"
