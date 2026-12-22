@@ -4,9 +4,10 @@
 <c-page-header title="客服工單"><c-slot name="actions"><a class="btn btn-sm" href="{% url 'portal:contact' %}">聯絡客服</a></c-slot></c-page-header>
 <ul class="space-y-2">
   {% for t in tickets %}
-  <li class="rounded-box border border-base-300 bg-base-100 p-3"><a class="flex flex-wrap items-center gap-2" href="{% url 'portal:ticket-detail' t.number %}">
-    <span class="font-medium tabular-nums">{{ t.number }}</span><c-badge>{{ t.get_type_display }}</c-badge><span class="flex-1 truncate">{{ t.subject }}</span>
-    <c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge></a></li>
+  <li class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 p-3"><a class="flex min-w-0 flex-1 flex-wrap items-center gap-2" href="{% url 'portal:ticket-detail' t.number %}">
+    <span class="font-medium tabular-nums">{{ t.number }}</span><c-badge>{{ t.get_type_display }}</c-badge><span class="min-w-0 flex-1 truncate">{{ t.subject }}</span>
+    <c-badge tone="{{ t.status|portal_ticket_tone }}">{{ t|portal_ticket_status }}</c-badge></a>
+    {% if t.status == "awaiting_customer" %}<a class="btn btn-primary btn-xs" href="{% url 'portal:ticket-detail' t.number %}#reply">回覆客服</a>{% endif %}</li>
   {% empty %}<li class="rounded-box border border-base-300 bg-base-100"><c-empty title="還沒有工單">有問題可以從訂單申請售後，或按「聯絡客服」。</c-empty></li>{% endfor %}
 </ul>
 {% endblock %}

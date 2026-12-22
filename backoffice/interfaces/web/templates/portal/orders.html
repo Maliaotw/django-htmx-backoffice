@@ -13,7 +13,7 @@
     </div>
     <p class="mt-1 text-sm text-base-content/70">{% for l in o.lines.all %}{{ l.product_name }}{% if l.options %}（{{ l.options_label }}）{% endif %} × {{ l.quantity }}{% if not forloop.last %}、{% endif %}{% endfor %}</p>
     <div class="mt-2 flex flex-wrap items-center gap-2">
-      {% if row.ticket %}<a class="badge badge-soft badge-info badge-sm" href="{% url 'portal:ticket-detail' row.ticket.number %}">售後進度：{{ row.ticket.get_status_display }}</a>{% endif %}
+      {% if row.ticket %}<a class="badge badge-soft badge-info badge-sm" href="{% url 'portal:ticket-detail' row.ticket.number %}">售後進度：{{ row.ticket|portal_ticket_status }}</a>{% endif %}
       {% if row.can_apply %}<a class="btn btn-sm btn-primary ml-auto" href="{% url 'portal:apply' o.number %}">申請售後</a>{% endif %}
     </div>
   </article>{% endwith %}
