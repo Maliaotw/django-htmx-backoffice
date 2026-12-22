@@ -1,3 +1,4 @@
 <c-vars tone="neutral" />
-{# 顏色只表達狀態，徽章一定有字。soft／outline 用來在同一頁分開相近的分群；ghost 加框線，放在斑馬紋列上也看得到。 #}
-<span class="badge badge-sm whitespace-nowrap {% if tone == 'success' %}badge-success{% elif tone == 'warning' %}badge-warning{% elif tone == 'error' %}badge-error{% elif tone == 'info' %}badge-info{% elif tone == 'info-outline' %}badge-info badge-outline{% elif tone == 'primary' %}badge-primary{% elif tone == 'primary-soft' %}badge-primary badge-soft{% elif tone == 'ai' %}badge-secondary badge-outline border-dashed{% else %}badge-ghost border-base-300{% endif %}">{{ slot }}</span>
+{# 顏色只表達狀態，徽章一定有字。一般狀態是淡底深字（success、info、warning、error、primary）；
+   要有人處理的才用實心（加 -solid：逾時、緊急、待核准）。outline 用來在同一頁分開相近的分群；ghost 加框線，放在斑馬紋列上也看得到。 #}
+<span class="badge badge-sm whitespace-nowrap {% if tone == 'success' or tone == 'info' or tone == 'warning' or tone == 'error' or tone == 'primary' or tone == 'primary-soft' %}badge-soft badge-{{ tone|cut:'-soft' }}{% elif tone == 'success-solid' or tone == 'info-solid' or tone == 'warning-solid' or tone == 'error-solid' or tone == 'primary-solid' %}badge-{{ tone|cut:'-solid' }}{% elif tone == 'info-outline' %}badge-info badge-outline{% elif tone == 'ai' %}badge-secondary badge-outline border-dashed{% else %}badge-ghost border-base-300{% endif %}">{{ slot }}</span>
