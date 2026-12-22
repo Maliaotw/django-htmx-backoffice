@@ -12,7 +12,7 @@
     <nav class="overflow-y-auto p-2">
       {% for group in menu_groups %}
         <details open class="group mb-1">
-          <summary class="flex cursor-pointer list-none items-center px-2 py-1 text-xs font-medium text-base-content/60" x-show="!mini">{{ group.label }}</summary>
+          <summary class="flex cursor-pointer list-none items-center px-2 py-1 text-xs font-medium text-muted" x-show="!mini">{{ group.label }}</summary>
           <ul class="menu w-full p-0">
             {% for item in group.entries %}
               <li>

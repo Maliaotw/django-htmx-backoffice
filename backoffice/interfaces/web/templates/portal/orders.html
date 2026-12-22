@@ -7,7 +7,7 @@
   <article class="rounded-box border border-base-300 bg-base-100 p-4">
     <div class="flex flex-wrap items-center gap-2">
       <a class="link link-hover font-semibold tabular-nums" href="{% url 'portal:order-detail' o.number %}">{{ o.number }}</a>
-      <span class="text-sm text-base-content/60">{{ o.placed_at|date:"Y/m/d" }}</span>
+      <span class="text-sm text-muted">{{ o.placed_at|date:"Y/m/d" }}</span>
       <c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge>
       <span class="ml-auto font-semibold tabular-nums">{{ o.total|money }}</span>
     </div>

@@ -28,11 +28,11 @@
           <li class="flex flex-wrap items-baseline gap-x-2 rounded-box bg-base-200/60 p-3">
             <span class="font-medium">{{ o.title }}</span>
             <span class="text-sm">{{ o.what }} {{ o.discount }}</span>
-            {% if o.conditions %}<span class="w-full text-xs text-base-content/60">{{ o.conditions|join:"，" }}</span>{% endif %}
+            {% if o.conditions %}<span class="w-full text-xs text-muted">{{ o.conditions|join:"，" }}</span>{% endif %}
           </li>
         {% endfor %}
       </ul>
-      <p class="mt-2 text-xs text-base-content/60">結帳時自動套用最划算的那一個；同一品項不會重複打折。</p>
+      <p class="mt-2 text-xs text-muted">結帳時自動套用最划算的那一個；同一品項不會重複打折。</p>
     {% else %}
       <p class="mt-2 text-sm text-base-content/70">目前沒有專屬優惠，有新的活動會在這裡出現。</p>
     {% endif %}
@@ -65,7 +65,7 @@
       {% for o in recent_orders %}
         <li class="flex flex-wrap items-center gap-2 py-2">
           <a class="link link-hover tabular-nums" href="{% url 'portal:order-detail' o.number %}">{{ o.number }}</a>
-          <span class="text-sm text-base-content/60">{{ o.placed_at|date:"Y/m/d" }}</span>
+          <span class="text-sm text-muted">{{ o.placed_at|date:"Y/m/d" }}</span>
           <c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge>
           <span class="ml-auto font-semibold tabular-nums">{{ o.total|money }}</span>
         </li>

@@ -54,17 +54,17 @@
           <tr class="hover:bg-base-200">
             {% if can_assign or can_edit %}<td><input type="checkbox" class="checkbox checkbox-sm" name="ids" value="{{ t.pk }}" x-model="selected" aria-label="勾選 {{ t.number }}"></td>{% endif %}
             <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
-            <td class="max-w-xs"><div class="truncate font-medium">{{ t.subject }}</div><div class="truncate text-xs text-base-content/60">{{ t.description|truncatechars:40 }}</div></td>
+            <td class="max-w-xs"><div class="truncate font-medium">{{ t.subject }}</div><div class="truncate text-xs text-muted">{{ t.description|truncatechars:40 }}</div></td>
             <td class="whitespace-nowrap">{{ t.customer.name }}</td>
             <td class="whitespace-nowrap">
               {% if t.classified %}<c-badge>{{ t.get_type_display }}</c-badge>{% if t.sub_reason %} <span class="text-xs">{{ t.get_sub_reason_display }}</span>{% endif %}
               {% elif t.ai.status == "ready" and t.ai.confidence >= min_confidence %}<span class="badge badge-sm badge-outline badge-secondary border-dashed whitespace-nowrap" title="AI 建議，還沒有人確認">AI · {{ t.ai.type|label_of:types }}</span>
-              {% else %}<c-badge>{{ t.get_type_display }}</c-badge> <span class="text-xs text-base-content/60">顧客選的</span>{% endif %}
+              {% else %}<c-badge>{{ t.get_type_display }}</c-badge> <span class="text-xs text-muted">顧客選的</span>{% endif %}
             </td>
             <td>
               {% if t.priority %}<c-badge tone="{{ t.priority|priority_tone }}">{{ t.priority_label }}</c-badge>
               {% elif t.ai.status == "ready" and t.ai.priority %}<span class="badge badge-sm badge-outline badge-secondary border-dashed">AI · {{ t.ai.priority|label_of:priorities_map }}</span>
-              {% else %}<span class="text-base-content/50">—</span>{% endif %}
+              {% else %}<span class="text-muted">—</span>{% endif %}
             </td>
             <td class="whitespace-nowrap">{{ t.assignee|default:"未指派" }}</td>
             <td>{% sla t %}</td>
@@ -78,7 +78,7 @@
     </div>
   </form>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

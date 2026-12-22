@@ -43,7 +43,7 @@
           {% for s in rows %}
           <tr>
             {% if can_edit %}<td><input type="checkbox" class="checkbox checkbox-sm" name="ids" value="{{ s.pk }}" x-model="selected" aria-label="勾選 {{ s.code }}"></td>{% endif %}
-            <td><a class="link link-hover font-medium" href="{% url 'console:products:edit' s.code %}">{{ s.product.name }}</a>{% if s.options %}<div class="text-xs text-base-content/60">{{ s.options_label }}</div>{% endif %}</td>
+            <td><a class="link link-hover font-medium" href="{% url 'console:products:edit' s.code %}">{{ s.product.name }}</a>{% if s.options %}<div class="text-xs text-muted">{{ s.options_label }}</div>{% endif %}</td>
             <td class="font-mono text-xs">{{ s.code }}</td>
             <td class="text-sm">{{ s.product.category.name }}</td>
             <td class="text-right tabular-nums">{{ s.list_price|money }}</td>
@@ -59,7 +59,7 @@
     </div>
   </form>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

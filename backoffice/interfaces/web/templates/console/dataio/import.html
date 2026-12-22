@@ -11,7 +11,7 @@
     <thead><tr><th scope="col">列</th><th scope="col">對象</th><th scope="col">會怎麼改</th><th scope="col">檢查</th></tr></thead>
     <tbody>{% for r in job.rows %}
       <tr class="{% if r.error %}bg-error/10{% endif %}"><td class="tabular-nums">{{ r.line }}</td><td>{{ r.target }}</td><td class="tabular-nums">{{ r.summary }}</td>
-        <td>{% if r.error %}<span class="text-error">{{ r.error }}</span>{% elif r.unchanged %}<span class="text-base-content/60">沒變，略過</span>{% else %}<span class="text-success">可以套用</span>{% endif %}</td></tr>
+        <td>{% if r.error %}<span class="text-error">{{ r.error }}</span>{% elif r.unchanged %}<span class="text-muted">沒變，略過</span>{% else %}<span class="text-success">可以套用</span>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table>
 </section>

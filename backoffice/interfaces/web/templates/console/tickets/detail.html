@@ -2,6 +2,6 @@
 {% block title %}工單 {{ ticket.number }}{% endblock %}
 {% block content %}
 <div class="mb-3 flex items-center gap-2"><a class="btn btn-ghost btn-sm" href="{% url 'console:tickets:list' %}">← 收件匣</a>
-  <span class="text-xs text-base-content/60">快捷鍵：A 全部採用 AI 建議、R 跳到回覆框、Ctrl/⌘+Enter 送出</span></div>
+  <span class="text-xs text-muted">快捷鍵：A 全部採用 AI 建議、R 跳到回覆框、Ctrl/⌘+Enter 送出</span></div>
 {% include "console/tickets/_workbench.html" %}
 {% endblock %}

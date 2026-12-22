@@ -5,5 +5,5 @@
   <div x-show="!table" id="{{ id }}" class="w-full" style="height: {{ height }}" role="img" aria-label="{{ caption }}"
        x-init="window.bo.chart($el, {{ option }})"></div>
   <div x-show="table" x-cloak>{{ slot }}</div>
-  {% if caption %}<figcaption class="mt-1 text-xs text-base-content/60">{{ caption }}</figcaption>{% endif %}
+  {% if caption %}<figcaption class="mt-1 text-xs text-muted">{{ caption }}</figcaption>{% endif %}
 </figure>
