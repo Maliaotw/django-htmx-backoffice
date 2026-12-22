@@ -46,3 +46,5 @@ def test_portal_nav_marks_current_page_and_reply_button(demo, shop):
     tickets = c.get("/me/tickets/").content.decode()
     assert ticket.number in tickets and "等你回覆" in tickets and '#reply">回覆客服' in tickets
     assert 'aria-current="page">客服工單</a>' in tickets
+    order_page = c.get(f"/me/orders/{ticket.order.number}/").content.decode()
+    assert "等你回覆" in order_page and "待顧客回覆" not in order_page and '#reply">回覆客服' in order_page
