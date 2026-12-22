@@ -104,7 +104,7 @@
       // ECharts 內建的無障礙說明是簡體字；改用圖表的中文說明，數字請看「以表格檢視」
       var label = el.getAttribute("aria-label") || "";
       option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
-      // 顏色從主題讀，換主題或改 app.css 就跟著變：主色深青、第二色冷灰、第三色淺青。
+      // 顏色在建圖時從主題讀（改 app.css 不用改這裡；切換亮暗後重新整理才會換色）：主色深青、第二色冷灰、第三色淺青。
       // 不用琥珀（看起來像警告）；紫色只留給 AI 相關的圖（palette: "ai"）。
       if (option.color === undefined) {
         option.color = option.palette === "ai"
@@ -112,6 +112,10 @@
           : [themeColor("--color-primary", "#0f766e"), themeColor("--bo-chart-2", "#64748b"), themeColor("--bo-chart-3", "#14b8a6")];
       }
       delete option.palette;
+      // 預設讓繪圖區撐滿卡片寬度（ECharts 預設左右各留 10%），刻度文字算在裡面
+      if (option.grid === undefined && (option.xAxis || option.yAxis)) {
+        option.grid = { left: 8, right: 16, top: 16, bottom: 8, containLabel: true };
+      }
       // 數值軸：大數字用「萬／億」縮寫、重疊的刻度自動藏掉，手機寬度才不會擠成一串
       [].concat(option.xAxis || [], option.yAxis || []).forEach(function (axis) {
         if (axis.type !== "value") return;

@@ -248,7 +248,7 @@ DaisyUI 的 `/60`、`/20` 這類透明度在亮色主題對比不夠（次要文
 
 - 依目前主題選 ECharts 的 `dark` 主題，`renderer: "svg"`，背景透明。
 - 用元件的 `aria-label`（即 `caption`）設定 ECharts 的 `aria` 說明，因為內建的無障礙文字是簡體字。
-- 沒指定顏色時從主題讀：主色深青、`--bo-chart-2` 冷灰、`--bo-chart-3` 淺青；`palette: "ai"` 的圖用紫色加冷灰。CSS 變數是 oklch，畫在 1×1 的 canvas 上讀回 rgb 再交給 ECharts，換主題或改 `app.css` 圖表就跟著變。
+- 沒指定顏色時從主題讀：主色深青、`--bo-chart-2` 冷灰、`--bo-chart-3` 淺青；`palette: "ai"` 的圖用紫色加冷灰。CSS 變數是 oklch，畫在 1×1 的 canvas 上讀回 rgb 再交給 ECharts；顏色在建圖時讀，改 `app.css` 不用改 JS，切換亮暗後重新整理才換色。
 - 用 `ResizeObserver` 跟著容器縮放。
 
 圖表旁一定有「以表格檢視」按鈕（Alpine 的 `table` 狀態切換），slot 裡的表格就是圖表的文字替代。
