@@ -122,6 +122,15 @@ class StaffEditView(ModalFormView):
 
 表單類別加上 `shared/forms.py` 的 `StyledFormMixin`，自動給 widget 加 DaisyUI 的 class（`input`、`select`、`textarea`、`checkbox`）、`aria-describedby`，驗證後在有錯的欄位加 `aria-invalid="true"`。
 
+## 載入提示
+
+htmx 請求進行中，htmx 會在發出請求的元素加上 `htmx-request`。`app.css` 只用 CSS 接這個 class：
+
+- `html:has(.htmx-request)` 時頁面頂端出現 3 px 的進度條（info 色）。
+- `.btn.htmx-request`、送出中的表單的送出鈕：轉圈、不能再按，避免重複送出。
+
+兩者都延遲 300 ms 才顯示，快的請求不會閃；`hx-trigger` 含 `every` 的輪詢不算。因為只看 class，元素被換掉時提示就跟著消失，不會卡住。Render 免費方案冷啟動要幾十秒，這條進度條讓人知道「有在跑」。
+
 ## Toast
 
 `cotton/toast_stack.html` 讀 Alpine store `toasts`（在 `app.js` 的 `alpine:init` 建立）。每則預設 4 秒消失，帶 `undo_url` 的 8 秒；滑鼠移上去暫停。`error` 用 `role="alert"`，其他用 `role="status"`。伺服器端用 `trigger(response, {"toast": toast("訊息", "error")})` 或 `done()` 觸發。
@@ -239,7 +248,7 @@ DaisyUI 的 `/60`、`/20` 這類透明度在亮色主題對比不夠（次要文
 
 - 依目前主題選 ECharts 的 `dark` 主題，`renderer: "svg"`，背景透明。
 - 用元件的 `aria-label`（即 `caption`）設定 ECharts 的 `aria` 說明，因為內建的無障礙文字是簡體字。
-- 沒指定顏色時從主題讀：主色深青、`--bo-chart-2` 冷灰、`--bo-chart-3` 淺青；`palette: "ai"` 的圖用紫色加冷灰。CSS 變數是 oklch，畫在 1×1 的 canvas 上讀回 rgb 再交給 ECharts，換主題或改 `app.css` 圖表就跟著變。
+- 沒指定顏色時從主題讀：主色深青、`--bo-chart-2` 冷灰、`--bo-chart-3` 淺青；`palette: "ai"` 的圖用紫色加冷灰。CSS 變數是 oklch，畫在 1×1 的 canvas 上讀回 rgb 再交給 ECharts；顏色在建圖時讀，改 `app.css` 不用改 JS，切換亮暗後重新整理才換色。
 - 用 `ResizeObserver` 跟著容器縮放。
 
 圖表旁一定有「以表格檢視」按鈕（Alpine 的 `table` 狀態切換），slot 裡的表格就是圖表的文字替代。

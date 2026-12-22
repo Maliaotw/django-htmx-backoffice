@@ -2,8 +2,8 @@
 {% block title %}登入{% endblock %}
 {% block body %}
 <main id="main" class="grid min-h-screen md:grid-cols-2">
-  <section class="hidden flex-col justify-center gap-6 bg-primary p-12 text-primary-content md:flex">
-    <p class="text-3xl font-semibold">{{ shop_name }} 後台</p>
+  <section class="bo-brand-panel hidden flex-col justify-center gap-6 p-12 md:flex">
+    <p class="text-3xl font-semibold" aria-hidden="true">{{ shop_name }} 後台</p>
     <ul class="space-y-2 text-lg opacity-90">
       <li>部門權限：一份權限碼同時管選單、頁面和資料範圍</li>
       <li>htmx 互動：列表、Modal、批次，不用寫前端框架</li>
@@ -11,9 +11,25 @@
     </ul>
   </section>
   <section class="flex flex-col items-center justify-center gap-6 p-6">
+    <h1 class="w-full max-w-[400px] text-2xl font-semibold md:sr-only">{{ shop_name }} 後台</h1>
+    {% if demo_accounts %}
+    <section class="w-full max-w-[400px]" aria-labelledby="demo-title">
+      <h2 id="demo-title" class="font-semibold">用示範帳號一鍵登入</h2>
+      <p class="mb-3 text-sm text-muted">不用註冊。想看後台全貌選「店長」，想看顧客前台選「顧客」。</p>
+      <div class="grid grid-cols-2 gap-2">
+        {% for key, label, desc, email in demo_accounts %}
+          <form method="post" action="{% url 'portal:demo-login' key %}" {% if key == "manager" %}class="order-first col-span-2"{% endif %}>{% csrf_token %}
+            <button class="btn {% if key == 'manager' %}btn-primary{% else %}btn-outline{% endif %} h-auto w-full flex-col items-start gap-0 py-2 text-left">
+              <span class="font-medium">{{ label }}{% if key == "manager" %}<span class="ml-2 text-xs font-normal">推薦先看這個</span>{% endif %}</span><span class="text-xs font-normal opacity-80">{{ desc }}</span>
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
     <div class="card w-full max-w-[400px] border border-base-300 bg-base-100">
       <div class="card-body">
-        <h1 class="card-title text-2xl">登入{% if realm.key != "portal" %}{{ realm.label }}{% endif %}</h1>
+        <h2 class="card-title text-2xl">登入{% if realm.key != "portal" %}{{ realm.label }}{% endif %}</h2>
         {% partialdef form inline %}
         <form id="login-form" method="post" hx-post="{{ request.path }}" hx-target="this" hx-swap="outerHTML" novalidate class="space-y-1">
           {% csrf_token %}
@@ -32,20 +48,6 @@
         {% if realm.key == "portal" %}<p class="text-sm">還沒有帳號？<a class="link" href="{% url 'portal:register' %}">註冊為顧客</a></p>{% endif %}
       </div>
     </div>
-    {% if demo_accounts %}
-    <section class="w-full max-w-[400px]" aria-labelledby="demo-title">
-      <h2 id="demo-title" class="mb-2 text-sm font-medium text-base-content/70">用示範帳號一鍵登入</h2>
-      <div class="grid grid-cols-2 gap-2">
-        {% for key, label, desc, email in demo_accounts %}
-          <form method="post" action="{% url 'portal:demo-login' key %}">{% csrf_token %}
-            <button class="btn btn-outline h-auto w-full flex-col items-start gap-0 py-2 text-left">
-              <span class="font-medium">{{ label }}</span><span class="text-xs font-normal opacity-70">{{ desc }}</span>
-            </button>
-          </form>
-        {% endfor %}
-      </div>
-    </section>
-    {% endif %}
   </section>
 </main>
 {% endblock %}

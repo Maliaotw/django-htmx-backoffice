@@ -118,3 +118,44 @@ body { line-height: 1.6; font-size: 14px; }
 @media (min-width: 1024px) {
   @view-transition { navigation: auto; }
 }
+
+/* 載入提示：htmx 請求進行中（元素帶 htmx-request），頂端出現細進度條、送出鈕轉圈。
+   延遲 300 ms 才顯示，快的請求不會閃；輪詢（hx-trigger 含 every）不算。
+   只靠 CSS，元素被換掉時提示自己消失，不會卡住。 */
+html:has(.htmx-request:not([hx-trigger*="every"]))::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--color-info), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: bo-loading-bar 1.1s ease-in-out infinite, bo-fade-in 0s 300ms both;
+}
+:is(.btn.htmx-request, form.htmx-request :is(button[type="submit"], button:not([type]))) {
+  position: relative;
+  pointer-events: none;
+  animation: bo-hide-label 0s 300ms both;
+}
+/* 轉圈蓋在按鈕正中間、絕對定位，不會把按鈕撐寬；300 ms 後字變透明、圈圈出現 */
+:is(.btn.htmx-request, form.htmx-request :is(button[type="submit"], button:not([type])))::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.5em;
+  border: 2px solid var(--btn-fg, var(--color-base-content));
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: bo-spin 0.7s linear infinite, bo-fade-in 0s 300ms both;
+}
+@keyframes bo-hide-label { to { color: transparent; } }
+@keyframes bo-loading-bar { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@keyframes bo-spin { to { transform: rotate(1turn); } }
+@keyframes bo-fade-in { from { visibility: hidden; } to { visibility: visible; } }
+
+/* 登入頁左側品牌面板：亮色用實心主色；暗色改深青底，不要整片亮青刺眼 */
+.bo-brand-panel { background: var(--color-primary); color: var(--color-primary-content); }
+[data-theme="shop-dark"] .bo-brand-panel { background: oklch(30% 0.045 200); color: var(--color-base-content); }

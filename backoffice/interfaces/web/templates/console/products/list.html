@@ -8,7 +8,7 @@
 </c-page-header>
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
   {% for f in filters %}
     <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
       <option value="">全部{{ f.label }}</option>

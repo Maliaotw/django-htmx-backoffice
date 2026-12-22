@@ -27,7 +27,7 @@
     <h2 id="sheet-h" class="font-semibold">盤點表</h2>
     <span id="count-progress" class="text-sm tabular-nums">已盤 {{ counted }} / {{ lines|length }}</span>
     {% if can_edit %}
-    <label class="input input-sm ml-auto w-64"><span class="sr-only">掃條碼或輸入 SKU</span>{% icon "dot" %}
+    <label class="input input-sm ml-auto w-64"><span class="sr-only">掃條碼或輸入 SKU</span>{% icon "search" "size-4 shrink-0 text-muted" %}
       <input type="search" placeholder="掃條碼或輸入 SKU 後按 Enter" @keydown.enter.prevent="if (!find($event.target.value.trim())) { $event.target.setCustomValidity('找不到這個條碼'); $event.target.reportValidity() } else { $event.target.setCustomValidity(''); $event.target.value = '' }" autofocus></label>
     {% endif %}
   </div>

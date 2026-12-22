@@ -1,6 +1,7 @@
-<c-vars label value hint="" />
-<div class="rounded-box border border-base-300 bg-base-100 p-4">
+<c-vars label value hint="" tone="" />
+{# tone：error／warning 時數字上色、左邊加色條，提醒要處理；標題文字本身已經說明，顏色不是唯一線索。 #}
+<div class="rounded-box border border-base-300 bg-base-100 p-4 {% if tone == 'error' %}border-l-4 border-l-error{% elif tone == 'warning' %}border-l-4 border-l-warning{% endif %}">
   <p class="text-sm text-base-content/70">{{ label }}</p>
-  <p class="mt-1 text-2xl font-semibold tabular-nums">{{ value }}</p>
+  <p class="mt-1 text-2xl font-semibold tabular-nums {% if tone == 'error' %}text-error{% elif tone == 'warning' %}text-warning-text{% endif %}">{{ value }}</p>
   {% if hint %}<p class="mt-1 text-xs text-muted">{{ hint }}</p>{% endif %}
 </div>
