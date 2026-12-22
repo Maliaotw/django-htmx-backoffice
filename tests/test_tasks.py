@@ -109,9 +109,10 @@ def test_purge_removes_expired_files(demo, django_capture_on_commit_callbacks):
     r = run(demo["agent"], django_capture_on_commit_callbacks)
     TaskRun.objects.filter(pk=r.pk).update(finished_at=timezone.now() - timezone.timedelta(days=8))
     result = purge_results.apply().get()
-    assert result == {"purged": 1}
+    assert result == {"purged": 1, "logs_purged": 1}
     r.refresh_from_db()
     assert not r.result_file
+    assert r.log_chunks == [] and r.log_purged_at is not None and r.log_tail  # 摘要與最後幾行留著
     # beat 觸發的任務也留下一筆執行紀錄
     assert TaskRun.objects.filter(task_name="tasks.purge_results", status="succeeded").exists()
 

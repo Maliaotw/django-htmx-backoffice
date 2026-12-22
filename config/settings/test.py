@@ -15,9 +15,15 @@ CELERY_BROKER_URL = "memory://"
 AI_SVC_URL = ""  # 預設在同一個程序裡跑假模型；ai-svc 的測試自己接上 ASGI 應用
 MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 MEDIA_ROOT = os.environ.get("TEST_MEDIA_ROOT", "/tmp/backoffice-test-media")
+TASK_LOG_LIVE_BACKEND = "memory"
+TASKLOG_STORAGE = {
+    "BACKEND": "django.core.files.storage.FileSystemStorage",
+    "OPTIONS": {"location": os.environ.get("TEST_TASK_LOG_ROOT", "/tmp/backoffice-test-tasklogs")},
+}
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "tasklogs": TASKLOG_STORAGE,
 }
 
 # 驗收用：一個空白業務 app，只靠註冊掛上選單、權限、設定

@@ -17,7 +17,7 @@ class Segment:
     rule: str  # 給人看的條件
     meaning: str  # 這群人是誰
     action: str  # 建議怎麼做
-    tone: str  # 徽章顏色：success / primary / info / warning / error / neutral
+    tone: str  # 徽章顏色：success / primary / primary-soft / info / info-outline / warning / error / neutral
 
 
 SEGMENTS: tuple[Segment, ...] = (
@@ -43,7 +43,7 @@ SEGMENTS: tuple[Segment, ...] = (
         "R≥3、F≥4",
         "穩定回購的老客人。",
         "會員升級、回購提醒，維持關係。",
-        "primary",
+        "primary-soft",
     ),
     Segment(
         "new",
@@ -59,7 +59,7 @@ SEGMENTS: tuple[Segment, ...] = (
         "R≥4、F 為 2–3",
         "最近有回購，還在培養習慣。",
         "推薦搭配商品、集點活動。",
-        "info",
+        "info-outline",
     ),
     Segment(
         "need_attention",

@@ -1,6 +1,7 @@
 """錯誤一律回 application/problem+json（RFC 9457）。code 給程式判斷，title 和 detail 給人看。"""
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import OperationalError
 from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.response import Response
@@ -10,6 +11,9 @@ from backoffice.foundation.core import context
 from backoffice.foundation.core.exceptions import DomainError, InvalidTransition, StaleVersion
 
 PROBLEM = "application/problem+json"
+
+# Postgres 因為並發把交易砍掉：死結（40P01）、可序列化衝突（40001）。重送通常就會成功。
+RETRYABLE_SQLSTATES = {"40P01", "40001"}
 
 
 class PreconditionRequired(exceptions.APIException):
@@ -97,6 +101,10 @@ def handler(exc, ctx):
         return response
     if isinstance(exc, exceptions.ParseError):
         return problem(400, "parse_error", "請求格式錯誤", str(exc.detail))
+    if isinstance(exc, OperationalError) and getattr(exc.__cause__, "sqlstate", None) in RETRYABLE_SQLSTATES:
+        response = problem(409, "concurrency_conflict", "同時有其他人在改同一筆資料", "請稍後重送一次")
+        response["Retry-After"] = "1"
+        return response
     if isinstance(exc, IdempotencyInProgress):
         response = problem(409, exc.default_code, "請求還在處理", str(exc.detail))
         response["Retry-After"] = "1"

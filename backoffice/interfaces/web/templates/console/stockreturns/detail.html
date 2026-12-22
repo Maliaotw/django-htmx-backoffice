@@ -26,7 +26,7 @@
       {% for line in lines %}
       {% with p=posted|get_item:line.pk|default:"" %}
       <tr>
-        <td>{{ line.sku.product.name }}<div class="text-xs text-base-content/60">{{ line.sku.options_label|default:"單一規格" }}</div></td>
+        <td>{{ line.sku.product.name }}<div class="text-xs text-muted">{{ line.sku.options_label|default:"單一規格" }}</div></td>
         <td class="font-mono text-xs">{{ line.sku.code }}</td>
         <td class="text-right tabular-nums">{{ line.quantity_expected }}</td>
         <td><input type="number" min="0" max="{{ line.quantity_expected }}" inputmode="numeric" name="good_{{ line.pk }}" value="{% if p %}{{ p.0 }}{% else %}{{ line.quantity_expected }}{% endif %}" class="input input-sm w-24 text-right" aria-label="{{ line.sku.code }} 良品數"></td>

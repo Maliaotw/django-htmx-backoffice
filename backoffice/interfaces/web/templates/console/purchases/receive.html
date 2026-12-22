@@ -7,7 +7,7 @@
     <thead><tr><th scope="col">SKU</th><th scope="col" class="text-right">未收</th><th scope="col" class="w-28 text-right">實收</th></tr></thead>
     <tbody>
       {% for line, value in rows %}
-      <tr><td><span class="font-mono text-xs">{{ line.sku.code }}</span><div class="text-xs text-base-content/60">{{ line.sku.product.name }}</div></td>
+      <tr><td><span class="font-mono text-xs">{{ line.sku.code }}</span><div class="text-xs text-muted">{{ line.sku.product.name }}</div></td>
         <td class="text-right tabular-nums">{{ line.outstanding_qty }}</td>
         <td><input class="input input-sm w-full text-right" type="number" min="0" max="{{ line.outstanding_qty }}" inputmode="numeric" name="qty_{{ line.pk }}" value="{{ value }}" aria-label="{{ line.sku.code }} 實收數量" {% if not line.outstanding_qty %}disabled{% endif %}></td></tr>
       {% endfor %}

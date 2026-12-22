@@ -21,3 +21,4 @@ audience: developer
 | [0007](0007-docs-site-in-repo.md) | 說明文件放在 repo，用 MkDocs 建置、由 Django 提供 | 採用 |
 | [0008](0008-rabbitmq-broker.md) | 背景任務的佇列可以換成 RabbitMQ | 採用 |
 | [0009](0009-ai-svc-fastapi.md) | AI 呼叫拆成 FastAPI 服務，示範站放在同一個容器 | 採用 |
+| [0010](0010-task-log-tiers.md) | 任務執行日誌分三層存：資料庫摘要、Redis 即時尾段、gzip 分段檔 | 採用 |

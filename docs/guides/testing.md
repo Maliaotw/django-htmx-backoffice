@@ -78,7 +78,8 @@ uv run pytest -k etag              # 依名稱篩選
 | 檔案 | 測試數 | 內容 |
 | --- | --- | --- |
 | `test_aftersales.py` | 14 | 售後工單的 service：建立、AI 建議、審核、分派、核准、結案、範圍與版本 |
-| `test_api.py` | 16 | REST API：認證、權限、範圍、ETag、冪等、分頁、限流、個資稽核，以及 OpenAPI 與權限的對照 |
+| `test_api.py` | 17 | REST API：認證、權限、範圍、ETag、冪等、分頁、限流、個資稽核、死結回 409，以及 OpenAPI 與權限的對照 |
+| `test_concurrency.py` | 3 | 並發控制（真的 Postgres、多條連線）：20 個請求搶最後一件庫存只成立 1 張、庫存層 20 個預留只成功 1 個、反向品項順序預留不死結；見[並發控制](../architecture/concurrency.md) |
 | `test_architecture.py` | 3 | import-linter 合約在真的程式上成立，而且一次違規 import 會被擋下 |
 | `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
 | `test_core.py` | 6 | uuid7 有序、軟刪除與還原、稽核 diff、事件在提交後派送且單一 handler 失敗不影響其他、request id |

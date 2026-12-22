@@ -75,6 +75,7 @@ def icon(name: str, cls: str = "size-4"):
 
 ICONS = {
     "dot": mark_safe('<circle cx="12" cy="12" r="3"/>'),
+    "search": mark_safe('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
     "alert": mark_safe('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
     "home": mark_safe('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
     "tasks": mark_safe('<path d="M4 6h16M4 12h16M4 18h10"/>'),
@@ -155,6 +156,37 @@ TASK_TONES = {
 @register.filter
 def task_tone(status: str) -> str:
     return TASK_TONES.get(status, "neutral")
+
+
+LOG_TONES = {"ERROR": "error", "CRITICAL": "error", "WARNING": "warning", "NOTE": "info"}
+
+
+@register.filter
+def log_tone(level: str) -> str:
+    return LOG_TONES.get(level, "neutral")
+
+
+LOG_LABELS = {
+    "DEBUG": "除錯",
+    "INFO": "資訊",
+    "WARNING": "警告",
+    "ERROR": "錯誤",
+    "CRITICAL": "嚴重",
+    "NOTE": "說明",
+}
+
+
+@register.filter
+def log_label(level: str) -> str:
+    return LOG_LABELS.get(level, level)
+
+
+@register.filter
+def log_time(ts) -> str:
+    """任務日誌一行的時間：時:分:秒.毫秒（台北時間）。"""
+    from backoffice.platform.tasks.logs.reader import local_time
+
+    return local_time(ts)[6:]
 
 
 @register.filter
@@ -263,7 +295,7 @@ def sla(ticket):
 
     due = ticket.due_at
     if due is None:
-        return mark_safe('<span class="text-base-content/50">—</span>')
+        return mark_safe('<span class="text-muted">—</span>')
     left = (due - timezone.now()).total_seconds()
     if left < 0:
         return format_html(

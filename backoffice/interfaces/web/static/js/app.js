@@ -64,6 +64,35 @@
       // 關閉後把焦點還給觸發按鈕
       if (lastTrigger && document.body.contains(lastTrigger)) lastTrigger.focus();
     });
+    // 任務明細的日誌：新行接在後面時，勾著「自動捲到最新」就捲到底；往上捲看舊的就自動取消勾選
+    function followLog() {
+      var box = document.getElementById("log-scroll");
+      var follow = document.getElementById("log-follow");
+      if (box && follow && follow.checked) box.scrollTop = box.scrollHeight;
+    }
+    followLog();
+    body.addEventListener("htmx:oobAfterSwap", function (e) {
+      if (e.detail.target && e.detail.target.id === "log-lines") followLog();
+    });
+    body.addEventListener("htmx:afterSwap", function (e) {
+      if (e.detail.target && e.detail.target.id === "log-panel") followLog();
+    });
+    body.addEventListener("scroll", function (e) {
+      var box = e.target;
+      if (!box || box.id !== "log-scroll") return;
+      var follow = document.getElementById("log-follow");
+      var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+      if (follow && follow.checked && !atBottom && box.dataset.userScroll === "1") follow.checked = false;
+    }, true);
+    body.addEventListener("change", function (e) {
+      if (e.target && e.target.id === "log-follow" && e.target.checked) followLog();
+    });
+    ["wheel", "touchmove", "keydown"].forEach(function (name) {
+      body.addEventListener(name, function (e) {
+        var box = document.getElementById("log-scroll");
+        if (box && box.contains(e.target)) box.dataset.userScroll = "1";
+      }, { passive: true });
+    });
     body.addEventListener("htmx:responseError", function (e) {
       var s = e.detail.xhr.status;
       if (s >= 500) toast({ level: "error", message: "伺服器出了點問題，請稍後重試" });
@@ -72,6 +101,21 @@
       toast({ level: "error", message: "連不上伺服器，請檢查網路後重試" });
     });
   });
+
+  // 把 CSS 變數（oklch）換成 ECharts 看得懂的 rgb：畫在 1×1 的 canvas 上再讀回來
+  var colorProbe;
+  function themeColor(name, fallback) {
+    var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (!value) return fallback;
+    colorProbe = colorProbe || document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (!colorProbe) return fallback;
+    colorProbe.clearRect(0, 0, 1, 1);
+    colorProbe.fillStyle = fallback;
+    colorProbe.fillStyle = value;
+    colorProbe.fillRect(0, 0, 1, 1);
+    var d = colorProbe.getImageData(0, 0, 1, 1).data;
+    return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")";
+  }
 
   function compactNumber(v) {
     var a = Math.abs(v);
@@ -89,14 +133,18 @@
       // ECharts 內建的無障礙說明是簡體字；改用圖表的中文說明，數字請看「以表格檢視」
       var label = el.getAttribute("aria-label") || "";
       option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
-      // 主色深青、輔色琥珀與灰；紫色只留給 AI 相關的圖（由該圖自己指定）
+      // 顏色在建圖時從主題讀（改 app.css 不用改這裡；切換亮暗後重新整理才會換色）：主色深青、第二色冷灰、第三色淺青。
+      // 不用琥珀（看起來像警告）；紫色只留給 AI 相關的圖（palette: "ai"）。
       if (option.color === undefined) {
-        var ai = option.palette === "ai";
-        option.color = ai
-          ? (dark ? ["#a78bfa", "#94a3b8"] : ["#7c3aed", "#64748b"])
-          : (dark ? ["#2dd4bf", "#fbbf24", "#94a3b8"] : ["#0f766e", "#d97706", "#64748b"]);
+        option.color = option.palette === "ai"
+          ? [themeColor("--color-secondary", "#7c3aed"), themeColor("--bo-chart-2", "#64748b")]
+          : [themeColor("--color-primary", "#0f766e"), themeColor("--bo-chart-2", "#64748b"), themeColor("--bo-chart-3", "#14b8a6")];
       }
       delete option.palette;
+      // 預設讓繪圖區撐滿卡片寬度（ECharts 預設左右各留 10%），刻度文字算在裡面
+      if (option.grid === undefined && (option.xAxis || option.yAxis)) {
+        option.grid = { left: 8, right: 16, top: 16, bottom: 8, containLabel: true };
+      }
       // 數值軸：大數字用「萬／億」縮寫、重疊的刻度自動藏掉，手機寬度才不會擠成一串
       [].concat(option.xAxis || [], option.yAxis || []).forEach(function (axis) {
         if (axis.type !== "value") return;

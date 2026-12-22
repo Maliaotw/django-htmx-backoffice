@@ -13,7 +13,7 @@
       </div>
       <c-badge tone="{% if card.on %}success{% else %}neutral{% endif %}">{% if card.on %}開啟{% else %}關閉{% endif %}</c-badge>
     </div>
-    <p class="mt-2 text-xs text-base-content/60">控制 {% if card.page_count %}{{ card.page_count }} 個頁面{% endif %}{% if card.page_count and card.api_count %}、{% endif %}{% if card.api_count %}{{ card.api_count }} 支 API{% endif %}{% if card.menus %}，選單：{{ card.menus|join:"、" }}{% endif %}</p>
+    <p class="mt-2 text-xs text-muted">控制 {% if card.page_count %}{{ card.page_count }} 個頁面{% endif %}{% if card.page_count and card.api_count %}、{% endif %}{% if card.api_count %}{{ card.api_count }} 支 API{% endif %}{% if card.menus %}，選單：{{ card.menus|join:"、" }}{% endif %}</p>
     <form class="mt-3" hx-post="{% url 'superadmin:feature-toggle' card.name %}" hx-target="#feature-{{ card.name }}" hx-swap="outerHTML"
           {% if card.on %}hx-confirm="關掉「{{ card.label }}」後，所有人都看不到這個功能，確定嗎？"{% endif %}>
       <input type="hidden" name="on" value="{% if card.on %}0{% else %}1{% endif %}">

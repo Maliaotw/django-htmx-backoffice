@@ -17,11 +17,11 @@
 <ol class="mt-4 space-y-2" aria-label="對話">
   {% for m in messages_list %}
   <li class="rounded-box p-3 text-sm {% if m.author_kind == 'customer' %}ml-8 bg-primary/10{% elif m.author_kind == 'system' %}border border-base-300 bg-base-100{% else %}mr-8 bg-base-100{% endif %}">
-    <p class="mb-1 text-xs text-base-content/60">{% if m.author_kind == "customer" %}我{% elif m.author_kind == "system" %}系統通知{% else %}客服 {{ m.author.name }}{% endif %} · {{ m.created_at|date:"m/d H:i" }}</p>
+    <p class="mb-1 text-xs text-muted">{% if m.author_kind == "customer" %}我{% elif m.author_kind == "system" %}系統通知{% else %}客服 {{ m.author.name }}{% endif %} · {{ m.created_at|date:"m/d H:i" }}</p>
     <p class="whitespace-pre-line">{{ m.body }}</p>
     {% for a in m.attachments.all %}<a class="link text-xs" href="{% url 'portal:attachment' a.pk %}" target="_blank" rel="noopener">{{ a.filename }}</a>{% endfor %}
   </li>
-  {% empty %}<li class="text-sm text-base-content/60">客服還沒有回覆，通常會在工作時間內回覆你。</li>{% endfor %}
+  {% empty %}<li class="text-sm text-muted">客服還沒有回覆，通常會在工作時間內回覆你。</li>{% endfor %}
 </ol>
 {% if ticket.status != "closed" %}
 <form method="post" enctype="multipart/form-data" class="mt-4 space-y-2 rounded-box border border-base-300 bg-base-100 p-4">
@@ -32,5 +32,5 @@
   <div class="flex items-center gap-2"><input type="file" name="files" multiple accept="image/*,application/pdf" class="file-input file-input-sm" aria-label="附件">
     <button class="btn btn-primary btn-sm ml-auto">送出</button></div>
 </form>
-{% else %}<p class="mt-4 text-sm text-base-content/60">這張工單已結案；如果還有問題，可以重新申請。</p>{% endif %}
+{% else %}<p class="mt-4 text-sm text-muted">這張工單已結案；如果還有問題，可以重新申請。</p>{% endif %}
 {% endblock %}
