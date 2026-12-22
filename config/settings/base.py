@@ -220,8 +220,10 @@ LOGGING = {
     "loggers": {"httpx": {"level": "WARNING"}, "httpcore": {"level": "WARNING"}},
 }
 
-# 前面有幾層可信的反向代理（見 backoffice/foundation/core/net.py）。Render 會設 RENDER=true，前面一層。
-TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1" if os.environ.get("RENDER") else "0"))
+# 前面有幾層可信的反向代理（見 backoffice/foundation/core/net.py）。
+# Render（會設 RENDER=true）前面是 Cloudflare 再到 Render 的負載平衡，X-Forwarded-For 是
+# 「用戶端, Cloudflare 節點, 10.x 內網」。client_ip() 先拿掉最右邊的內網位址，再從右數第 2 段。
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "2" if os.environ.get("RENDER") else "0"))
 
 REST_FRAMEWORK = {
     "NUM_PROXIES": TRUSTED_PROXY_COUNT or None,

@@ -84,9 +84,10 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 
 `render.yaml` 沒有設定 `SECURE_COOKIES`，所以 `prod.py` 用預設的 `True`。
 
-`TRUSTED_PROXY_COUNT`（前面有幾層可信的反向代理）不用設：Render 會自動帶 `RENDER=true`，設定檔就當成 1 層，
-從 `X-Forwarded-For` 最右邊那段取用戶端 IP（登入防護、API 限流、稽核、登入裝置的 IP 都用它，見 `foundation/core/net.py`）。
-Render 的內部轉送會在最右邊再加一段內網位址（10.x），`client_ip()` 會先跳過最右邊連續的內網位址再數，不然所有人都會變成同一個 IP。
+`TRUSTED_PROXY_COUNT`（前面有幾層可信的反向代理）不用設：Render 會自動帶 `RENDER=true`，設定檔就當成 2 層。
+Render 的請求先經過 Cloudflare 再到 Render 的負載平衡，`X-Forwarded-For` 是「用戶端, Cloudflare 節點, 10.x 內網位址」：
+`client_ip()`（`foundation/core/net.py`）先跳過最右邊連續的內網位址，再從右邊數第 2 段，就是用戶端 IP。
+登入防護、API 限流、稽核、登入裝置的 IP 都用它。只設 1 層的話，大家會被當成同一個 Cloudflare 節點（2026-12-23 示範站實測發現）。
 自己架在別的代理後面時，依實際層數設這個環境變數；直接對外（沒有代理）設 0。
 
 雙重驗證：`TWO_FACTOR_REQUIRED` 設成要強制啟用的入口（例如 `superadmin` 或 `superadmin,console`），示範站不設也不會生效；
