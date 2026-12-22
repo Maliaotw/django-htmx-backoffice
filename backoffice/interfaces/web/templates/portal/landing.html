@@ -17,9 +17,8 @@
       <a class="btn btn-ghost btn-sm" href="#docs">文件</a>
     </nav>
     <div class="ml-auto flex items-center gap-1">
-      <label class="btn btn-ghost btn-sm btn-square swap" title="切換亮色／暗色">
-        <input type="checkbox" class="hidden" @change="window.bo.toggleTheme()" aria-label="切換亮色／暗色">{% icon "sun" %}
-      </label>
+      {# 介紹頁沒有外層 x-data，所以按鈕自己帶一個，Alpine 才會處理 @click #}
+      <button type="button" class="btn btn-ghost btn-sm btn-square" x-data @click="window.bo.toggleTheme()" title="切換亮色／暗色" aria-label="切換亮色／暗色">{% icon "sun" %}</button>
       {% if customer_signed_in %}
         <a class="btn btn-outline btn-sm" href="{% url 'portal:me' %}">會員首頁</a>
       {% else %}
