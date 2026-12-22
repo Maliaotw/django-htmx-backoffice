@@ -42,7 +42,29 @@
     {% endif %}
     <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
       {% if rows %}
-      <table class="table">
+      {% comment %}手機（640 px 以下）每張工單一張卡片，桌機是表格；兩邊的勾選框綁同一個 selected，批次動作照常。{% endcomment %}
+      <ul class="divide-y divide-base-300 sm:hidden" aria-label="工單列表，共 {{ page_obj.paginator.count }} 筆">
+        {% for t in rows %}
+        <li class="flex gap-3 px-4 py-3" data-ticket-row>
+          {% if can_assign or can_edit %}<input type="checkbox" class="checkbox checkbox-sm mt-1" name="ids" value="{{ t.pk }}" x-model="selected" aria-label="勾選 {{ t.number }}">{% endif %}
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <a class="link link-hover font-medium tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a>
+              <c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge>{% if t.approval_requested_at and t.is_open %}<c-badge tone="warning">待核准</c-badge>{% endif %}
+              <span class="ml-auto">{% sla t %}</span>
+            </div>
+            <p class="truncate font-medium">{{ t.subject }}</p>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+              <span>{{ t.customer.name }}</span>
+              {% if t.classified %}<c-badge>{{ t.get_type_display }}</c-badge>{% elif t.ai.status == "ready" and t.ai.confidence >= min_confidence %}<span class="badge badge-sm badge-outline badge-secondary border-dashed whitespace-nowrap" title="AI 建議，還沒有人確認">AI · {{ t.ai.type|label_of:types }}</span>{% else %}<c-badge>{{ t.get_type_display }}</c-badge>{% endif %}
+              {% if t.priority %}<c-badge tone="{{ t.priority|priority_tone }}">急迫度 {{ t.priority_label }}</c-badge>{% elif t.ai.status == "ready" and t.ai.priority %}<span class="badge badge-sm badge-outline badge-secondary border-dashed whitespace-nowrap" title="AI 建議，還沒有人確認">AI · {{ t.ai.priority|label_of:priorities_map }}</span>{% endif %}
+              <span>{{ t.assignee|default:"未指派" }}</span>
+            </div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <table class="table hidden sm:table">
         <caption class="sr-only">工單列表，共 {{ page_obj.paginator.count }} 筆</caption>
         <thead><tr>
           {% if can_assign or can_edit %}<th class="w-10"><span class="sr-only">勾選</span></th>{% endif %}
@@ -51,7 +73,7 @@
         </tr></thead>
         <tbody>
           {% for t in rows %}
-          <tr class="hover:bg-base-200">
+          <tr class="hover:bg-base-200" data-ticket-row>
             {% if can_assign or can_edit %}<td><input type="checkbox" class="checkbox checkbox-sm" name="ids" value="{{ t.pk }}" x-model="selected" aria-label="勾選 {{ t.number }}"></td>{% endif %}
             <td><a class="link link-hover font-medium tabular-nums whitespace-nowrap" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a></td>
             <td class="max-w-56 2xl:max-w-xs"><div class="truncate font-medium">{{ t.subject }}</div><div class="truncate text-xs text-muted">{{ t.description|truncatechars:40 }}</div></td>
