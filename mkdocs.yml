@@ -160,6 +160,7 @@ nav:
       - 平台功能: architecture/platform.md
       - 任務執行日誌: architecture/task-logs.md
       - 前端與 htmx 模式: architecture/frontend.md
+      - 並發控制: architecture/concurrency.md
   - 開發:
       - guides/development.md
       - 測試: guides/testing.md

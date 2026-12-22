@@ -81,8 +81,11 @@ def place_order(
         payment_method=payment_method,
         note=note,
     )
-    for line in q.lines:
-        inventory.record_reserve(
-            line.sku, warehouse, line.quantity, source_type="order", source_ref=order.number, actor=actor
-        )
+    inventory.record_reserve_many(
+        [(line.sku, line.quantity) for line in q.lines],
+        warehouse,
+        source_type="order",
+        source_ref=order.number,
+        actor=actor,
+    )
     return order
