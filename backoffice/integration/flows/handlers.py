@@ -114,8 +114,9 @@ def on_exchange_approved(ticket_id, **_):
     order = orders.create_exchange_order(
         ticket.order, [(sku, qty) for sku, qty in wanted.values()], source_ref=ticket.number
     )
-    for sku, qty in wanted.values():
-        inventory.record_reserve(sku, warehouse, qty, source_type="order", source_ref=order.number)
+    inventory.record_reserve_many(
+        [(sku, qty) for sku, qty in wanted.values()], warehouse, source_type="order", source_ref=order.number
+    )
     receipt = _create_receipt(ticket, warehouse)
     aftersales.mark_awaiting_receipt(
         ticket.pk, receipt_number=receipt.number, warehouse_label=warehouse.name, exchange_order=order

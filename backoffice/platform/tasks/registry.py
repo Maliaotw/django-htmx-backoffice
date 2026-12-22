@@ -15,6 +15,29 @@ r.setting(
     max_value=90,
 )
 r.setting(
+    "tasks.log_max_lines",
+    "每個任務最多存幾行完整日誌",
+    type="int",
+    default=5000,
+    group="任務",
+    min_value=100,
+    max_value=200000,
+    help=(
+        "超過的行只出現在即時畫面和最後 200 行；下載的檔案會寫「略過 N 行」。"
+        "每行最多 2,000 字，只存 INFO 以上。"
+    ),
+)
+r.setting(
+    "tasks.log_retention_days",
+    "完整日誌保留天數",
+    type="int",
+    default=7,
+    group="任務",
+    min_value=1,
+    max_value=90,
+    help="過期後刪掉完整日誌檔，任務明細仍保留行數、錯誤數和最後 200 行。",
+)
+r.setting(
     "tasks.purge_hour",
     "每天清理過期結果的時間（點）",
     type="int",

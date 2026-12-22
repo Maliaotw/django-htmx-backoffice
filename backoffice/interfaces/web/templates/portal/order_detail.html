@@ -12,16 +12,16 @@
   </ul>{% endif %}
   <table class="table mt-4">
     <thead><tr><th scope="col">商品</th><th scope="col" class="text-right">數量</th><th scope="col" class="text-right">小計</th></tr></thead>
-    <tbody>{% for l in order.lines.all %}<tr><td>{{ l.product_name }}{% if l.options %}<div class="text-xs text-base-content/60">{{ l.options_label }}</div>{% endif %}</td><td class="text-right tabular-nums">{{ l.quantity }}</td><td class="text-right tabular-nums">{{ l.line_total|money }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for l in order.lines.all %}<tr><td>{{ l.product_name }}{% if l.options %}<div class="text-xs text-muted">{{ l.options_label }}</div>{% endif %}</td><td class="text-right tabular-nums">{{ l.quantity }}</td><td class="text-right tabular-nums">{{ l.line_total|money }}</td></tr>{% endfor %}</tbody>
     <tfoot><tr><td colspan="2" class="text-right">運費</td><td class="text-right tabular-nums">{{ order.shipping_fee|money }}</td></tr>
       <tr class="font-semibold"><td colspan="2" class="text-right">總計</td><td class="text-right tabular-nums">{{ order.total|money }}</td></tr></tfoot>
   </table>
   <dl class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-    <div><dt class="inline text-base-content/60">收件人：</dt><dd class="inline">{{ order.recipient_name }}</dd></div>
-    <div><dt class="inline text-base-content/60">地址：</dt><dd class="inline">{{ order.shipping_address }}</dd></div>
-    {% if shipment %}<div><dt class="inline text-base-content/60">物流：</dt><dd class="inline">{{ shipment.carrier }} {{ shipment.tracking_no }}（{{ shipment.get_status_display }}）</dd></div>{% endif %}
+    <div><dt class="inline text-muted">收件人：</dt><dd class="inline">{{ order.recipient_name }}</dd></div>
+    <div><dt class="inline text-muted">地址：</dt><dd class="inline">{{ order.shipping_address }}</dd></div>
+    {% if shipment %}<div><dt class="inline text-muted">物流：</dt><dd class="inline">{{ shipment.carrier }} {{ shipment.tracking_no }}（{{ shipment.get_status_display }}）</dd></div>{% endif %}
   </dl>
-  {% if not can_apply and order.status == "completed" %}<p class="mt-3 text-sm text-base-content/60">已超過送達後 {{ window_days }} 天的退換貨期限；有問題仍可以到「客服工單」聯絡我們。</p>{% endif %}
+  {% if not can_apply and order.status == "completed" %}<p class="mt-3 text-sm text-muted">已超過送達後 {{ window_days }} 天的退換貨期限；有問題仍可以到「客服工單」聯絡我們。</p>{% endif %}
 </div>
 {% if tickets %}
 <section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4"><h2 class="font-semibold">這張訂單的售後</h2>

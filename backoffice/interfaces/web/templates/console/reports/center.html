@@ -29,14 +29,14 @@
       <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:detail' d.key %}">
         <p class="font-medium">{{ d.title }}</p>
         <p class="mt-1 text-sm text-base-content/70">{{ d.description }}</p>
-        <p class="mt-2 text-xs text-base-content/50">需要 {{ d.perm }}</p>
+        <p class="mt-2 text-xs text-muted">需要 {{ d.perm }}</p>
       </a></li>
       {% endfor %}
       {% if group == "售後" and show_ai %}
       <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:ai-accuracy' %}">
         <p class="font-medium">AI 分類準確率</p>
         <p class="mt-1 text-sm text-base-content/70">客服採納或修改 AI 建議的比例、信心分數和正確率的關係。</p>
-        <p class="mt-2 text-xs text-base-content/50">需要 ai.report.view</p>
+        <p class="mt-2 text-xs text-muted">需要 ai.report.view</p>
       </a></li>
       {% endif %}
     </ul>

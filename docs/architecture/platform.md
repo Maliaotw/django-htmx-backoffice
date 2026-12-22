@@ -124,6 +124,9 @@ def flag_overdue(self):
 
 啟動方式：`docker/entrypoint.sh` 的 `beat` 角色用 `-S backoffice.platform.tasks.schedule:SettingsScheduler`；`Procfile.all-in-one` 讓 worker 用 `-B --scheduler ...SettingsScheduler` 一起跑 beat。
 
+
+每個任務的執行日誌（任務裡用 `logging` 寫的內容）分三層存，見[任務執行日誌](task-logs.md)。
+
 ## 通知中心（`platform/notifications`）
 
 - 通知類型要先在 `registry.py` 用 `notification_type()` 宣告；`notify()` 碰到沒宣告的類型丟 `KeyError`。

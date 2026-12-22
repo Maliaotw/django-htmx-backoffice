@@ -3,7 +3,7 @@
 {% block body %}
 <main id="main" class="grid min-h-screen place-items-center p-6">
   <div class="max-w-md text-center">
-    <p class="text-5xl font-bold text-base-content/30">403</p>
+    <p class="text-5xl font-bold text-muted">403</p>
     <h1 class="mt-2 text-xl font-semibold">你沒有權限看這一頁</h1>
     {% if not code %}<p class="mt-2 text-base-content/70">{{ message }}</p>{% endif %}
     {% if code %}<p class="mt-1 text-sm">需要的權限碼：<code>{{ code }}</code>，可以請主管幫你加入有這個碼的角色。</p>{% endif %}

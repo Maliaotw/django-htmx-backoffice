@@ -10,7 +10,7 @@
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
   <input type="hidden" name="tab" value="{{ tab }}">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋訂單編號、客戶姓名或 Email"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋訂單編號、客戶姓名或 Email"></label>
   {% for f in filters %}
     <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
       <option value="">全部{{ f.label }}</option>
@@ -48,7 +48,7 @@
     {% else %}<c-empty title="還沒有訂單">訂單來自前台下單與示範資料；手動建單在第 2 期。</c-empty>{% endif %}
   </div>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

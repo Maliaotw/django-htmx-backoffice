@@ -150,9 +150,20 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 # 文件站（mkdocs build 的輸出），由 /docs/ 提供；見 docs/guides/writing-docs.md
 DOCS_SITE_DIR = Path(os.environ.get("DOCS_SITE_DIR", BASE_DIR / "site"))
+# 任務的完整日誌（gzip 分段）。不放在 MEDIA_ROOT 底下，開發模式也不會被 /media/ 直接公開；
+# 下載一律經過任務中心的 view 檢查權限。
+# 正式環境可以換成 S3／R2 的 storage backend（見 docs/architecture/task-logs.md）。
+TASK_LOG_ROOT = Path(os.environ.get("TASK_LOG_ROOT", BASE_DIR / "var"))
+TASKLOG_STORAGE = {
+    "BACKEND": "django.core.files.storage.FileSystemStorage",
+    "OPTIONS": {"location": TASK_LOG_ROOT},
+}
+# 執行中的即時尾段放哪：redis（REDIS_URL）或 memory（同一個程序內，測試用）
+TASK_LOG_LIVE_BACKEND = os.environ.get("TASK_LOG_LIVE_BACKEND", "redis")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    "tasklogs": TASKLOG_STORAGE,
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

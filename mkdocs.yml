@@ -73,6 +73,7 @@ extra:
     - portal:ticket-detail
     - portal:contact
     - console:tickets:detail
+    - console:tasks:detail
     - console:orders:detail
     - console:orders:create
     - console:customers:detail
@@ -137,6 +138,7 @@ nav:
           - manual/console/reports.md
           - manual/console/dataio.md
           - manual/console/tasks.md
+          - manual/console/task-detail.md
           - manual/console/notifications.md
           - manual/console/api-docs.md
           - manual/console/people.md
@@ -156,7 +158,9 @@ nav:
       - 權限與資料範圍: architecture/permissions.md
       - 業務模組: architecture/modules.md
       - 平台功能: architecture/platform.md
+      - 任務執行日誌: architecture/task-logs.md
       - 前端與 htmx 模式: architecture/frontend.md
+      - 並發控制: architecture/concurrency.md
   - 開發:
       - guides/development.md
       - 測試: guides/testing.md
@@ -175,6 +179,7 @@ nav:
       - adr/0007-docs-site-in-repo.md
       - adr/0008-rabbitmq-broker.md
       - adr/0009-ai-svc-fastapi.md
+      - adr/0010-task-log-tiers.md
   - 附錄:
       - appendix/glossary.md
       - appendix/errors.md

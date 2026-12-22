@@ -1,9 +1,9 @@
 <div id="contact" class="space-y-1 text-sm">
-  <p><span class="text-base-content/60">手機</span> <span class="font-mono">{{ contact.phone|default:"—" }}</span></p>
-  <p><span class="text-base-content/60">Email</span> {{ contact.email|default:"—" }}</p>
-  <p><span class="text-base-content/60">地址</span> {{ contact.address|default:"—" }}</p>
+  <p><span class="text-muted">手機</span> <span class="font-mono">{{ contact.phone|default:"—" }}</span></p>
+  <p><span class="text-muted">Email</span> {{ contact.email|default:"—" }}</p>
+  <p><span class="text-muted">地址</span> {{ contact.address|default:"—" }}</p>
   {% if contact.masked %}
     {% if can_reveal %}<button class="btn btn-ghost btn-xs" hx-post="{% url 'console:customers:reveal' customer.number %}" hx-target="#contact" hx-swap="outerHTML">顯示全文（會寫進稽核）</button>
-    {% else %}<p class="text-xs text-base-content/60">個資已遮罩；看全文需要 customers.pii.view。</p>{% endif %}
-  {% else %}<p class="text-xs text-warning">你正在看個資全文，這次查看已記在稽核紀錄。</p>{% endif %}
+    {% else %}<p class="text-xs text-muted">個資已遮罩；看全文需要 customers.pii.view。</p>{% endif %}
+  {% else %}<p class="text-xs text-warning-text">你正在看個資全文，這次查看已記在稽核紀錄。</p>{% endif %}
 </div>

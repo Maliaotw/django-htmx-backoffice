@@ -1,23 +1,23 @@
-{% for e in errors %}<p class="text-xs text-warning">{{ e }}</p>{% endfor %}
+{% for e in errors %}<p class="text-xs text-warning-text">{{ e }}</p>{% endfor %}
 {% if quote %}
-<p class="mt-1 text-sm">{% if customer %}{{ customer.name }} · <c-badge>{{ customer.get_tier_display }}</c-badge>{% else %}<span class="text-warning">還沒選客戶，先用一般價計算</span>{% endif %}</p>
+<p class="mt-1 text-sm">{% if customer %}{{ customer.name }} · <c-badge>{{ customer.get_tier_display }}</c-badge>{% else %}<span class="text-warning-text">還沒選客戶，先用一般價計算</span>{% endif %}</p>
 <ul class="mt-2 space-y-3">
   {% for line in quote.lines %}
   <li class="rounded-box bg-base-200 p-2 text-sm">
-    <p class="font-medium">{{ line.sku }} × {{ line.quantity }} <span class="font-mono text-xs text-base-content/60">{{ line.sku.code }}</span></p>
+    <p class="font-medium">{{ line.sku }} × {{ line.quantity }} <span class="font-mono text-xs text-muted">{{ line.sku.code }}</span></p>
     <details class="mt-1 text-xs" {% if line.steps %}open{% endif %}>
       <summary class="cursor-pointer text-base-content/70">為什麼是這個價</summary>
       <ol class="mt-1 space-y-0.5">
         <li>原價 {{ line.list_price|money }}</li>
         {% for s in line.steps %}<li>{{ forloop.counter }}. {{ s.rule.name }}（{{ s.rule.get_kind_display }}，{{ s.rule.discount_label }}）→ {{ s.after|money }}</li>{% endfor %}
-        {% for rule, why in line.skipped %}<li class="text-base-content/60">沒套用「{{ rule.name }}」：{{ why }}</li>{% endfor %}
-        {% if not line.steps and not line.skipped %}<li class="text-base-content/60">沒有符合的價格規則</li>{% endif %}
+        {% for rule, why in line.skipped %}<li class="text-muted">沒套用「{{ rule.name }}」：{{ why }}</li>{% endfor %}
+        {% if not line.steps and not line.skipped %}<li class="text-muted">沒有符合的價格規則</li>{% endif %}
       </ol>
     </details>
     <p class="mt-1 flex items-baseline gap-2">
-      {% if line.steps %}<s class="text-xs text-base-content/50 tabular-nums">{{ line.list_price|money }}</s>{% endif %}
+      {% if line.steps %}<s class="text-xs text-muted tabular-nums">{{ line.list_price|money }}</s>{% endif %}
       <span class="ml-auto font-semibold tabular-nums">{{ line.unit_price|money }} × {{ line.quantity }} = {{ line.line_total|money }}</span></p>
-    <p class="text-xs {% if line.available < line.quantity %}text-error{% else %}text-base-content/60{% endif %}">{{ warehouse.name|default:"出貨倉" }}可用 {{ line.available }}{% if line.available < line.quantity %}，不夠出貨{% endif %}</p>
+    <p class="text-xs {% if line.available < line.quantity %}text-error{% else %}text-muted{% endif %}">{{ warehouse.name|default:"出貨倉" }}可用 {{ line.available }}{% if line.available < line.quantity %}，不夠出貨{% endif %}</p>
     {% if show_cost and line.below_cost %}<p role="alert" class="text-xs text-error">低於成本 {{ line.sku.cost|money }}</p>{% endif %}
   </li>
   {% endfor %}
@@ -32,5 +32,5 @@
   <dt>運費</dt><dd class="text-right tabular-nums">{% if quote.shipping_fee %}{{ quote.shipping_fee|money }}{% else %}免運{% endif %}</dd>
   <dt class="font-semibold">總計</dt><dd class="text-right text-lg font-semibold tabular-nums">{{ quote.total|money }}</dd>
 </dl>
-<p class="mt-1 text-xs text-base-content/60">滿 {{ quote.free_shipping_over|money }} 免運。建立訂單時會用當下的規則再算一次。</p>
-{% elif not errors %}<p class="text-sm text-base-content/60">選客戶、填品項後會算出價格，並寫出為什麼是這個價。</p>{% endif %}
+<p class="mt-1 text-xs text-muted">滿 {{ quote.free_shipping_over|money }} 免運。建立訂單時會用當下的規則再算一次。</p>
+{% elif not errors %}<p class="text-sm text-muted">選客戶、填品項後會算出價格，並寫出為什麼是這個價。</p>{% endif %}

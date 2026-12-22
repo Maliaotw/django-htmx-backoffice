@@ -9,7 +9,7 @@
 </c-page-header>
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
   {% for f in filters %}
     {% if f.name == "low" or f.name == "transit" %}
     <label class="label cursor-pointer gap-1 text-sm"><input type="checkbox" class="checkbox checkbox-sm" name="{{ f.name }}" value="1" {% if "1" in selected|get_item:f.name %}checked{% endif %}>{{ f.label }}</label>
@@ -38,13 +38,13 @@
       <tbody>
         {% for lv in rows %}
         <tr>
-          <td><span class="font-medium">{{ lv.sku.product.name }}</span>{% if lv.sku.options %} <span class="text-xs text-base-content/60">{{ lv.sku.options_label }}</span>{% endif %}
-            <div class="font-mono text-xs text-base-content/60"><a class="link link-hover" href="{% url 'console:stock:movements' %}?sku={{ lv.sku.code }}">{{ lv.sku.code }}</a></div></td>
+          <td><span class="font-medium">{{ lv.sku.product.name }}</span>{% if lv.sku.options %} <span class="text-xs text-muted">{{ lv.sku.options_label }}</span>{% endif %}
+            <div class="font-mono text-xs text-muted"><a class="link link-hover" href="{% url 'console:stock:movements' %}?sku={{ lv.sku.code }}">{{ lv.sku.code }}</a></div></td>
           <td class="text-sm">{{ lv.warehouse.name }}{% if lv.warehouse.kind == "defect" %} <c-badge tone="warning">不可售</c-badge>{% endif %}</td>
           <td class="text-right tabular-nums">{{ lv.on_hand }}</td>
           <td class="text-right tabular-nums">{{ lv.reserved }}</td>
           <td class="text-right tabular-nums {% if lv.is_low %}font-semibold text-error{% endif %}">{{ lv.available }}{% if lv.is_low %} <c-badge tone="error">低庫存</c-badge>{% endif %}</td>
-          <td class="text-right tabular-nums">{% if lv.in_transit %}{{ lv.in_transit }}{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
+          <td class="text-right tabular-nums">{% if lv.in_transit %}{{ lv.in_transit }}{% else %}<span class="text-muted">0</span>{% endif %}</td>
           <td class="text-right tabular-nums">{{ lv.safety_stock }}</td>
           {% if can_adjust or can_transfer %}
           <td class="whitespace-nowrap text-right">
@@ -61,7 +61,7 @@
     {% else %}<c-empty title="還沒有庫存資料">進貨單收貨入庫後，這裡就會出現庫存。</c-empty>{% endif %}
   </div>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

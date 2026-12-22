@@ -73,9 +73,40 @@
   --noise: 0;
 }
 
+/* 用途色：不用透明度臨時調淡（/60、/20），每個用途有自己的顏色，對比在這裡就算好。
+   亮暗各一組，對比數字（對 base-100）寫在旁邊；改值後跑 tests/test_contrast.py。 */
+:root, [data-theme="shop-light"] {
+  --bo-muted: oklch(50% 0.02 240);          /* 次要文字 5.9:1 */
+  --bo-field: oklch(62% 0.015 240);         /* 欄位框線 3.6:1 */
+  --bo-warning-text: oklch(52% 0.13 60);    /* 黃色狀態的文字 5.6:1 */
+  --bo-chart-2: oklch(55% 0.02 240);        /* 圖表第二色：冷灰 4.8:1 */
+  --bo-chart-3: oklch(58% 0.1 190);         /* 圖表第三色：淺青 4.0:1 */
+}
+[data-theme="shop-dark"] {
+  --bo-muted: oklch(72% 0.012 240);         /* 6.3:1 */
+  --bo-field: oklch(58% 0.015 240);         /* 3.6:1 */
+  --bo-warning-text: oklch(80% 0.14 75);    /* 8.2:1 */
+  --bo-chart-2: oklch(70% 0.02 240);        /* 5.8:1 */
+  --bo-chart-3: oklch(78% 0.1 190);         /* 8.1:1 */
+}
+
+@theme inline {
+  --color-muted: var(--bo-muted);
+  --color-field: var(--bo-field);
+  --color-warning-text: var(--bo-warning-text);
+}
+
 @theme {
   --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
 }
+
+/* DaisyUI 預設的表頭（60% 透明）與欄位框線（20% 透明）對比不夠，改用上面的用途色。
+   這幾條不在 layer 裡，會蓋過 DaisyUI；聚焦時讓 DaisyUI 換成深色外框。 */
+.table :where(thead, tfoot) { color: var(--bo-muted); }
+:is(.input, .select, .textarea):not(:focus, :focus-within) { --input-color: var(--bo-field); }
+/* checkbox／radio 只換框線色，不動 --input-color（DaisyUI 拿它當勾選後的底色和焦點外框色） */
+:is(.checkbox:not(.checkbox-primary, .checkbox-secondary, .checkbox-accent, .checkbox-neutral, .checkbox-info, .checkbox-success, .checkbox-warning, .checkbox-error),
+.radio:not(.radio-primary, .radio-secondary, .radio-accent, .radio-neutral, .radio-info, .radio-success, .radio-warning, .radio-error)) { border-color: var(--bo-field); }
 
 html { scroll-padding-top: 4rem; scroll-padding-bottom: 5rem; }
 body { line-height: 1.6; font-size: 14px; }
@@ -87,3 +118,44 @@ body { line-height: 1.6; font-size: 14px; }
 @media (min-width: 1024px) {
   @view-transition { navigation: auto; }
 }
+
+/* 載入提示：htmx 請求進行中（元素帶 htmx-request），頂端出現細進度條、送出鈕轉圈。
+   延遲 300 ms 才顯示，快的請求不會閃；輪詢（hx-trigger 含 every）不算。
+   只靠 CSS，元素被換掉時提示自己消失，不會卡住。 */
+html:has(.htmx-request:not([hx-trigger*="every"]))::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--color-info), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: bo-loading-bar 1.1s ease-in-out infinite, bo-fade-in 0s 300ms both;
+}
+:is(.btn.htmx-request, form.htmx-request :is(button[type="submit"], button:not([type]))) {
+  position: relative;
+  pointer-events: none;
+  animation: bo-hide-label 0s 300ms both;
+}
+/* 轉圈蓋在按鈕正中間、絕對定位，不會把按鈕撐寬；300 ms 後字變透明、圈圈出現 */
+:is(.btn.htmx-request, form.htmx-request :is(button[type="submit"], button:not([type])))::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1em;
+  height: 1em;
+  margin: -0.5em 0 0 -0.5em;
+  border: 2px solid var(--btn-fg, var(--color-base-content));
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: bo-spin 0.7s linear infinite, bo-fade-in 0s 300ms both;
+}
+@keyframes bo-hide-label { to { color: transparent; } }
+@keyframes bo-loading-bar { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@keyframes bo-spin { to { transform: rotate(1turn); } }
+@keyframes bo-fade-in { from { visibility: hidden; } to { visibility: visible; } }
+
+/* 登入頁左側品牌面板：亮色用實心主色；暗色改深青底，不要整片亮青刺眼 */
+.bo-brand-panel { background: var(--color-primary); color: var(--color-primary-content); }
+[data-theme="shop-dark"] .bo-brand-panel { background: oklch(30% 0.045 200); color: var(--color-base-content); }

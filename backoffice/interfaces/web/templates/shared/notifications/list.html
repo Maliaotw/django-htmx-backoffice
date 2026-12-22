@@ -31,7 +31,7 @@
         <div class="min-w-0 flex-1">
           <p class="font-medium">{% if not n.is_read %}<span class="mr-1 inline-block size-2 rounded-full bg-primary" aria-label="未讀"></span>{% endif %}{{ n.title }}</p>
           <p class="text-sm text-base-content/70">{{ n.body }}</p>
-          <p class="text-xs text-base-content/60">{{ type_labels|get_item:n.type }} · {{ n.created_at|date:"Y/m/d H:i" }}{% if n.url %} · <a class="link" href="{{ n.url }}">{% if "/download/" in n.url %}下載檔案{% else %}前往{% endif %}</a>{% endif %}</p>
+          <p class="text-xs text-muted">{{ type_labels|get_item:n.type }} · {{ n.created_at|date:"Y/m/d H:i" }}{% if n.url %} · <a class="link" href="{{ n.url }}">{% if "/download/" in n.url %}下載檔案{% else %}前往{% endif %}</a>{% endif %}</p>
         </div>
       </li>
       {% endfor %}
@@ -39,7 +39,7 @@
     {% elif active_filters %}<c-no-results />
     {% else %}<c-empty title="沒有通知">任務完成、權限變更時會在這裡通知你。</c-empty>{% endif %}
   </form>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}
