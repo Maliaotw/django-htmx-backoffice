@@ -137,8 +137,15 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet
 | --- | --- |
 | `PATCH /tickets/{ticket_id}`、`POST /tickets/{ticket_id}/assign`、`request-info`、`approve`、`reject`、`close` | 必填 |
 | `PATCH /price-rules/{price_rule_id}` | 必填 |
+| `PATCH /skus/{sku_id}` | 必填（純樂觀鎖，見下方） |
 | `POST /tickets/{ticket_id}/ai-suggestion/review` | 選填 |
 | `POST /purchase-orders/{purchase_order_id}/receive` | 選填 |
+
+工單、價格規則、進貨單是「先 `select_for_update()` 鎖住那一列，再比對版本」：比對和寫入之間還要做狀態轉換等判斷。
+SKU 是純樂觀鎖：`catalog.services.update_sku()` 不鎖列，直接
+`UPDATE ... SET ..., version = version + 1 WHERE id = ? AND version = <If-Match>`，影響 0 筆就丟 `StaleVersion`（412）。
+衝突少、使用者會在畫面上編輯很久的資料適合這種做法；後台商品編輯頁也用隱藏欄位帶版本，存檔時比對。
+批次上下架不比版本，但會把版本加 1，讓開著舊編輯畫面的人存檔時知道資料變了。
 
 ## 冪等：Idempotency-Key
 

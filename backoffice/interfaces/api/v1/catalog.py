@@ -4,10 +4,11 @@ from rest_framework import mixins, serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from backoffice.domain.catalog import selectors
+from backoffice.domain.catalog import selectors, services
 from backoffice.domain.catalog.models import SKU
+from backoffice.foundation.core.exceptions import DomainError
 
-from ..common import MoneyField
+from ..common import IF_MATCH, MoneyField, expected_version, with_etag
 from .base import BaseViewSet
 
 
@@ -54,6 +55,7 @@ class SkuOut(serializers.ModelSerializer):
             "cost",
             "status",
             "is_active",
+            "version",
         ]
 
     def to_representation(self, instance):
@@ -63,10 +65,22 @@ class SkuOut(serializers.ModelSerializer):
         return data
 
 
-class SkuViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet):
+class SkuPatchIn(serializers.Serializer):
+    name = serializers.CharField(max_length=200, required=False, help_text="商品名稱（同商品的 SKU 共用）")
+    list_price = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    cost = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    status = serializers.ChoiceField(choices=SKU.Status.choices, required=False)
+    barcode = serializers.CharField(max_length=32, required=False, allow_blank=True)
+
+
+class SkuViewSet(mixins.ListModelMixin, BaseViewSet):
     serializer_class = SkuOut
     lookup_url_kwarg = "sku_id"
-    required_perms = {"list": "catalog.sku.view", "retrieve": "catalog.sku.view"}
+    required_perms = {
+        "list": "catalog.sku.view",
+        "retrieve": "catalog.sku.view",
+        "partial_update": "catalog.sku.edit",
+    }
     api_tag = "catalog"
 
     def get_queryset(self):
@@ -98,6 +112,29 @@ class SkuViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet):
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
 
-    @extend_schema(summary="單一 SKU", operation_id="getSku")
+    def _respond(self, sku):
+        return with_etag(Response(self.get_serializer(sku).data), sku.version)
+
+    @extend_schema(summary="單一 SKU（回 ETag）", operation_id="getSku")
     def retrieve(self, request, *args, **kwargs):
-        return super().retrieve(request, *args, **kwargs)
+        return self._respond(self.get_object())
+
+    @extend_schema(
+        summary="修改 SKU（要 If-Match）；版本不符回 412。樂觀鎖：不鎖列，用版本條件更新",
+        request=SkuPatchIn,
+        responses=SkuOut,
+        parameters=[IF_MATCH],
+        operation_id="updateSku",
+    )
+    def partial_update(self, request, sku_id=None):
+        sku = self.get_object()
+        version = expected_version(request)
+        body = SkuPatchIn(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            sku = services.update_sku(request.user, sku, expected_version=version, **body.validated_data)
+        except ValueError as exc:
+            if isinstance(exc, DomainError):  # StaleVersion 交給例外處理回 412
+                raise
+            raise serializers.ValidationError({"non_field_errors": [str(exc)]}) from exc
+        return self._respond(selectors.skus().get(pk=sku.pk))

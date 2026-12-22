@@ -10,7 +10,7 @@ from backoffice.domain.catalog.models import SKU, Category
 from backoffice.domain.inventory import selectors as inventory
 from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.permissions import has_perm
-from backoffice.foundation.core.exceptions import DomainError
+from backoffice.foundation.core.exceptions import DomainError, StaleVersion
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.interfaces.web.shared.htmx import (
     BatchActionView,
@@ -112,13 +112,14 @@ class ProductEditView(RequiredPermMixin, View):
             "barcode": sku.barcode,
         }
 
-    def render_page(self, request, sku, form, status=200):
+    def render_page(self, request, sku, form, status=200, form_version=None):
         return render(
             request,
             self.template_name,
             {
                 "sku": sku,
                 "form": form,
+                "form_version": form_version,
                 "can_edit": has_perm(request.user, "catalog.sku.edit"),
                 "can_view_cost": selectors.can_view_cost(request.user),
                 "siblings": sku.product.skus.all(),
@@ -144,6 +145,8 @@ class ProductEditView(RequiredPermMixin, View):
 
             raise MissingPermission("catalog.sku.edit")
         form = SkuEditForm(request.POST, can_view_cost=selectors.can_view_cost(request.user))
+        raw = request.POST.get("version", "")
+        version = int(raw) if raw.isdigit() else None
         if form.is_valid():
             d = form.cleaned_data
             try:
@@ -156,15 +159,20 @@ class ProductEditView(RequiredPermMixin, View):
                     cost=d.get("cost"),
                     status=d["status"],
                     barcode=d["barcode"],
+                    expected_version=version,
                 )
-            except DomainError as exc:
+            except StaleVersion as exc:
+                # 保留使用者打的內容和舊版本號：要先重新整理看到別人的修改，才能再存
+                form.add_error(None, f"{exc}，請重新整理看過最新內容再改")
+                return self.render_page(request, self.get_sku(code), form, status=422, form_version=version)
+            except (DomainError, ValueError) as exc:
                 form.add_error(None, str(exc))
             else:
                 if request.headers.get("HX-Request"):
                     response = self.render_page(request, self.get_sku(code), form)
                     return trigger(response, {"toast": toast("已儲存")})
                 return redirect("console:products:edit", code=code)
-        return self.render_page(request, sku, form, status=422)
+        return self.render_page(request, sku, form, status=422, form_version=version)
 
 
 class ProductBatchView(BatchActionView):

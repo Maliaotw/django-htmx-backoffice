@@ -2747,7 +2747,7 @@
         "/skus/{sku_id}": {
             "get": {
                 "operationId": "getSku",
-                "summary": "單一 SKU",
+                "summary": "單一 SKU（回 ETag）",
                 "parameters": [
                     {
                         "in": "path",
@@ -2783,6 +2783,73 @@
                     }
                 },
                 "x-permission": "catalog.sku.view"
+            },
+            "patch": {
+                "operationId": "updateSku",
+                "summary": "修改 SKU（要 If-Match）；版本不符回 412。樂觀鎖：不鎖列，用版本條件更新",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "取自 GET 的 ETag",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "sku_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f-]{36}$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "catalog"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSkuPatchInRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSkuPatchInRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedSkuPatchInRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SkuOut"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-permission": "catalog.sku.edit"
             }
         },
         "/stock-adjustments": {
@@ -6093,6 +6160,34 @@
                     }
                 }
             },
+            "PatchedSkuPatchInRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "商品名稱（同商品的 SKU 共用）",
+                        "maxLength": 200
+                    },
+                    "list_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+                    },
+                    "cost": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/SkuStatusEnum"
+                    },
+                    "barcode": {
+                        "type": "string",
+                        "maxLength": 32
+                    }
+                }
+            },
             "PatchedTicketPatchInRequest": {
                 "type": "object",
                 "properties": {
@@ -7523,6 +7618,12 @@
                     },
                     "is_active": {
                         "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "maximum": 2147483647,
+                        "minimum": 0,
+                        "title": "版本"
                     }
                 },
                 "required": [
