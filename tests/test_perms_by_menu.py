@@ -1,5 +1,7 @@
 """權限碼依左側選單分組：「我的權限」、角色頁、權限矩陣共用 catalog.group_by_menu。"""
 
+import re
+
 import pytest
 
 from backoffice.foundation.core import catalog, registry
@@ -53,3 +55,20 @@ def test_profile_roles_and_matrix_group_by_menu(client, demo):
         "/superadmin/permissions/?category=tasks", HTTP_HX_REQUEST="true", HTTP_HX_TARGET="matrix-body"
     ).content.decode()
     assert "平台 › 任務中心" in tasks and "accounts.user.view" not in tasks
+
+
+def test_profile_page_uses_tabs(client, demo):
+    """個人資料頁設定多，用分頁籤分開；網址 ?tab= 決定一開始顯示哪一頁，其他面板先加 hidden。"""
+    login_as(client, demo["manager"])
+    html = client.get("/console/me/").content.decode()
+    for label in ("基本資料", "通知偏好", "我的權限", "登入與安全"):
+        assert f">{label}</a>" in html
+
+    def hidden(page, key):
+        tag = re.search(rf'<div role="tabpanel" id="panel-{key}"[^>]*>', page).group(0)
+        return re.search(r"\shidden(\s|>)", tag) is not None
+
+    assert not hidden(html, "profile") and hidden(html, "permissions") and hidden(html, "security")
+    html = client.get("/console/me/?tab=permissions").content.decode()
+    assert hidden(html, "profile") and not hidden(html, "permissions")
+    assert client.get("/console/me/?tab=nope").status_code == 200

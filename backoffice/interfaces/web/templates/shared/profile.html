@@ -2,7 +2,17 @@
 {% block title %}個人資料{% endblock %}
 {% block content %}
 <c-page-header title="個人資料與權限" subtitle="{{ request.user.email }} · {{ request.user.get_kind_display }}{% if request.user.department %} · {{ request.user.department }}{% endif %}" />
-<div class="grid gap-4 lg:grid-cols-2">
+{# 分頁籤：網址帶 ?tab=，伺服器先把目前分頁之外的面板加 hidden（不靠 JS 也正確），Alpine 再接手切換不重新載入。
+   登入裝置、雙重驗證之類的帳號安全設定放進「登入與安全」分頁。 #}
+<div x-data="{ tab: '{{ tab }}' }">
+<div role="tablist" class="tabs tabs-border mb-4 overflow-x-auto" aria-label="個人資料分頁">
+  {% for key, label in profile_tabs %}<a role="tab" id="tab-{{ key }}" href="?tab={{ key }}" aria-controls="panel-{{ key }}"
+     class="tab whitespace-nowrap {% if key == tab %}tab-active{% endif %}" :class="tab === '{{ key }}' && 'tab-active'"
+     aria-selected="{% if key == tab %}true{% else %}false{% endif %}" :aria-selected="(tab === '{{ key }}').toString()"
+     @click.prevent="tab = '{{ key }}'; history.replaceState(null, '', '?tab={{ key }}')">{{ label }}</a>{% endfor %}
+</div>
+
+<div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" class="grid gap-4 lg:grid-cols-2" {% if tab != "profile" %}hidden{% endif %} :hidden="tab !== 'profile'">
   {% partialdef profile inline %}
   <section id="profile-card" class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">基本資料</h2>
@@ -27,6 +37,9 @@
   </section>
   {% endpartialdef %}
   {% endif %}
+</div>
+
+<div role="tabpanel" id="panel-security" aria-labelledby="tab-security" class="grid gap-4 lg:grid-cols-2" {% if tab != "security" %}hidden{% endif %} :hidden="tab !== 'security'">
   {% partialdef password inline %}
   <section id="password-card" class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">修改密碼</h2>
@@ -37,8 +50,12 @@
     </form>
   </section>
   {% endpartialdef %}
+</div>
+
+<div role="tabpanel" id="panel-notifications" aria-labelledby="tab-notifications" {% if tab != "notifications" %}hidden{% endif %} :hidden="tab !== 'notifications'">
   <section class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">通知偏好</h2>
+    <p class="mt-1 text-xs text-muted">站內通知一定會收到；Email 等其他管道可以自己選。</p>
     <form hx-post="{{ request.path }}" hx-swap="none">{% csrf_token %}
       <input type="hidden" name="section" value="notifications">
       <table class="table table-sm"><thead><tr><th scope="col">類型</th>{% for key, label in channels.items %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
@@ -47,10 +64,14 @@
       <button class="btn btn-sm mt-2">儲存偏好</button>
     </form>
   </section>
+</div>
+
+<div role="tabpanel" id="panel-permissions" aria-labelledby="tab-permissions" {% if tab != "permissions" %}hidden{% endif %} :hidden="tab !== 'permissions'">
   <section class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">我的權限</h2>
     <p class="text-sm text-muted">角色：{% for r in roles %}{{ r.name }}{% if not forloop.last %}、{% endif %}{% empty %}{% if request.user.is_superadmin %}超級管理員（不使用一般角色）{% else %}無{% endif %}{% endfor %}。依左側選單分組，每一列是那個選單裡你能做的事。</p>
     {% include "shared/_perms_by_menu.html" with sections=my_perm_sections %}
   </section>
+</div>
 </div>
 {% endblock %}
