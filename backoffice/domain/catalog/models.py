@@ -65,6 +65,7 @@ class SKU(SoftDeleteModel):
     status = models.CharField(
         "狀態", max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True
     )
+    version = models.PositiveIntegerField("版本", default=1)  # 樂觀鎖：每次修改加 1，API 當 ETag
 
     class Meta:
         ordering = ["code"]
