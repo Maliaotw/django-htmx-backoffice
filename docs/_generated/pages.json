@@ -1240,6 +1240,26 @@
     "feature": ""
   },
   {
+    "url_name": "portal:password-reset",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/password-reset/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "portal:password-reset-confirm",
+    "realm": "portal",
+    "realm_label": "前台",
+    "route": "/accounts/password-reset/<uidb64>/<token>/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
     "url_name": "portal:profile",
     "realm": "portal",
     "realm_label": "前台",

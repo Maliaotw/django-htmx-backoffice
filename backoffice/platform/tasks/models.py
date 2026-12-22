@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 from backoffice.foundation.core.ids import uuid7
 
@@ -66,6 +67,19 @@ class TaskRun(models.Model):
 
     def __str__(self):
         return self.display_name
+
+    @cached_property
+    def result_file_present(self) -> bool:
+        """結果檔真的還在 storage 裡。
+
+        欄位有值不代表檔案還在：本機磁碟的服務（例如示範站）重新部署或重啟後檔案會被清掉。
+        """
+        if not self.result_file:
+            return False
+        try:
+            return self.result_file.storage.exists(self.result_file.name)
+        except Exception:  # storage 連不上時當成不在，畫面改顯示說明而不是錯誤頁
+            return False
 
     @property
     def is_active(self) -> bool:

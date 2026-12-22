@@ -158,9 +158,20 @@ def result_expires_at(run: TaskRun):
     return run.finished_at + datetime.timedelta(days=setting("tasks.result_retention_days"))
 
 
-def result_available(run: TaskRun) -> bool:
+def result_state(run: TaskRun) -> str:
+    """結果檔的狀態：none（沒有）、expired（過了保留期限）、missing（紀錄有、檔案不在了）、ok。"""
+    if not run.result_file:
+        return "none"
     expires = result_expires_at(run)
-    return bool(run.result_file) and expires is not None and expires > timezone.now()
+    if expires is None or expires <= timezone.now():
+        return "expired"
+    if not run.result_file_present:
+        return "missing"
+    return "ok"
+
+
+def result_available(run: TaskRun) -> bool:
+    return result_state(run) == "ok"
 
 
 QUEUED_LOST = "服務重新啟動或佇列被清空，這個任務排隊後一直沒有開始；請按重試。"

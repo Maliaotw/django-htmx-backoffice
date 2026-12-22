@@ -11,6 +11,16 @@ urlpatterns = [
     path("accounts/login/", auth_views.LoginView.as_view(), name="login"),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("accounts/register/", auth_views.RegisterView.as_view(), name="register"),
+    path(
+        "accounts/password-reset/",
+        auth_views.PasswordResetRequestView.as_view(),
+        name="password-reset",
+    ),
+    path(
+        "accounts/password-reset/<uidb64>/<token>/",
+        auth_views.PasswordResetConfirmView.as_view(),
+        name="password-reset-confirm",
+    ),
     path("accounts/handoff/", auth_views.HandoffView.as_view(), name="handoff"),
     path("accounts/demo-login/<slug:key>/", auth_views.DemoLoginView.as_view(), name="demo-login"),
     path("me/", views.MemberHomeView.as_view(), name="me"),

@@ -88,6 +88,10 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 從 `X-Forwarded-For` 最右邊那段取用戶端 IP（登入防護、API 限流、稽核的 IP 都用它，見 `foundation/core/net.py`）。
 自己架在別的代理後面時，依實際層數設這個環境變數；直接對外（沒有代理）設 0。
 
+`EMAIL_BACKEND` 沒設，信件（通知、忘記密碼）只印在主控台。示範站刻意不接寄信服務：示範帳號的重設密碼連結直接顯示在畫面上。
+正式環境要真的寄信時，在 `config/settings` 的 `MAILERS["default"]` 換成 SMTP 或寄信服務的 backend 並加上帳號設定，
+`DEFAULT_FROM_EMAIL` 設成寄件人。
+
 ### Neon PostgreSQL
 
 `render.yaml` 開頭的註解說明為什麼不用 Render 的資料庫：Render 的免費 Postgres 30 天後會刪除，所以資料庫用 Neon 免費方案。

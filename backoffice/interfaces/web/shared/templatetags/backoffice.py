@@ -74,6 +74,7 @@ def icon(name: str, cls: str = "size-4"):
 
 
 ICONS = {
+    "collapse": mark_safe('<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>'),
     "dot": mark_safe('<circle cx="12" cy="12" r="3"/>'),
     "search": mark_safe('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
     "alert": mark_safe('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
