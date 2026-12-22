@@ -361,15 +361,18 @@ def seed_tickets(rng, *, staff: dict, history_ratio: float = 0.8, limit: int | N
     depts = {d.code: d for d in Department.objects.filter(code__in=["cs", "cs-1", "cs-2"])}
     agents = {"cs-1": [staff["agent"], staff["agent3"]], "cs-2": [staff["agent2"]]}
     lead = staff["cs-lead"]
-    # 每個大分類一組可用的已送達訂單行
-    delivered = (
-        OrderLine.objects.filter(order__status=Order.Status.COMPLETED, order__customer__user__isnull=True)
-        .select_related("order__customer", "sku__product__category__parent")
-        .order_by("order__placed_at")
-    )
-    pools: dict[str, list] = defaultdict(list)
-    for line in delivered.filter(order__placed_at__gte=now - timedelta(days=75)):
-        pools[line.sku.product.category.parent.code].append(line)
+    # 每個大分類一組可用的已送達訂單行。只放 id：近 75 天約 7,700 行，
+    # 整批載入模型（連同訂單、客戶、商品、分類）會讓重置多吃約 60 MB，
+    # 在 Render 免費方案 512 MB 的容器裡會超量；抽中的那一行再查出來。
+    delivered = OrderLine.objects.filter(
+        order__status=Order.Status.COMPLETED,
+        order__customer__user__isnull=True,
+        order__placed_at__gte=now - timedelta(days=75),
+    ).order_by("order__placed_at")
+    pools: dict[str, list[int]] = defaultdict(list)
+    for line_id, category in delivered.values_list("id", "sku__product__category__parent__code").iterator():
+        pools[category].append(line_id)
+    lines = OrderLine.objects.select_related("order__customer", "sku__product__category__parent")
     client = FakeLLMClient()
     types = [t for t, _ in Ticket.Type.choices]
     n_history = int(len(data) * history_ratio)
@@ -377,7 +380,7 @@ def seed_tickets(rng, *, staff: dict, history_ratio: float = 0.8, limit: int | N
     created = 0
     for i, item in enumerate(data):
         pool = pools.get(item["category"]) or next(iter(pools.values()))
-        line = pool[rng.randrange(len(pool))]
+        line = lines.get(pk=pool[rng.randrange(len(pool))])
         order = line.order
         history = i < n_history
         if history:

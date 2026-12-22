@@ -99,9 +99,11 @@ jobs:
           docker compose exec -T web python -c "import urllib.request,json; print(json.load(urllib.request.urlopen('http://ai-svc:8100/readyz')))"
           docker compose exec -T web python -c "import urllib.request; print(urllib.request.urlopen('http://ai-svc:8100/metrics').read().decode())" | grep ai_svc_requests_total
           docker compose exec -T web python manage.py shell -c "from backoffice.platform.ai.models import AICall; c = AICall.objects.filter(provider='ai-svc', status='ok').count(); print('ai-svc 呼叫', c); assert c > 0"
-      - name: Render 用的單一容器模式（web + worker + beat 一起）也要能起來並撐 30 秒
+      - name: Render 用的單一容器模式（web + worker + beat + ai-svc 一起）在 512 MB 上限內起得來、撐得過重置示範資料
         run: |
-          docker run -d --name all-in-one --network django-htmx-backoffice_default -p 8001:8001 \
+          # 跟 Render 免費方案一樣限制 512 MB、不給 swap：超過就會被 OOM 砍程序（Render 會整個重啟）
+          docker run -d --name all-in-one --memory 512m --memory-swap 512m \
+            --network django-htmx-backoffice_default -p 8001:8001 \
             -e PORT=8001 -e DATABASE_URL=postgres://backoffice:backoffice@db:5432/backoffice \
             -e REDIS_URL=redis://redis:6379/5 -e SECRET_KEY=ci-all-in-one-secret-key-not-for-production \
             -e ENVIRONMENT=demo -e DEMO_MODE=1 -e ALLOWED_HOSTS=localhost -e SECURE_COOKIES=0 \
@@ -115,6 +117,15 @@ jobs:
           docker logs all-in-one 2>&1 | grep -q "celery@.* ready" || docker logs all-in-one 2>&1 | grep -q "beat: Starting"
           docker exec all-in-one python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8100/healthz').read())"
           docker exec all-in-one python scripts/process_memory.py
+          # 最吃記憶體的情境：店長一邊瀏覽，超管一邊手動重置示範資料（重置在 Celery 裡重灌全部資料）
+          probe=0
+          python3 scripts/memory_probe.py http://localhost:8001 --seconds 60 || probe=$?
+          for i in $(seq 1 60); do docker logs all-in-one 2>&1 | grep -q "demo.reset.*succeeded" && break; sleep 3; done
+          docker logs all-in-one 2>&1 | grep -E "demo.reset\[|SIGKILL|signal 9|WorkerLostError|Booting worker" | tail -20
+          docker exec all-in-one python scripts/process_memory.py --fail-on-oom
+          test "$(docker inspect -f '{{.State.Running}} {{.State.OOMKilled}}' all-in-one)" = "true false"
+          test "$probe" = 0
+          docker logs all-in-one 2>&1 | grep -q "demo.reset.*succeeded"
       - name: 服務 log
         if: always()
         run: |
