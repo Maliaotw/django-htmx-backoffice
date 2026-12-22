@@ -70,7 +70,7 @@
 {% if ticket_cards %}
 <section class="mb-4" aria-labelledby="tk-h">
 <h2 id="tk-h" class="mb-2 font-semibold">售後</h2>
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
   <a href="{% url 'console:tickets:list' %}?tab=mine" class="block"><c-stat label="指派給我、還沒結案" :value="ticket_cards.mine" /></a>
   <a href="{% url 'console:tickets:list' %}?tab=unassigned" class="block"><c-stat label="還沒指派" :value="ticket_cards.unassigned" /></a>
   {% if sales %}<c-stat label="退換貨申請率" value="{% if sales.return_rate is not None %}{{ sales.return_rate }}%{% else %}—{% endif %}" hint="退換貨工單 ÷ 訂單數" />{% endif %}
