@@ -133,6 +133,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 LOGIN_URL = "/accounts/login/"
+PASSWORD_RESET_TIMEOUT = 30 * 60  # 忘記密碼的連結 30 分鐘內有效
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 # 閒置多久自動登出（秒），依入口；沒列的入口只看 SESSION_COOKIE_AGE（預設 2 週）

@@ -130,3 +130,18 @@ def test_changing_password_ends_the_other_devices(demo):
     assert a.get("/console/").status_code == 200
     assert b.get("/console/").status_code == 302
     assert LoginSession.objects.filter(user=demo["agent"], ended_at__isnull=True).count() == 1
+
+
+def test_password_reset_ends_every_device(demo, settings):
+    import re
+
+    from django.core import mail
+
+    settings.DEMO_MODE = False
+    a = _login()
+    Client().post("/accounts/password-reset/", {"email": "agent@demo.test"})
+    link = re.search(r"(/accounts/password-reset/\S+/)", mail.outbox[0].body).group(1)
+    pw = "after-reset-password-9"
+    Client().post(link, {"new_password1": pw, "new_password2": pw})
+    assert a.get("/console/").status_code == 302
+    assert not LoginSession.objects.filter(user=demo["agent"], ended_at__isnull=True).exists()
