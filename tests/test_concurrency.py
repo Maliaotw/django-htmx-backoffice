@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -103,10 +104,8 @@ def test_reserving_items_in_opposite_order_does_not_deadlock(demo, shop, north, 
         movement = original(*args, **kwargs)
         if not getattr(seen, "first_done", False):
             seen.first_done = True
-            try:
+            with contextlib.suppress(threading.BrokenBarrierError):
                 met.wait()
-            except threading.BrokenBarrierError:
-                pass
         return movement
 
     monkeypatch.setattr(inventory, "record_reserve", reserve_then_meet)
@@ -132,3 +131,27 @@ def test_reserving_items_in_opposite_order_does_not_deadlock(demo, shop, north, 
     assert results == ["ok", "ok"], results
     assert StockLevel.objects.get(sku=shop["coat"], warehouse=north).reserved == 2
     assert StockLevel.objects.get(sku=shop["tee"], warehouse=north).reserved == 2
+
+
+def test_twenty_reservations_race_at_the_stock_layer(demo, shop, north):
+    """同一件事少了訂單編號那一層排隊：20 個交易直接搶預留，只靠庫存列鎖也只能成功 1 個。"""
+    level = stock(shop["coat"], north, 1)
+    start = threading.Barrier(20, timeout=10)
+
+    @_in_thread
+    def reserve(i):
+        start.wait()
+        try:
+            with transaction.atomic():
+                inventory.record_reserve(shop["coat"], north, 1, source_type="order", source_ref=f"R{i}")
+            return "ok"
+        except Exception as exc:
+            return type(exc).__name__
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        results = list(pool.map(reserve, range(20)))
+
+    assert results.count("ok") == 1, results
+    assert results.count("DomainError") == 19, results
+    level.refresh_from_db()
+    assert (level.on_hand, level.reserved) == (1, 1)

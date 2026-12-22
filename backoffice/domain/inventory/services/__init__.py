@@ -224,8 +224,8 @@ def record_reserve_many(
 ) -> list[StockMovement]:
     """一張單的多個品項一次預留。lines 是 (sku, 數量)。
 
-    鎖的順序跟著呼叫端給的順序走：A 單「T 恤、大衣」、B 單「大衣、T 恤」同時進來，
-    兩邊各鎖住第一個再等對方 → 死結。
+    一律依 SKU 的 id 排序後才逐一上鎖：所有交易用同一個順序拿鎖，就不會出現
+    A 單「T 恤、大衣」、B 單「大衣、T 恤」各鎖住第一個再等對方的死結。
     """
     return [
         record_reserve(
@@ -237,7 +237,7 @@ def record_reserve_many(
             actor=actor,
             allow_oversell=allow_oversell,
         )
-        for sku, quantity in lines
+        for sku, quantity in sorted(lines, key=lambda line: str(line[0].pk))
     ]
 
 
