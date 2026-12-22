@@ -84,6 +84,10 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 
 `render.yaml` 沒有設定 `SECURE_COOKIES`，所以 `prod.py` 用預設的 `True`。
 
+`TRUSTED_PROXY_COUNT`（前面有幾層可信的反向代理）不用設：Render 會自動帶 `RENDER=true`，設定檔就當成 1 層，
+從 `X-Forwarded-For` 最右邊那段取用戶端 IP（登入防護、API 限流、稽核的 IP 都用它，見 `foundation/core/net.py`）。
+自己架在別的代理後面時，依實際層數設這個環境變數；直接對外（沒有代理）設 0。
+
 ### Neon PostgreSQL
 
 `render.yaml` 開頭的註解說明為什麼不用 Render 的資料庫：Render 的免費 Postgres 30 天後會刪除，所以資料庫用 Neon 免費方案。

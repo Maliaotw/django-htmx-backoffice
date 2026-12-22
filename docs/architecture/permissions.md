@@ -2,7 +2,7 @@
 summary: 權限碼、身分、角色與部門範圍、403 和 404 怎麼判斷、全部權限碼對照
 kind: explanation
 status: stable
-updated: 2026-12-19
+updated: 2026-12-22
 audience: developer
 ---
 
@@ -44,6 +44,23 @@ r.permission("portal.ticket.create", "申請售後與回覆客服", identity=r.P
 超級管理員不吃一般 RBAC：`permissions._compute()` 對超管直接回傳所有 `identity=superadmin` 且未停用的碼，範圍都是 `all`。也因此超管沒有任何後台碼，進不了後台頁面。
 
 view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入這個入口），都要明寫，system check 才放行。
+
+## 登入防暴力破解
+
+`foundation/accounts/services/login_guard.py`，計數放 cache（正式環境是 Redis），登入頁的 `LoginView` 呼叫：
+
+| 層 | 計什麼 | 門檻 | 鎖多久 | 擋什麼 |
+| --- | --- | --- | --- | --- |
+| 帳號 | 同一個 Email 的嘗試次數，不分 IP；成功就歸零 | 15 分鐘內 5 次 | 1 分鐘，24 小時內第二次 5 分鐘、第三次起 15 分鐘 | 輪換 IP 猜同一個人的密碼 |
+| IP | 同一個 IP 的失敗次數，不分帳號 | 15 分鐘內 20 次 | 15 分鐘 | 拿外洩的密碼一個個帳號試（撞庫） |
+
+- 帳號層在比對密碼**之前**就用 `cache.incr()` 原子地加一次。先讀次數、比對完再寫回的話，同時送 10 個猜測時大家讀到的都是 0，
+  10 個都會拿去比對（`test_concurrent_guesses_cannot_slip_past_the_limit` 重現過）；先遞增就只有 5 個。
+- 帳號層用短鎖、逐次加長，不用一鎖半天：攻擊者故意輸錯就能讓真正的使用者整天進不來。
+- IP 層只算失敗，公司共用同一個出口 IP 的正常登入不會被算進去。IP 取法見 `foundation/core/net.py` 的 `client_ip()`：
+  只相信自己的代理加上的那段 `X-Forwarded-For`，用戶端偽造的不算。
+- 被鎖時回 429，訊息一律是「嘗試太多次，請稍後再試」，不透露帳號存不存在。
+- 登入成功、失敗、鎖定都寫稽核（分類 `login`，超管稽核頁可以篩「登入」），不記密碼。示範站的一鍵登入不走這裡。
 
 ## 角色與部門範圍
 

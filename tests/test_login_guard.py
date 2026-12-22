@@ -103,3 +103,15 @@ def test_login_events_are_audited(client, demo):
     # 不存在的帳號也記，但不建立使用者、不寫出密碼
     failed = logs.filter(action="登入.失敗", target_repr="nobody@example.com").first()
     assert failed is not None and "wrong" not in str(failed.changes)
+
+
+def test_client_ip_trusts_only_the_proxy_added_hop(rf, settings):
+    """X-Forwarded-For 最左邊是用戶端可以亂填的；有 1 層可信代理時取最右邊那段。"""
+    from backoffice.foundation.core.net import client_ip
+
+    req = rf.get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="1.2.3.4, 203.0.113.7")
+    settings.TRUSTED_PROXY_COUNT = 0
+    assert client_ip(req) == "10.0.0.5"  # 沒有代理：看連線本身
+    settings.TRUSTED_PROXY_COUNT = 1
+    assert client_ip(req) == "203.0.113.7"  # 偽造的 1.2.3.4 不算
+    assert client_ip(rf.get("/", REMOTE_ADDR="10.0.0.5")) == "10.0.0.5"

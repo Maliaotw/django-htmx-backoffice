@@ -1,6 +1,7 @@
 import uuid
 
 from . import context
+from .net import client_ip
 
 
 class RequestContextMiddleware:
@@ -11,8 +12,7 @@ class RequestContextMiddleware:
 
     def __call__(self, request):
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
-        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-        ip = forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
+        ip = client_ip(request)  # 只信自己代理加上的那段 X-Forwarded-For（見 core/net.py）
         request.request_id = request_id
         token = context.set_current(
             context.RequestContext(

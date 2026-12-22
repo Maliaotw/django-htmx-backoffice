@@ -21,15 +21,15 @@ from django.views import View
 from backoffice.foundation.accounts.access import LOGIN, PUBLIC, RequiredPermMixin
 from backoffice.foundation.accounts.models import User
 from backoffice.foundation.accounts.realms import REALMS, realm_for_user
+from backoffice.foundation.accounts.services import login_guard
 from backoffice.foundation.accounts.services.users import touch_login
+from backoffice.foundation.core.net import client_ip
 
 from .forms import StyledFormMixin
 from .htmx import is_htmx, no_content
 
 HANDOFF_SALT = "backoffice.realm-handoff"
 HANDOFF_TTL = 60
-MAX_FAILURES = 5
-LOCK_SECONDS = 60
 
 DEMO_ACCOUNTS = [
     ("customer", "顧客", "看自己的訂單、申請售後", "customer@demo.test"),
@@ -90,10 +90,6 @@ class LoginView(RequiredPermMixin, View):
     required_perm = PUBLIC
     template_name = "auth/login.html"
 
-    def _fail_key(self, email: str) -> str:
-        ip = self.request.META.get("REMOTE_ADDR", "")
-        return f"bo:login-fail:{email.lower()}:{ip}"
-
     def render(self, form, status=200, wait=0):
         template = self.template_name + ("#form" if is_htmx(self.request) else "")
         return render(
@@ -118,18 +114,18 @@ class LoginView(RequiredPermMixin, View):
         form = LoginForm(request.POST)
         if not form.is_valid():
             return self.render(form, 422)
-        email = form.cleaned_data["email"]
-        key = self._fail_key(email)
-        failures = cache.get(key, 0)
-        if failures >= MAX_FAILURES:
+        email = form.cleaned_data["email"].lower()
+        ip = client_ip(request)
+        wait = login_guard.begin(email, ip)  # 原子地先算一次嘗試，再比對密碼
+        if wait:
             form.add_error(None, "嘗試太多次，請稍後再試")
-            return self.render(form, 429, wait=LOCK_SECONDS)
-        user = authenticate(request, username=email.lower(), password=form.cleaned_data["password"])
+            return self.render(form, 429, wait=wait)
+        user = authenticate(request, username=email, password=form.cleaned_data["password"])
         if user is None:
-            cache.set(key, failures + 1, LOCK_SECONDS)
+            login_guard.failed(email, ip)
             form.add_error(None, "Email 或密碼不正確")
             return self.render(form, 422)
-        cache.delete(key)
+        login_guard.succeeded(user)
         return _complete_login(request, user)
 
 

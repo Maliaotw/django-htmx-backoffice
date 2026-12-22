@@ -200,7 +200,11 @@ LOGGING = {
     "loggers": {"httpx": {"level": "WARNING"}, "httpcore": {"level": "WARNING"}},
 }
 
+# 前面有幾層可信的反向代理（見 backoffice/foundation/core/net.py）。Render 會設 RENDER=true，前面一層。
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1" if os.environ.get("RENDER") else "0"))
+
 REST_FRAMEWORK = {
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT or None,
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "backoffice.interfaces.api.auth.PATAuthentication",
         "rest_framework.authentication.SessionAuthentication",
