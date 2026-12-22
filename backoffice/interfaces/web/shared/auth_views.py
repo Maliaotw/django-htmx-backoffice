@@ -11,19 +11,23 @@ import secrets
 from django import forms
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.forms import SetPasswordForm
 from django.core import signing
 from django.core.cache import cache
+from django.core.mail import send_mail
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from backoffice.foundation.accounts.access import LOGIN, PUBLIC, RequiredPermMixin
 from backoffice.foundation.accounts.models import User
 from backoffice.foundation.accounts.realms import REALMS, realm_for_user
-from backoffice.foundation.accounts.services import login_guard
+from backoffice.foundation.accounts.services import login_guard, password_reset
 from backoffice.foundation.accounts.services.users import touch_login
 from backoffice.foundation.core.net import client_ip
+from backoffice.platform.sysconfig.services import get as setting
 
 from .forms import StyledFormMixin
 from .htmx import is_htmx, no_content
@@ -100,6 +104,7 @@ class LoginView(RequiredPermMixin, View):
                 "wait": wait,
                 "demo_accounts": DEMO_ACCOUNTS if settings.DEMO_MODE else [],
                 "next": self.request.GET.get("next", ""),
+                "just_reset": self.request.GET.get("reset") == "1",
             },
             status=status,
         )
@@ -206,3 +211,106 @@ class RegisterView(RequiredPermMixin, View):
             kind=User.Kind.CUSTOMER,
         )
         return _complete_login(request, user)
+
+
+class PasswordResetRequestForm(StyledFormMixin, forms.Form):
+    email = forms.EmailField(
+        label="Email", widget=forms.EmailInput(attrs={"autocomplete": "username", "autofocus": True})
+    )
+
+
+RESET_MAIL = """{name} 你好：
+
+有人（希望是你）在 {shop} 申請重設密碼。點下面的連結設定新密碼，連結 30 分鐘內有效、只能用一次：
+
+{link}
+
+如果不是你申請的，不用理會這封信，密碼不會改變。
+"""
+
+
+class PasswordResetRequestView(RequiredPermMixin, View):
+    """忘記密碼：輸入 Email，寄出一次性的重設連結。
+
+    不論 Email 有沒有註冊都回同一句話。示範站不真的寄信：示範帳號的連結直接顯示在畫面上，
+    其他帳號照常交給設定的 Email backend（示範站是印在主控台）。
+    """
+
+    required_perm = PUBLIC
+    template_name = "auth/password_reset.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": PasswordResetRequestForm()})
+
+    def post(self, request):
+        form = PasswordResetRequestForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form}, status=422)
+        if not password_reset.ip_allowed(client_ip(request)):
+            form.add_error(None, "申請太多次，請一小時後再試")
+            return render(request, self.template_name, {"form": form}, status=429)
+        demo_link = None
+        issued = password_reset.request_reset(form.cleaned_data["email"])
+        if issued:
+            user, uidb64, token = issued
+            link = request.build_absolute_uri(reverse("portal:password-reset-confirm", args=[uidb64, token]))
+            demo_emails = {e for _, _, _, e in DEMO_ACCOUNTS}
+            if settings.DEMO_MODE and user.email in demo_emails:
+                demo_link = link  # 示範帳號：不寄信，直接給連結
+            else:
+                shop = setting("general.shop_name")
+                send_mail(
+                    subject=f"{shop} 重設密碼",
+                    message=RESET_MAIL.format(name=user.name, shop=shop, link=link),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                )
+        return render(
+            request,
+            self.template_name,
+            {"form": PasswordResetRequestForm(), "sent": True, "demo_link": demo_link},
+        )
+
+
+class PasswordResetSetForm(StyledFormMixin, SetPasswordForm):
+    revoke_tokens = forms.BooleanField(label="同時撤銷這個帳號所有 API 權杖", required=False, initial=True)
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(user, *args, **kwargs)
+        self.fields["new_password1"].help_text = "至少 10 個字，不能是常見的密碼。"
+        if user.kind != User.Kind.STAFF:  # 只有後台人員能建 API 權杖
+            del self.fields["revoke_tokens"]
+
+
+class PasswordResetConfirmView(RequiredPermMixin, View):
+    """點信裡的連結後設定新密碼。連結無效或過期回 400。"""
+
+    required_perm = PUBLIC
+    template_name = "auth/password_reset_confirm.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        self.target = password_reset.check_link(kwargs["uidb64"], kwargs["token"])
+        return super().dispatch(request, *args, **kwargs)
+
+    def _render(self, form, status=200):
+        return render(
+            self.request, self.template_name, {"form": form, "invalid": form is None}, status=status
+        )
+
+    def get(self, request, uidb64, token):
+        if self.target is None:
+            return self._render(None, 400)
+        return self._render(PasswordResetSetForm(self.target))
+
+    def post(self, request, uidb64, token):
+        if self.target is None:
+            return self._render(None, 400)
+        form = PasswordResetSetForm(self.target, request.POST)
+        if not form.is_valid():
+            return self._render(form, 422)
+        password_reset.complete_reset(
+            self.target,
+            form.cleaned_data["new_password1"],
+            revoke_tokens=form.cleaned_data.get("revoke_tokens", False),
+        )
+        return HttpResponseRedirect(reverse("portal:login") + "?reset=1")
