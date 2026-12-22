@@ -62,6 +62,21 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
 - 被鎖時回 429，訊息一律是「嘗試太多次，請稍後再試」，不透露帳號存不存在。
 - 登入成功、失敗、鎖定都寫稽核（分類 `login`，超管稽核頁可以篩「登入」），不記密碼。示範站的一鍵登入不走這裡。
 
+## 登入裝置與閒置逾時
+
+`foundation/accounts/services/devices.py` 和 `DeviceSessionMiddleware`（放在 `AuthenticationMiddleware` 後面）。
+
+- 每次登入（`user_logged_in` 訊號）建一列 `LoginSession`：入口、瀏覽器、IP、登入與最後活動時間。session 裡只放這一列的 id；
+  session key 本身才是秘密，不存進資料庫。
+- 個人資料頁的「登入中的裝置」列出還在用的裝置，可以登出單一裝置或「登出其他所有裝置」，都寫稽核（分類 `login`）。
+- 中介層每個請求檢查自己這台裝置還在不在：先看 Redis 的 `bo:dev:<id>`（5 分鐘），沒有才查資料庫；被結束就當場登出。
+  撤銷以資料庫為準，Redis 清掉也不會讓被踢掉的裝置復活。
+- 閒置逾時 `SESSION_IDLE_TIMEOUT`：後台 8 小時、超管 1 小時，前台不限（只看 session 本身的 2 週有效期）。
+  最後活動時間每 5 分鐘才寫一次 session 和資料庫，不讓每個請求都寫。
+- 修改密碼時，Django 會讓其他 session 失效（密碼雜湊變了）；這裡同時把其他裝置標成「密碼變更」結束，清單才不會留著假的裝置。
+- 這個功能上線前就登入的 session 沒有裝置 id，第一次經過中介層時補建一列。
+- 取捨：每個已登入的請求多一次 Redis 讀取。不用「存 session key、直接刪 session」的做法，是因為那等於在資料庫多存一份可以直接登入的憑證。
+
 ## 角色與部門範圍
 
 `Role` 有三種資料範圍（`Role.Scope`）：

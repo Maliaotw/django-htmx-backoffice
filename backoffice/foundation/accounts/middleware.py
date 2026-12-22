@@ -56,3 +56,25 @@ class RealmSessionMiddleware(SessionMiddleware):
         if need_vary:
             patch_vary_headers(response, ("Cookie",))
         return response
+
+
+class DeviceSessionMiddleware:
+    """放在 AuthenticationMiddleware 後面：裝置被登出或閒置太久，這個請求就當作沒登入。
+
+    細節見 `services/devices.py`。
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        realm = getattr(request, "realm", None)
+        if realm is not None and user is not None and user.is_authenticated and user.identity == realm.key:
+            from django.contrib.auth import logout
+
+            from .services import devices
+
+            if devices.check(request):
+                logout(request)
+        return self.get_response(request)

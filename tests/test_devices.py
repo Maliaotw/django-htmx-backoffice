@@ -126,7 +126,7 @@ def test_changing_password_ends_the_other_devices(demo):
             "new_password2": "a-fresh-password-77",
         },
     )
-    assert r.status_code == 204
+    assert r.status_code == 200 and "HX-Trigger" in r
     assert a.get("/console/").status_code == 200
     assert b.get("/console/").status_code == 302
     assert LoginSession.objects.filter(user=demo["agent"], ended_at__isnull=True).count() == 1
