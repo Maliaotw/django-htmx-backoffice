@@ -279,3 +279,18 @@ def test_list_and_row_polling_do_not_load_log_bodies(demo):
     deferred, is_defer = services.visible_runs(demo["agent"]).query.deferred_loading
     assert is_defer and {"log_tail", "log_alerts", "log_chunks"} <= set(deferred)
     assert not services.visible_runs(demo["agent"], with_logs=True).query.deferred_loading[0]
+
+
+def test_quiet_running_task_is_flagged(client, demo):
+    """執行中但超過 60 秒沒有新日誌（例如部署時 worker 被砍掉）：畫面提醒，不用等遺失任務檢查。"""
+    import time
+
+    run = TaskRun.objects.create(
+        task_name="x", display_name="卡住", owner=demo["agent"], status=TaskRun.Status.RUNNING
+    )
+    live.backend().push(run.pk, [{"s": 1, "t": time.time() - 120, "l": "INFO", "n": "", "m": "最後一行"}])
+    login_as(client, demo["agent"])
+    assert "秒沒有新的日誌" in client.get(f"/console/tasks/{run.pk}/").content.decode()
+    assert "秒沒有新的日誌" in client.get(f"/console/tasks/{run.pk}/log/?after=1").content.decode()
+    live.backend().push(run.pk, [{"s": 2, "t": time.time(), "l": "INFO", "n": "", "m": "又動了"}])
+    assert "秒沒有新的日誌" not in client.get(f"/console/tasks/{run.pk}/log/?after=2").content.decode()
