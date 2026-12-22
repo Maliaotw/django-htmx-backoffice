@@ -12,6 +12,7 @@ from backoffice.foundation.accounts.models import Department, Role, User
 from backoffice.foundation.accounts.permissions import has_perm, scope_for
 from backoffice.foundation.accounts.scoping import scoped
 from backoffice.foundation.accounts.services import users as user_services
+from backoffice.foundation.core import catalog
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.interfaces.web.shared.htmx import (
     BatchActionView,
@@ -153,10 +154,16 @@ class RolesView(RequiredPermMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["roles"] = (
+        roles = list(
             Role.objects.filter(identity="console")
             .prefetch_related("permissions")
             .annotate(user_count=Count("users"))
         )
+        # 每個角色的碼依左側選單分組（和「我的權限」、權限矩陣同一份對應）
+        for role in roles:
+            role.sections = catalog.group_by_menu(
+                [(p, "") for p in role.permissions.all()], code=lambda row: row[0].code
+            )
+        ctx["roles"] = roles
         ctx["tab"] = "roles"
         return ctx
