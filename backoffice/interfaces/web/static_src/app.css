@@ -135,6 +135,9 @@
 [aria-label="主選單"] .menu a[aria-current="page"] { background-color: var(--bo-primary-soft); color: var(--bo-primary-text); font-weight: 500; }
 [aria-label="主選單"] .menu a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 
+/* 表格裡的連結（訂單編號、工單編號、客戶名）用主色，一眼看得出能點；主色對 base-100、base-200 都過 4.5:1 */
+.table td a.link { color: var(--color-primary); }
+
 html { scroll-padding-top: 4rem; scroll-padding-bottom: 5rem; }
 body { line-height: 1.6; font-size: 14px; }
 [x-cloak] { display: none !important; }

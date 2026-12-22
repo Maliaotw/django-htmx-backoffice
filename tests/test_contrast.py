@@ -69,6 +69,7 @@ TEXT_PAIRS = [
     ("bo-muted", "base-100"),
     ("bo-muted", "base-200"),
     ("bo-warning-text", "base-100"),
+    ("primary", "base-200"),  # 表格斑馬紋列上的連結
     *[(f"{k}-content", k) for k in SOLID],
     *[(k, "base-100") for k in ("primary", "secondary", "success", "error")],
     # 淡底徽章：字對淡底
