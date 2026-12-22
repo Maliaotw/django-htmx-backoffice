@@ -64,6 +64,35 @@
       // 關閉後把焦點還給觸發按鈕
       if (lastTrigger && document.body.contains(lastTrigger)) lastTrigger.focus();
     });
+    // 任務明細的日誌：新行接在後面時，勾著「自動捲到最新」就捲到底；往上捲看舊的就自動取消勾選
+    function followLog() {
+      var box = document.getElementById("log-scroll");
+      var follow = document.getElementById("log-follow");
+      if (box && follow && follow.checked) box.scrollTop = box.scrollHeight;
+    }
+    followLog();
+    body.addEventListener("htmx:oobAfterSwap", function (e) {
+      if (e.detail.target && e.detail.target.id === "log-lines") followLog();
+    });
+    body.addEventListener("htmx:afterSwap", function (e) {
+      if (e.detail.target && e.detail.target.id === "log-panel") followLog();
+    });
+    body.addEventListener("scroll", function (e) {
+      var box = e.target;
+      if (!box || box.id !== "log-scroll") return;
+      var follow = document.getElementById("log-follow");
+      var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+      if (follow && follow.checked && !atBottom && box.dataset.userScroll === "1") follow.checked = false;
+    }, true);
+    body.addEventListener("change", function (e) {
+      if (e.target && e.target.id === "log-follow" && e.target.checked) followLog();
+    });
+    ["wheel", "touchmove", "keydown"].forEach(function (name) {
+      body.addEventListener(name, function (e) {
+        var box = document.getElementById("log-scroll");
+        if (box && box.contains(e.target)) box.dataset.userScroll = "1";
+      }, { passive: true });
+    });
     body.addEventListener("htmx:responseError", function (e) {
       var s = e.detail.xhr.status;
       if (s >= 500) toast({ level: "error", message: "伺服器出了點問題，請稍後重試" });

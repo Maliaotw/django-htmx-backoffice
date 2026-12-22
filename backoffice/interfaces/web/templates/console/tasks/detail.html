@@ -1,0 +1,76 @@
+{% extends "shell/console.html" %}
+{% block title %}{{ run.display_name }}｜任務中心{% endblock %}
+{% block content %}
+<div class="mb-3"><a class="btn btn-ghost btn-sm" href="{% url 'console:tasks:list' %}">← 任務中心</a></div>
+<c-page-header title="{{ run.display_name }}" subtitle="執行中每 2 秒更新一次日誌；只存資訊以上的等級，機密和個資寫進日誌前會遮掉。">
+  <c-slot name="actions">
+    {% if run.is_active %}<button class="btn" hx-post="{% url 'console:tasks:cancel' run.pk %}" hx-swap="none">取消</button>{% endif %}
+    {% if run.status == "failed" or run.status == "cancelled" %}<button class="btn" hx-post="{% url 'console:tasks:retry' run.pk %}" hx-swap="none" hx-on::after-request="if (event.detail.successful) setTimeout(function () { location.reload(); }, 600)">重試</button>{% endif %}
+  </c-slot>
+</c-page-header>
+
+{% partialdef summary inline %}
+<section id="run-summary" {% if oob %}hx-swap-oob="true"{% endif %} class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-label="任務摘要">
+  <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+    <div><dt class="text-base-content/70">狀態</dt><dd class="mt-1"><c-badge tone="{{ run.status|task_tone }}">{{ run.get_status_display }}</c-badge></dd></div>
+    <div><dt class="text-base-content/70">進度</dt><dd class="mt-1"><c-progress value="{{ run.progress }}" label="{{ run.display_name }} 的進度" />{% if run.progress_note and run.is_active %}<p class="text-xs text-base-content/70">{{ run.progress_note }}</p>{% endif %}</dd></div>
+    <div><dt class="text-base-content/70">建立者</dt><dd class="mt-1">{{ run.owner|default:"系統" }}</dd></div>
+    <div><dt class="text-base-content/70">耗時</dt><dd class="mt-1 tabular-nums">{{ run.duration_display|default:"—" }}</dd></div>
+    <div><dt class="text-base-content/70">建立時間</dt><dd class="mt-1 tabular-nums">{{ run.created_at|date:"m/d H:i:s" }}</dd></div>
+    <div><dt class="text-base-content/70">重試次數</dt><dd class="mt-1 tabular-nums">{{ run.retries }}</dd></div>
+    {% if run.result %}<div class="col-span-2"><dt class="text-base-content/70">結果</dt><dd class="mt-1 tabular-nums">{% for k, v in run.result.items %}{{ k }}：{{ v }}{% if not forloop.last %}、{% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
+  {% if run.status == "failed" and run.error %}<p class="mt-3 rounded-box bg-error/10 p-3 text-sm" role="alert"><span class="font-medium">失敗原因：</span>{{ run.error }}</p>{% endif %}
+  {% if run.status == "succeeded" and run.result_file %}<a class="btn btn-sm mt-3" href="{% url 'console:tasks:download' run.pk %}">下載結果檔</a>{% endif %}
+</section>
+{% endpartialdef %}
+
+{% partialdef panel inline %}
+<section id="log-panel" class="rounded-box border border-base-300 bg-base-100" aria-labelledby="log-title">
+  <div class="flex flex-wrap items-center gap-2 border-b border-base-300 p-3">
+    <h2 id="log-title" class="mr-auto font-semibold">執行日誌</h2>
+    <select name="level" class="select select-sm w-auto" aria-label="日誌等級" hx-get="{% url 'console:tasks:detail' run.pk %}" hx-target="#log-panel" hx-swap="outerHTML" hx-push-url="true">
+      {% for value, label in levels %}<option value="{{ value }}" {% if value == level %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <label class="label cursor-pointer gap-2 text-sm"><input id="log-follow" type="checkbox" class="checkbox checkbox-sm" checked> 自動捲到最新</label>
+    <a class="btn btn-sm" href="{% url 'console:tasks:log_download' run.pk %}">下載完整日誌</a>
+  </div>
+  {% partialdef stats inline %}
+  <p id="log-stats" {% if oob %}hx-swap-oob="true"{% endif %} class="border-b border-base-300 px-3 py-2 text-xs text-base-content/70 tabular-nums">
+    {% if run.is_active %}執行中，即時顯示最新 500 行內的內容。{% else %}共 {{ run.log_lines }} 行，錯誤 {{ run.log_errors }}、警告 {{ run.log_warnings }}{% if run.log_skipped %}、略過 {{ run.log_skipped }} 行（超過每個任務的行數上限）{% endif %}；完整日誌 {{ run.log_bytes|filesizeformat }}（壓縮前），分 {{ run.log_chunks|length }} 段。{% if run.log_purged_at %}完整日誌已過保留期限，下面是最後 {{ run.log_tail|length }} 行。{% endif %}{% endif %}
+  </p>
+  {% endpartialdef %}
+  {% if not batch.live_ok %}<p class="m-3 rounded-box bg-warning/20 p-3 text-sm" role="status">暫時看不到即時日誌；完整日誌照常記錄，任務結束後可以在這裡看最後 200 行或下載。</p>{% endif %}
+  <div id="log-scroll" class="max-h-[60vh] overflow-y-auto py-2 font-mono text-xs leading-relaxed" tabindex="0" aria-label="日誌內容">
+    {% partialdef earlier inline %}
+    <div id="log-earlier" class="px-3">{% if earlier_before %}<button class="btn btn-ghost btn-xs" hx-get="{% url 'console:tasks:log_earlier' run.pk %}?before={{ earlier_before }}&amp;level={{ level }}" hx-target="#log-earlier" hx-swap="outerHTML">載入更早的 200 行</button>{% endif %}</div>
+    {% if entries %}<div hx-swap-oob="afterbegin:#log-earlier-lines">{% for e in entries %}{% partial line %}{% endfor %}</div>{% endif %}
+    {% endpartialdef %}
+    <ol id="log-earlier-lines"></ol>
+    <ol id="log-lines">
+      {% for e in batch.entries %}
+        {% partialdef line inline %}
+        <li class="flex gap-2 px-3 py-0.5 {% if e.l == 'ERROR' or e.l == 'CRITICAL' %}bg-error/10{% elif e.l == 'WARNING' %}bg-warning/15{% elif e.l == 'NOTE' %}bg-info/10 italic{% endif %}" data-seq="{{ e.s }}">
+          <span class="hidden shrink-0 tabular-nums text-base-content/70 sm:inline">{{ e.t|log_time }}</span>
+          <span class="w-8 shrink-0 font-sans font-medium {% if e.l == 'ERROR' or e.l == 'CRITICAL' %}text-error{% endif %}">{{ e.l|log_label }}</span>
+          <span class="min-w-0 whitespace-pre-wrap break-words">{{ e.m }}</span>
+        </li>
+        {% endpartialdef %}
+      {% endfor %}
+    </ol>
+    {% if not batch.entries and not run.is_active %}<p class="px-3 py-6 text-center font-sans text-sm text-base-content/70">{% if level %}這個等級沒有日誌。{% else %}這個任務沒有日誌。{% endif %}</p>{% endif %}
+  </div>
+  {% partialdef poller inline %}
+  <div id="log-poller" {% if oob %}hx-swap-oob="true"{% endif %} {% if run.is_active %}hx-get="{% url 'console:tasks:log' run.pk %}?after={{ batch.last_seq }}&amp;level={{ level }}" hx-trigger="every 2s" hx-swap="none"{% endif %}></div>
+  {% endpartialdef %}
+</section>
+{% endpartialdef %}
+{% endblock %}
+
+{% partialdef poll %}
+<div hx-swap-oob="beforeend:#log-lines">
+  {% if batch.gap %}<li class="bg-info/10 px-3 py-0.5 italic">… 這段時間寫得太快，中間 {{ batch.gap }} 行沒顯示在畫面上，可以下載完整日誌看 …</li>{% endif %}
+  {% for e in batch.entries %}{% partial line %}{% endfor %}
+</div>
+{% with oob=True %}{% partial poller %}{% partial stats %}{% partial summary %}{% endwith %}
+{% endpartialdef %}

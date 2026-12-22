@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 
 from django.db import transaction
@@ -80,11 +81,51 @@ def retry(user, run: TaskRun) -> TaskRun:
         retries=run.retries + 1,
         celery_task_id="",
     )
+    clear_logs(run)
     run.refresh_from_db()
     task = current_app.tasks[run.task_name]
     transaction.on_commit(lambda: _enqueue(run, task))
     audit.record(user, "任務.重試", run, category="task")
     return run
+
+
+LOG_RESET = {
+    "log_lines": 0,
+    "log_errors": 0,
+    "log_warnings": 0,
+    "log_skipped": 0,
+    "log_bytes": 0,
+    "log_tail": [],
+    "log_alerts": [],
+    "log_chunks": [],
+    "log_live_ok": True,
+    "log_purged_at": None,
+}
+
+
+def clear_logs(run: TaskRun) -> None:
+    """重試前清掉上一次的日誌：畫面看到的永遠是這一次執行的。上一次的錯誤原因留在稽核和通知裡。"""
+    from .logs import archive, live
+
+    archive.delete(run.log_chunks or [])
+    with contextlib.suppress(Exception):  # Redis 掛了也沒關係，key 會自己過期
+        live.backend().clear(run.pk)
+    TaskRun.objects.filter(pk=run.pk).update(**LOG_RESET)
+
+
+def purge_logs(now=None) -> int:
+    """刪掉過期的完整日誌檔；摘要和最後 200 行留在資料庫。"""
+    from .logs import archive
+
+    now = now or timezone.now()
+    before = now - datetime.timedelta(days=setting("tasks.log_retention_days"))
+    purged = 0
+    qs = TaskRun.objects.filter(finished_at__lt=before, log_purged_at=None).exclude(log_chunks=[])
+    for run in qs.only("pk", "log_chunks").iterator():
+        archive.delete(run.log_chunks)
+        TaskRun.objects.filter(pk=run.pk).update(log_chunks=[], log_purged_at=now)
+        purged += 1
+    return purged
 
 
 def on_finished(run: TaskRun) -> None:

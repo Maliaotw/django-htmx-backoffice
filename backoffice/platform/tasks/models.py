@@ -48,6 +48,18 @@ class TaskRun(models.Model):
     finished_at = models.DateTimeField("結束時間", null=True, blank=True)
     duration_ms = models.PositiveIntegerField("耗時（毫秒）", null=True, blank=True)
 
+    # 執行日誌的摘要（完整日誌在 tasklogs storage，即時尾段在 Redis；見 tasks/logs/）
+    log_lines = models.PositiveIntegerField("日誌行數", default=0)
+    log_errors = models.PositiveIntegerField("錯誤行數", default=0)
+    log_warnings = models.PositiveIntegerField("警告行數", default=0)
+    log_skipped = models.PositiveIntegerField("略過的行數", default=0)
+    log_bytes = models.PositiveBigIntegerField("完整日誌大小（未壓縮）", default=0)
+    log_tail = models.JSONField("最後幾行", default=list, blank=True)
+    log_alerts = models.JSONField("最後幾行警告與錯誤", default=list, blank=True)
+    log_chunks = models.JSONField("完整日誌分段", default=list, blank=True)
+    log_live_ok = models.BooleanField("即時日誌正常", default=True)
+    log_purged_at = models.DateTimeField("完整日誌清除時間", null=True, blank=True)
+
     class Meta:
         ordering = ["-created_at"]
         verbose_name = "任務"
@@ -58,6 +70,10 @@ class TaskRun(models.Model):
     @property
     def is_active(self) -> bool:
         return self.status in self.ACTIVE
+
+    @property
+    def has_log_file(self) -> bool:
+        return bool(self.log_chunks)
 
     @property
     def duration_display(self) -> str:

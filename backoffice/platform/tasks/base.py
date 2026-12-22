@@ -19,6 +19,7 @@ from celery import Task
 from django.core.cache import cache
 from django.utils import timezone
 
+from .logs import RunLog
 from .models import TaskRun
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ class TrackedTask(Task):
     lock_params: tuple[str, ...] = ()  # 哪些參數當鎖的鍵；空的代表整個任務同時只跑一份
 
     run_record: TaskRun | None = None
+    run_log: RunLog | None = None
 
     def lock_key(self, kwargs: dict) -> str:
         parts = [self.name, *(f"{p}={kwargs.get(p)}" for p in self.lock_params)]
@@ -67,26 +69,46 @@ class TrackedTask(Task):
         )
         run.refresh_from_db()
         self.run_record = run
+        outcome, error, result = TaskRun.Status.SUCCEEDED, "", None
+        run_log = RunLog(run.pk, attempt=run.retries, max_lines=self._log_max_lines())
+        self.run_log = run_log
         try:
-            result = super().__call__(*args, **kwargs)
-        except TaskCancelled:
-            self._finish(run, TaskRun.Status.CANCELLED, started=started)
-            return None
-        except Exception as exc:
-            logger.exception("task failed: %s", self.name)
-            self._finish(run, TaskRun.Status.FAILED, started=started, error=f"{type(exc).__name__}: {exc}")
-            return None
+            with run_log:  # 進去時設 contextvar；出來時一定 flush、封存最後一段
+                # 開始與結束只寫進任務日誌，不印到 worker 的主控台（那邊 Celery 自己會記）
+                attempt = f"（第 {run.retries + 1} 次）" if run.retries else ""
+                run_log.add("INFO", "tasks", f"開始執行：{run.display_name}{attempt}")
+                try:
+                    result = super().__call__(*args, **kwargs)
+                except TaskCancelled:
+                    outcome = TaskRun.Status.CANCELLED
+                    run_log.add("WARNING", "tasks", "已取消，在回報進度時停下")
+                except Exception as exc:
+                    logger.exception("執行失敗：%s", self.name)
+                    outcome, error = TaskRun.Status.FAILED, f"{type(exc).__name__}: {exc}"
+                else:
+                    run_log.add("INFO", "tasks", f"執行完成，耗時 {time.monotonic() - started:.1f} 秒")
         finally:
             self.run_record = None
+            self.run_log = None
             if lock and cache.get(lock) == str(run.pk):
                 cache.delete(lock)
-        self._finish(
-            run,
-            TaskRun.Status.SUCCEEDED,
-            started=started,
-            result=result if isinstance(result, dict) else {"value": result},
-        )
-        return result
+        log = run_log.summary()
+        if outcome == TaskRun.Status.SUCCEEDED:
+            self._finish(
+                run,
+                outcome,
+                started=started,
+                result=result if isinstance(result, dict) else {"value": result},
+                log=log,
+            )
+            return result
+        self._finish(run, outcome, started=started, error=error, log=log)
+        return None
+
+    def _log_max_lines(self) -> int:
+        from backoffice.platform.sysconfig.services import get as setting
+
+        return int(setting("tasks.log_max_lines"))
 
     def progress(self, percent: int, note: str = "") -> None:
         """回報進度；同時檢查是否被取消，被取消就中止。"""
@@ -96,11 +118,13 @@ class TrackedTask(Task):
         status = TaskRun.objects.filter(pk=run.pk).values_list("status", flat=True).first()
         if status == TaskRun.Status.CANCELLED:
             raise TaskCancelled
-        TaskRun.objects.filter(pk=run.pk).update(
-            progress=max(0, min(100, int(percent))), progress_note=note[:200]
-        )
+        fields = {"progress": max(0, min(100, int(percent))), "progress_note": note[:200]}
+        if self.run_log is not None:
+            # 順便存日誌摘要：worker 中途被砍掉時，畫面還看得到大概到哪
+            fields.update(self.run_log.summary())
+        TaskRun.objects.filter(pk=run.pk).update(**fields)
 
-    def _finish(self, run, status, *, started=None, error="", result=None):
+    def _finish(self, run, status, *, started=None, error="", result=None, log=None):
         from .services import on_finished
 
         fields = {"status": status, "finished_at": timezone.now(), "error": error}
@@ -108,6 +132,8 @@ class TrackedTask(Task):
             fields["progress"] = 100
         if result is not None:
             fields["result"] = result
+        if log is not None:
+            fields.update(log)
         if started is not None:
             fields["duration_ms"] = int((time.monotonic() - started) * 1000)
         qs = TaskRun.objects.filter(pk=run.pk)
