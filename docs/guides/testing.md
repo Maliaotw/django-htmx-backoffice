@@ -83,6 +83,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_architecture.py` | 3 | import-linter 合約在真的程式上成立，而且一次違規 import 會被擋下 |
 | `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
 | `test_core.py` | 6 | uuid7 有序、軟刪除與還原、稽核 diff、事件在提交後派送且單一 handler 失敗不影響其他、request id |
+| `test_devices.py` | 12 | 登入裝置：登入記一台、個人資料頁列出、登出單一裝置與其他所有裝置、不能登出別人的裝置、Redis 清掉撤銷仍有效、登出結束裝置、後台閒置 8 小時登出、有活動就延長、前台不限、上線前的 session 補建、改密碼結束其他裝置、重設密碼結束所有裝置 |
 | `test_docs.py` | 3 | `/docs/` 提供文件站、路徑不能跑出目錄、沒建置時的提示、頁首「說明」依 `manual_map.json` 連到對應文件 |
 | `test_htmx_patterns.py` | 13 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／200（HX-Reswap: none）、HX-Trigger、批次動作 |
 | `test_idempotency.py` | 2 | Idempotency-Key 同時重送 10 次只建 1 張單（真的 Postgres、多條連線）、失敗不佔住 key |

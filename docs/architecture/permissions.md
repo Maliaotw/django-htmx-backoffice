@@ -70,11 +70,26 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
   **不存資料庫**。密碼一改（包括用這條連結改）或之後登入過，舊連結就失效；有效期 `PASSWORD_RESET_TIMEOUT` 是 30 分鐘。
 - 申請時不論 Email 有沒有註冊都回同一句話，不能拿來查帳號。
 - 限流：同一個 Email 一小時最多寄 3 封，超過就不寄但回應一樣；同一個 IP 一小時 10 次，超過回 429。計數同樣用 `cache.incr()`。
-- 設定新密碼要過 `AUTH_PASSWORD_VALIDATORS`。成功後：密碼雜湊改變，其他裝置的 session 自動失效；
+- 設定新密碼要過 `AUTH_PASSWORD_VALIDATORS`。成功後：密碼雜湊改變，其他裝置的 session 自動失效，裝置清單也全部結束；
   後台人員可以勾「同時撤銷這個帳號所有 API 權杖」（預設勾）；清掉登入鎖定；稽核記「密碼.申請重設」「密碼.重設」（分類 `login`）。
 - 信用 `MAILERS["default"]`（環境變數 `EMAIL_BACKEND`）寄出。示範站不接寄信服務：**示範帳號**申請時，連結直接顯示在畫面上，
   不寄信；其他帳號照常交給 backend（示範站是印在主控台）。正式環境 `DEMO_MODE` 關掉，畫面上永遠不會出現連結。
 - 取捨：帳號存在時多了寄信的時間，回應時間可能透露帳號存不存在；要更嚴可以改成丟給 Celery 背景寄。
+
+## 登入裝置與閒置逾時
+
+`foundation/accounts/services/devices.py` 和 `DeviceSessionMiddleware`（放在 `AuthenticationMiddleware` 後面）。
+
+- 每次登入（`user_logged_in` 訊號）建一列 `LoginSession`：入口、瀏覽器、IP、登入與最後活動時間。session 裡只放這一列的 id；
+  session key 本身才是秘密，不存進資料庫。
+- 個人資料頁的「登入中的裝置」列出還在用的裝置，可以登出單一裝置或「登出其他所有裝置」，都寫稽核（分類 `login`）。
+- 中介層每個請求檢查自己這台裝置還在不在：先看 Redis 的 `bo:dev:<id>`（5 分鐘），沒有才查資料庫；被結束就當場登出。
+  撤銷以資料庫為準，Redis 清掉也不會讓被踢掉的裝置復活。
+- 閒置逾時 `SESSION_IDLE_TIMEOUT`：後台 8 小時、超管 1 小時，前台不限（只看 session 本身的 2 週有效期）。
+  最後活動時間每 5 分鐘才寫一次 session 和資料庫，不讓每個請求都寫。
+- 修改密碼時，Django 會讓其他 session 失效（密碼雜湊變了）；這裡同時把其他裝置標成「密碼變更」結束，清單才不會留著假的裝置。
+- 這個功能上線前就登入的 session 沒有裝置 id，第一次經過中介層時補建一列。
+- 取捨：每個已登入的請求多一次 Redis 讀取。不用「存 session key、直接刪 session」的做法，是因為那等於在資料庫多存一份可以直接登入的憑證。
 
 ## 角色與部門範圍
 

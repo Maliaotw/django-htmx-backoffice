@@ -68,6 +68,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "backoffice.foundation.accounts.middleware.DeviceSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "backoffice.interfaces.web.shared.middleware.HtmxErrorMiddleware",
@@ -135,6 +136,8 @@ LOGIN_URL = "/accounts/login/"
 PASSWORD_RESET_TIMEOUT = 30 * 60  # 忘記密碼的連結 30 分鐘內有效
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+# 閒置多久自動登出（秒），依入口；沒列的入口只看 SESSION_COOKIE_AGE（預設 2 週）
+SESSION_IDLE_TIMEOUT = {"console": 8 * 60 * 60, "superadmin": 60 * 60}
 
 LANGUAGE_CODE = "zh-hant"
 # ai-svc（FastAPI）的位址。沒設就在同一個程序裡跑假模型（測試與本機預設）。
