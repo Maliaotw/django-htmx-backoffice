@@ -13,7 +13,7 @@ from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
 from backoffice.foundation.accounts.models import Permission
 from backoffice.foundation.accounts.permissions import effective_codes, grants
 from backoffice.foundation.accounts.services import devices, two_factor
-from backoffice.foundation.core import registry
+from backoffice.foundation.core import catalog, registry
 from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.platform.notifications import services as notifications
@@ -104,6 +104,15 @@ def _customer_of(user):
     return for_user_account(user) if user.kind == user.Kind.CUSTOMER else None
 
 
+# 個人資料頁的分頁籤；帳號安全相關的新設定（登入裝置、雙重驗證）放「登入與安全」
+PROFILE_TABS = [
+    ("profile", "基本資料"),
+    ("notifications", "通知偏好"),
+    ("permissions", "我的權限"),
+    ("security", "登入與安全"),
+]
+
+
 class ProfileView(RequiredPermMixin, View):
     """個人資料、主題、修改密碼、通知偏好，以及「我的權限」唯讀清單。"""
 
@@ -126,11 +135,16 @@ class ProfileView(RequiredPermMixin, View):
         }
 
         def scope_label(code):
+            if getattr(user, "is_superadmin", False):
+                return ""
             if user.identity != registry.PORTAL and code.split(".")[0] not in dept_scoped:
                 return ""
             return scope_labels.get(grants(user).get(code), "")
 
         my_perms = [(p, scope_label(p.code)) for p in Permission.objects.filter(code__in=codes)]
+        # 依左側選單分組：一眼看得出每個碼管的是哪個選單
+        my_perm_sections = catalog.group_by_menu(my_perms, code=lambda row: row[0].code)
+        tab = self.request.GET.get("tab", "")
         customer = _customer_of(user)
         shipping_form = extra.pop("shipping_form", None)
         if customer is not None and shipping_form is None:
@@ -145,6 +159,9 @@ class ProfileView(RequiredPermMixin, View):
             "prefs": prefs,
             "channels": CHANNELS,
             "my_perms": my_perms,
+            "my_perm_sections": my_perm_sections,
+            "profile_tabs": PROFILE_TABS,
+            "tab": tab if tab in dict(PROFILE_TABS) else "profile",
             "roles": user.roles.all(),
             "tf_enabled": two_factor.is_enabled(user),
             "tf_backup_left": two_factor.backup_codes_left(user),
@@ -186,7 +203,6 @@ class ProfileView(RequiredPermMixin, View):
             )
         if section == "shipping" and _customer_of(user) is not None:
             from backoffice.domain.customers import services as customer_services
-            from backoffice.foundation.core.exceptions import DomainError
 
             form = ShippingForm(request.POST)
             if form.is_valid():

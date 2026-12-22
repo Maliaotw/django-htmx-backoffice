@@ -224,6 +224,7 @@ changes = audit.diff(before, audit.snapshot(user, AUDITED))
 - `pages_for_perm(code)`：權限矩陣的「這個碼開啟哪些頁面」。
 - `resources_by_perm()`：`permissions.lock` 的內容（見 [permissions.md](permissions.md)）。
 - `shared/menu.py`：選單。
+- `group_by_menu(items)` 與 `menu_of_perm(code)`：把權限碼依左側選單分組，給「我的權限」、後台角色頁和權限矩陣共用。對應順序是：碼直接開啟的選單頁 → 碼開啟的頁面所在的同一組網址（`console:reports:*` 屬於報表中心）→ 同一功能（碼的前兩段）其他碼的選單 → 網址就叫這個大類的選單（`tasks` → 任務中心）→ 同大類的選單群組 → 「其他」；前台的碼另成「顧客前台」組。選單項目有重疊的併成一列。
 - `superadmin/views.py` 的功能開關頁：每個開關控制幾個頁面與幾支 API。
 - system checks。
 

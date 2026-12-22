@@ -309,3 +309,30 @@ def test_running_task_falls_back_to_saved_tail_when_redis_is_empty(client, demo)
     login_as(client, demo["agent"])
     html = client.get(f"/console/tasks/{run.pk}/").content.decode()
     assert "存下的第 3 行" in html and "秒沒有新的日誌" in html
+
+
+def test_earlier_and_download_after_log_files_are_wiped(client, demo, django_capture_on_commit_callbacks):
+    """重新部署清掉本機日誌檔後：「載入更早的」給一行說明並停下，下載仍可用，都不是 500。"""
+    from backoffice.platform.tasks.logs import archive
+
+    set_many(demo["superadmin"], {"tasks.log_max_lines": "400"})
+    r = submit(
+        demo["agent"],
+        demo_bulk_import,
+        django_capture_on_commit_callbacks,
+        rows=1500,
+        seconds=0,
+        detail_every=1,
+    )
+    archive.delete(r.log_chunks)
+    login_as(client, demo["agent"])
+    first = r.log_tail[0]["s"]
+    earlier = client.get(f"/console/tasks/{r.pk}/log/earlier/?before={first}")
+    assert earlier.status_code == 200
+    html = earlier.content.decode()
+    assert "日誌檔已不存在" in html and "載入更早的" not in html
+    filtered = client.get(f"/console/tasks/{r.pk}/log/earlier/?before={first}&level=warning").content.decode()
+    assert "日誌檔已不存在" in filtered
+    download = client.get(f"/console/tasks/{r.pk}/log/download/")
+    assert download.status_code == 200
+    assert "已不存在" in b"".join(download.streaming_content).decode()

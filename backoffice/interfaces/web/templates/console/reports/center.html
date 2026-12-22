@@ -6,16 +6,17 @@
 <div class="rounded-box border border-base-300 bg-base-100"><c-empty title="還沒有你能看的報表">請管理者在權限矩陣幫你的角色加上報表需要的權限碼。</c-empty></div>
 {% endif %}
 {% if can_ask %}
-<section class="mb-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="ask-title" x-data="{ q: '' }">
-  <h2 id="ask-title" class="font-semibold">用中文問報表</h2>
-  <p class="mt-1 text-sm text-base-content/70">AI 只會從你看得到的報表裡挑一份並帶好條件，先給你確認，按執行才打開。</p>
+<section class="mb-6 rounded-box border-2 border-dashed border-secondary bg-base-100 p-4" aria-labelledby="ask-title" x-data="{ q: '' }">
+  <h2 id="ask-title" class="flex items-center gap-1 font-semibold text-secondary">{% icon "sparkles" %}用中文問報表</h2>
+  <p class="mt-1 text-sm text-muted">AI 只會從你看得到的報表裡挑一份並帶好條件，先給你確認，按執行才打開。</p>
   <form class="mt-3 flex flex-wrap gap-2" hx-post="{% url 'console:reports:ask' %}" hx-target="#ask-result" hx-swap="outerHTML">
     <label class="sr-only" for="ask-question">想問什麼</label>
     <input id="ask-question" name="question" x-model="q" maxlength="300" required class="input input-sm min-w-0 flex-1" placeholder="例如：上個月退貨原因">
-    <button class="btn btn-primary btn-sm">問</button>
+    <button class="btn btn-secondary btn-sm">問</button>
   </form>
-  <ul class="mt-2 flex flex-wrap gap-2" aria-label="範例問題">
-    {% for e in examples %}<li><button type="button" class="btn btn-ghost btn-xs" @click="q = '{{ e }}'; $nextTick(() => $el.closest('section').querySelector('form').requestSubmit())">{{ e }}</button></li>{% endfor %}
+  <p class="mt-3 text-xs text-muted">或按一個範例：</p>
+  <ul class="mt-1 flex flex-wrap gap-2" aria-label="範例問題">
+    {% for e in examples %}<li><button type="button" class="btn btn-outline btn-secondary btn-xs rounded-full font-normal" @click="q = '{{ e }}'; $nextTick(() => $el.closest('section').querySelector('form').requestSubmit())">{{ e }}</button></li>{% endfor %}
   </ul>
   <div id="ask-result"></div>
 </section>
@@ -26,17 +27,15 @@
     <h2 id="g-{{ forloop.counter }}" class="mb-2 font-semibold">{{ group }}</h2>
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {% for d in items %}
-      <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:detail' d.key %}">
+      <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:detail' d.key %}" title="權限碼 {{ d.perm }}">
         <p class="font-medium">{{ d.title }}</p>
-        <p class="mt-1 text-sm text-base-content/70">{{ d.description }}</p>
-        <p class="mt-2 text-xs text-muted">需要 {{ d.perm }}</p>
+        <p class="mt-1 text-sm text-muted">{{ d.description }}</p>
       </a></li>
       {% endfor %}
       {% if group == "售後" and show_ai %}
-      <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:ai-accuracy' %}">
-        <p class="font-medium">AI 分類準確率</p>
-        <p class="mt-1 text-sm text-base-content/70">客服採納或修改 AI 建議的比例、信心分數和正確率的關係。</p>
-        <p class="mt-2 text-xs text-muted">需要 ai.report.view</p>
+      <li><a class="block h-full rounded-box border border-base-300 bg-base-100 p-4 hover:border-primary" href="{% url 'console:reports:ai-accuracy' %}" title="權限碼 ai.report.view">
+        <p class="flex items-center gap-1 font-medium"><span class="text-secondary">{% icon "sparkles" %}</span>AI 分類準確率</p>
+        <p class="mt-1 text-sm text-muted">客服採納或修改 AI 建議的比例、信心分數和正確率的關係。</p>
       </a></li>
       {% endif %}
     </ul>

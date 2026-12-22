@@ -20,8 +20,8 @@
   --color-primary-content: oklch(98.5% 0.01 200);
   --color-secondary: oklch(50% 0.2 295);
   --color-secondary-content: oklch(98% 0.01 295);
-  --color-accent: oklch(62% 0.12 190);
-  --color-accent-content: oklch(98% 0.01 190);
+  --color-accent: oklch(47% 0.085 200);  /* 沒有地方用；和主色相同，避免冒出第二種青色 */
+  --color-accent-content: oklch(98.5% 0.01 200);
   --color-neutral: oklch(30% 0.02 240);
   --color-neutral-content: oklch(96% 0.005 240);
   --color-info: oklch(55% 0.13 245);
@@ -47,14 +47,14 @@
   color-scheme: dark;
   --color-base-100: oklch(26% 0.015 240);
   --color-base-200: oklch(22% 0.015 240);
-  --color-base-300: oklch(32% 0.015 240);
+  --color-base-300: oklch(32% 0.015 240);  /* 分隔線與框線用；比規格的 28% 亮一點，暗底上的框線才看得到 */
   --color-base-content: oklch(93% 0.008 240);
   --color-primary: oklch(68% 0.09 200);
   --color-primary-content: oklch(20% 0.03 200);
   --color-secondary: oklch(70% 0.16 295);
   --color-secondary-content: oklch(20% 0.04 295);
-  --color-accent: oklch(72% 0.1 190);
-  --color-accent-content: oklch(20% 0.03 190);
+  --color-accent: oklch(68% 0.09 200);
+  --color-accent-content: oklch(20% 0.03 200);
   --color-neutral: oklch(20% 0.015 240);
   --color-neutral-content: oklch(90% 0.008 240);
   --color-info: oklch(70% 0.12 245);
@@ -81,6 +81,12 @@
   --bo-warning-text: oklch(52% 0.13 60);    /* 黃色狀態的文字 5.6:1 */
   --bo-chart-2: oklch(55% 0.02 240);        /* 圖表第二色：冷灰 4.8:1 */
   --bo-chart-3: oklch(58% 0.1 190);         /* 圖表第三色：淺青 4.0:1 */
+  /* 淡底徽章：淡底＋深字＋同色框線，文字對淡底都在 6:1 以上 */
+  --bo-success-soft: oklch(94% 0.04 155);  --bo-success-text: oklch(42% 0.12 155);  --bo-success-line: oklch(84% 0.07 155);
+  --bo-info-soft: oklch(94% 0.03 245);     --bo-info-text: oklch(42% 0.13 245);     --bo-info-line: oklch(84% 0.06 245);
+  --bo-warning-soft: oklch(94% 0.06 85);   --bo-warning-text-2: oklch(46% 0.12 60); --bo-warning-line: oklch(84% 0.1 80);
+  --bo-error-soft: oklch(94% 0.03 25);     --bo-error-text: oklch(44% 0.15 25);     --bo-error-line: oklch(84% 0.07 25);
+  --bo-primary-soft: oklch(94% 0.03 200);  --bo-primary-text: oklch(40% 0.08 200);  --bo-primary-line: oklch(84% 0.05 200);
 }
 [data-theme="shop-dark"] {
   --bo-muted: oklch(72% 0.012 240);         /* 6.3:1 */
@@ -88,6 +94,11 @@
   --bo-warning-text: oklch(80% 0.14 75);    /* 8.2:1 */
   --bo-chart-2: oklch(70% 0.02 240);        /* 5.8:1 */
   --bo-chart-3: oklch(78% 0.1 190);         /* 8.1:1 */
+  --bo-success-soft: oklch(32% 0.045 155); --bo-success-text: oklch(85% 0.09 155);  --bo-success-line: oklch(44% 0.07 155);
+  --bo-info-soft: oklch(32% 0.045 245);    --bo-info-text: oklch(85% 0.08 245);     --bo-info-line: oklch(44% 0.07 245);
+  --bo-warning-soft: oklch(32% 0.045 70);  --bo-warning-text-2: oklch(86% 0.1 80);  --bo-warning-line: oklch(46% 0.07 70);
+  --bo-error-soft: oklch(32% 0.05 25);     --bo-error-text: oklch(84% 0.09 25);     --bo-error-line: oklch(44% 0.08 25);
+  --bo-primary-soft: oklch(32% 0.04 200);  --bo-primary-text: oklch(85% 0.08 200);  --bo-primary-line: oklch(44% 0.06 200);
 }
 
 @theme inline {
@@ -107,6 +118,25 @@
 /* checkbox／radio 只換框線色，不動 --input-color（DaisyUI 拿它當勾選後的底色和焦點外框色） */
 :is(.checkbox:not(.checkbox-primary, .checkbox-secondary, .checkbox-accent, .checkbox-neutral, .checkbox-info, .checkbox-success, .checkbox-warning, .checkbox-error),
 .radio:not(.radio-primary, .radio-secondary, .radio-accent, .radio-neutral, .radio-info, .radio-success, .radio-warning, .radio-error)) { border-color: var(--bo-field); }
+
+/* 淡底徽章（badge-soft）：一般狀態用這種，實心色只留給要人處理的（逾時、緊急、待核准）。
+   DaisyUI 的 soft 是主色字疊 8% 底，黃色字在亮色不到 2:1，所以每個顏色指定自己的字色與框線。 */
+.badge-soft:is(.badge-success, .badge-info, .badge-warning, .badge-error, .badge-primary) {
+  background-color: var(--bo-soft-bg); color: var(--bo-soft-fg); border-color: var(--bo-soft-line);
+}
+.badge-soft.badge-success { --bo-soft-bg: var(--bo-success-soft); --bo-soft-fg: var(--bo-success-text); --bo-soft-line: var(--bo-success-line); }
+.badge-soft.badge-info    { --bo-soft-bg: var(--bo-info-soft);    --bo-soft-fg: var(--bo-info-text);    --bo-soft-line: var(--bo-info-line); }
+.badge-soft.badge-warning { --bo-soft-bg: var(--bo-warning-soft); --bo-soft-fg: var(--bo-warning-text-2); --bo-soft-line: var(--bo-warning-line); }
+.badge-soft.badge-error   { --bo-soft-bg: var(--bo-error-soft);   --bo-soft-fg: var(--bo-error-text);   --bo-soft-line: var(--bo-error-line); }
+.badge-soft.badge-primary { --bo-soft-bg: var(--bo-primary-soft); --bo-soft-fg: var(--bo-primary-text); --bo-soft-line: var(--bo-primary-line); }
+
+/* 後台側邊選單：目前頁用品牌深青（淡底、深青字、左邊色條），不用 DaisyUI 的深灰 menu-active；
+   鍵盤焦點一律 2px 主色外框（原本只有很淡的底色）。超管選單是深色底，不套。 */
+[aria-label="主選單"] .menu a[aria-current="page"] { background-color: var(--bo-primary-soft); color: var(--bo-primary-text); font-weight: 500; }
+[aria-label="主選單"] .menu a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+/* 表格裡的連結（訂單編號、工單編號、客戶名）用主色，一眼看得出能點；主色對 base-100、base-200 都過 4.5:1 */
+.table td a.link { color: var(--color-primary); }
 
 html { scroll-padding-top: 4rem; scroll-padding-bottom: 5rem; }
 body { line-height: 1.6; font-size: 14px; }

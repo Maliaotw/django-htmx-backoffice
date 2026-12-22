@@ -68,7 +68,7 @@
             </td>
             <td class="whitespace-nowrap">{{ t.assignee|default:"未指派" }}</td>
             <td class="whitespace-nowrap">{% sla t %}</td>
-            <td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge>{% if t.approval_requested_at and t.is_open %} <c-badge tone="warning">待核准</c-badge>{% endif %}</td>
+            <td><c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge>{% if t.approval_requested_at and t.is_open %} <c-badge tone="warning-solid">待核准</c-badge>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

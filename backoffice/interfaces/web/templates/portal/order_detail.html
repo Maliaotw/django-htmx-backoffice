@@ -19,12 +19,12 @@
   <dl class="mt-2 grid gap-1 text-sm sm:grid-cols-2">
     <div><dt class="inline text-muted">收件人：</dt><dd class="inline">{{ order.recipient_name }}</dd></div>
     <div><dt class="inline text-muted">地址：</dt><dd class="inline">{{ order.shipping_address }}</dd></div>
-    {% if shipment %}<div><dt class="inline text-muted">物流：</dt><dd class="inline">{{ shipment.carrier }} {{ shipment.tracking_no }}（{{ shipment.get_status_display }}）</dd></div>{% endif %}
+    {% if shipment %}<div><dt class="inline text-muted">物流：</dt><dd class="inline">{{ shipment.carrier }} <span class="tabular-nums" data-testid="tracking-no">{{ shipment.tracking_no }}</span>（{{ shipment.get_status_display }}）{% if shipment.tracking_no %} <button type="button" class="btn btn-ghost btn-xs" x-data @click="navigator.clipboard.writeText('{{ shipment.tracking_no|escapejs }}'); $dispatch('toast', {message: '已複製物流單號，可以貼到物流商的查詢頁'})">複製單號</button>{% endif %}</dd></div>{% endif %}
   </dl>
   {% if not can_apply and order.status == "completed" %}<p class="mt-3 text-sm text-muted">已超過送達後 {{ window_days }} 天的退換貨期限；有問題仍可以到「客服工單」聯絡我們。</p>{% endif %}
 </div>
 {% if tickets %}
 <section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4"><h2 class="font-semibold">這張訂單的售後</h2>
-  <ul class="mt-2 text-sm">{% for t in tickets %}<li><a class="link" href="{% url 'portal:ticket-detail' t.number %}">{{ t.number }}</a> {{ t.get_type_display }} · {{ t.get_status_display }}</li>{% endfor %}</ul></section>
+  <ul class="mt-2 text-sm">{% for t in tickets %}<li><a class="link" href="{% url 'portal:ticket-detail' t.number %}">{{ t.number }}</a> {{ t.get_type_display }} · {{ t|portal_ticket_status }}{% if t.status == "awaiting_customer" %} <a class="btn btn-primary btn-xs" href="{% url 'portal:ticket-detail' t.number %}#reply">回覆客服</a>{% endif %}</li>{% endfor %}</ul></section>
 {% endif %}
 {% endblock %}

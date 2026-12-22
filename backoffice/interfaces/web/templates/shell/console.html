@@ -3,13 +3,13 @@
 <div x-data="{ nav: false, mini: localStorage.getItem('bo-nav-mini') === '1' }" @keydown.escape.window="nav = false" class="min-h-screen lg:flex">
   {% if demo_mode %}<c-demo-banner />{% endif %}
   <aside :class="mini ? 'lg:w-16' : 'lg:w-60'"
-         class="fixed inset-y-0 left-0 z-40 w-60 -translate-x-full border-r border-base-300 bg-base-100 transition-transform lg:static lg:translate-x-0"
+         class="fixed inset-y-0 left-0 z-40 flex w-60 -translate-x-full flex-col border-r border-base-300 bg-base-100 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
          :style="nav ? 'translate: 0 0' : ''" aria-label="主選單">
-    <div class="flex h-14 items-center gap-2 border-b border-base-300 px-4">
+    <div class="flex h-14 shrink-0 items-center gap-2 border-b border-base-300 px-4">
       <span class="grid size-8 place-items-center rounded-box bg-primary font-bold text-primary-content">晴</span>
       <span x-show="!mini" class="font-semibold">{{ shop_name }}</span>
     </div>
-    <nav class="overflow-y-auto p-2">
+    <nav class="min-h-0 flex-1 overflow-y-auto p-2">
       {% for group in menu_groups %}
         <details open class="group mb-1">
           <summary class="flex cursor-pointer list-none items-center px-2 py-1 text-xs font-medium text-muted" x-show="!mini">{{ group.label }}</summary>
@@ -25,8 +25,14 @@
         </details>
       {% endfor %}
     </nav>
-    <button type="button" class="btn btn-ghost btn-sm m-2 hidden lg:flex" @click="mini = !mini; localStorage.setItem('bo-nav-mini', mini ? '1' : '0')"
-            :aria-label="mini ? '展開選單' : '收合選單'">{% icon "menu" %}</button>
+    {# 收合鈕固定在選單底部（桌機才有）；收合時只剩圖示、箭頭反過來 #}
+    <div class="hidden shrink-0 border-t border-base-300 p-2 lg:block">
+      <button type="button" class="btn btn-ghost btn-sm w-full font-normal text-muted" :class="mini ? 'justify-center px-0' : 'justify-start'"
+              @click="mini = !mini; localStorage.setItem('bo-nav-mini', mini ? '1' : '0')"
+              :aria-label="mini ? '展開選單' : '收合選單'" :title="mini ? '展開選單' : '收合選單'" :aria-expanded="(!mini).toString()">
+        <span class="inline-flex transition-transform" :class="mini && 'rotate-180'">{% icon "collapse" %}</span><span x-show="!mini">收合選單</span>
+      </button>
+    </div>
   </aside>
   <div x-show="nav" @click="nav = false" class="fixed inset-0 z-30 bg-black/30 lg:hidden" x-cloak></div>
   <div class="flex min-w-0 flex-1 flex-col">
