@@ -213,7 +213,7 @@ ORDER_TONES = {
 }
 TICKET_TONES = {
     "new": "info",
-    "pending_assign": "warning",
+    "pending_assign": "warning-solid",
     "in_progress": "primary",
     "awaiting_customer": "neutral",
     "approved": "success",
@@ -223,11 +223,11 @@ TICKET_TONES = {
     "awaiting_refund": "warning",
     "closed": "neutral",
 }
-PRIORITY_TONES = {4: "error", 3: "error", 2: "warning", 1: "neutral"}
+PRIORITY_TONES = {4: "error-solid", 3: "error", 2: "neutral", 1: "neutral"}  # 只有「緊急」用實心
 
 
 PO_TONES = {"draft": "warning", "ordered": "info", "partial": "primary", "received": "success"}
-COUNT_TONES = {"counting": "info", "review": "warning", "approved": "success"}
+COUNT_TONES = {"counting": "info", "review": "warning-solid", "approved": "success"}
 
 
 @register.filter
@@ -236,7 +236,7 @@ def po_tone(status: str) -> str:
 
 
 RECEIPT_TONES = {"awaiting": "warning", "inspected": "success", "cancelled": "neutral"}
-REFUND_TONES = {"pending_approval": "warning", "refunded": "success", "rejected": "error"}
+REFUND_TONES = {"pending_approval": "warning-solid", "refunded": "success", "rejected": "error"}
 
 
 @register.filter
@@ -275,6 +275,22 @@ def ticket_tone(status: str) -> str:
 
 
 @register.filter
+def portal_ticket_status(ticket) -> str:
+    """前台給顧客看的工單狀態：「待顧客回覆」是後台用語，對顧客寫「等你回覆」。"""
+    if ticket.status == "awaiting_customer":
+        return "等你回覆"
+    return ticket.get_status_display()
+
+
+@register.filter
+def portal_ticket_tone(status: str) -> str:
+    """前台：要顧客動手的（等你回覆、把商品寄回）用實心黃，其他和後台一樣。"""
+    if status in ("awaiting_customer", "awaiting_receipt"):
+        return "warning-solid"
+    return TICKET_TONES.get(status, "neutral")
+
+
+@register.filter
 def priority_tone(priority) -> str:
     return PRIORITY_TONES.get(priority or 0, "neutral")
 
@@ -291,7 +307,7 @@ def _duration(seconds: float) -> str:
 
 @register.simple_tag
 def sla(ticket):
-    """SLA 文字與顏色：剩 2 小時內黃色、逾時紅色，顏色之外一定有文字。"""
+    """SLA 文字與顏色：剩 2 小時內淡黃、逾時實心紅（要人處理），顏色之外一定有文字。"""
     from django.utils import timezone
 
     due = ticket.due_at
@@ -304,10 +320,11 @@ def sla(ticket):
         )
     if left < 2 * 3600:
         return format_html(
-            '<span class="badge badge-sm badge-warning whitespace-nowrap">剩 {}</span>', _duration(left)
+            '<span class="badge badge-sm badge-soft badge-warning whitespace-nowrap">剩 {}</span>',
+            _duration(left),
         )
     return format_html(
-        '<span class="text-sm tabular-nums text-base-content/70 whitespace-nowrap">剩 {}</span>',
+        '<span class="text-sm tabular-nums text-muted whitespace-nowrap">剩 {}</span>',
         _duration(left),
     )
 

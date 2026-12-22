@@ -28,7 +28,7 @@
       <caption class="sr-only">訂單列表，共 {{ page_obj.paginator.count }} 筆</caption>
       <thead><tr>
         <c-th key="number" label="訂單編號" /><c-th key="placed_at" label="下單時間" /><th scope="col">客戶</th>
-        <th scope="col" class="text-right">品項</th><c-th key="total" label="金額" /><th scope="col">狀態</th><th scope="col">付款</th>
+        <th scope="col" class="text-right">品項</th><c-th key="total" label="金額" /><th scope="col">狀態</th>
       </tr></thead>
       <tbody>
         {% for o in rows %}
@@ -38,8 +38,8 @@
           <td>{{ o.customer.name }} {% if o.customer.tier != "regular" %}<c-badge>{{ o.customer.get_tier_display }}</c-badge>{% endif %}</td>
           <td class="text-right tabular-nums">{{ o.line_count }}</td>
           <td class="text-right tabular-nums">{{ o.total|money }}</td>
-          <td><c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge></td>
-          <td class="text-sm">{{ o.get_payment_status_display }}</td>
+          {# 付款狀態只在狀態看不出來時才寫（例如已取消但未付款、已退款）；待付款＝未付款、其他進行中＝已付款 #}
+          <td class="whitespace-nowrap"><c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge>{% if o.payment_status == "refunded" or o.status == "cancelled" or o.status == "pending_payment" and o.payment_status != "unpaid" or o.status != "pending_payment" and o.status != "cancelled" and o.payment_status != "paid" %} <span class="text-xs text-muted">{{ o.get_payment_status_display }}</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
