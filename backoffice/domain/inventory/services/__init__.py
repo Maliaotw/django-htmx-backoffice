@@ -219,6 +219,29 @@ def record_reserve(
 
 
 @transaction.atomic
+def record_reserve_many(
+    lines, warehouse, *, source_type: str, source_ref: str, actor=None, allow_oversell=False
+) -> list[StockMovement]:
+    """一張單的多個品項一次預留。lines 是 (sku, 數量)。
+
+    鎖的順序跟著呼叫端給的順序走：A 單「T 恤、大衣」、B 單「大衣、T 恤」同時進來，
+    兩邊各鎖住第一個再等對方 → 死結。
+    """
+    return [
+        record_reserve(
+            sku,
+            warehouse,
+            quantity,
+            source_type=source_type,
+            source_ref=source_ref,
+            actor=actor,
+            allow_oversell=allow_oversell,
+        )
+        for sku, quantity in lines
+    ]
+
+
+@transaction.atomic
 def record_release(sku, warehouse, quantity: int, *, source_type: str, source_ref: str, actor=None):
     return _move(
         sku,
