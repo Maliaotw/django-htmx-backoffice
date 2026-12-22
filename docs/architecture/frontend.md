@@ -231,6 +231,8 @@ DaisyUI 的 `/60`、`/20` 這類透明度在亮色主題對比不夠（次要文
 | `--bo-chart-2`、`--bo-chart-3` | （圖表第二、三色） | ECharts | 4.8／5.8、4.0／8.1 |
 | `--bo-{success,info,error,primary}-soft／-text／-line`、`--bo-warning-soft／-text-2／-line` | （`badge-soft` 自動套用） | 淡底徽章的底、字、框線 | 字對淡底 6.2 以上／7.6 以上 |
 
+完整的色票、徽章 tone 與對比數字見 [設計 token](design-tokens.md)。
+
 次要文字一律用 `text-muted`，不要寫 `text-base-content/60`；`tests/test_contrast.py` 會讀 `app.css` 算每一組的 WCAG 對比，也會擋模板裡的 `text-base-content/30–60`。設計上參考 Radix Colors 的 12 階用途與 Material 3 的色彩角色：每個用途有自己的顏色，不靠透明度。
 
 主題的選擇順序（`base.html` 的開頭 script）：這台瀏覽器 `localStorage` 的 `bo-theme`，其次 `<html data-theme-pref>`（使用者 `User.theme`，沒有就用系統設定 `appearance.default_theme`），`system` 時依 `prefers-color-scheme`。結果寫進 `data-theme`。`window.bo.toggleTheme()`（頂列按鈕）在亮暗之間切換並存進 `localStorage`；伺服器觸發 `theme:set` 時清掉 `localStorage` 的選擇，改用新的偏好。
