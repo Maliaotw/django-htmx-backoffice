@@ -122,6 +122,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet
 | `ParseError` | 400 | `parse_error` | 無 |
 | `PreconditionRequired`（`exceptions.py`） | 428 | `precondition_required` | 無 |
 | `IdempotencyConflict`（`exceptions.py`） | 422 | `idempotency_key_reused` | 無 |
+| `IdempotencyInProgress`（`exceptions.py`） | 409 | `idempotency_in_progress` | 回應標頭 `Retry-After: 1` |
 
 ## 並行修改：ETag 與 If-Match
 
@@ -152,6 +153,14 @@ SKU 是純樂觀鎖：`catalog.services.update_sku()` 不鎖列，直接
 直接回第一次的狀態碼、本文與 `ETag`、`Location` 標頭，並加上 `Idempotent-Replayed: true`。
 本文雜湊不同回 422 `idempotency_key_reused`。只有狀態碼小於 400 的回應會被記住。紀錄放在 Django cache
 （正式環境是 Redis），鍵是 `bo:idem:<user_id>:<key>`。
+
+同時重送也只會執行一次：執行前先用 `cache.add()`（Redis 的 `SET NX`）原子地寫一筆「處理中」佔位
+（`IDEMPOTENCY_PENDING_TTL`，60 秒）。搶到佔位的請求才會執行；同一把 key 在處理中又進來的請求回
+409 `idempotency_in_progress` 加 `Retry-After: 1`，用戶端稍後重送就會拿到第一次的結果。
+執行失敗（回 4xx、5xx 或丟例外）會刪掉佔位，修正後可以用同一把 key 重送。
+`tests/test_idempotency.py` 用 10 條執行緒同時送同一把 key，資料庫只會多 1 張單。
+
+只先查再寫（`get` → 執行 → `set`）的話，10 個同時進來的請求都會看到「沒有紀錄」而各自執行一次，建出 10 張單。
 
 支援的端點：`POST /tickets`、`POST /orders`、`POST /stock-adjustments`、`POST /purchase-orders`、`POST /price-rules`。
 
