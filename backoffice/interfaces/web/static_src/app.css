@@ -108,6 +108,9 @@
 :is(.checkbox:not(.checkbox-primary, .checkbox-secondary, .checkbox-accent, .checkbox-neutral, .checkbox-info, .checkbox-success, .checkbox-warning, .checkbox-error),
 .radio:not(.radio-primary, .radio-secondary, .radio-accent, .radio-neutral, .radio-info, .radio-success, .radio-warning, .radio-error)) { border-color: var(--bo-field); }
 
+/* 表格裡的連結（訂單編號、工單編號、客戶名）用主色，一眼看得出能點；主色對 base-100、base-200 都過 4.5:1 */
+.table td a.link { color: var(--color-primary); }
+
 html { scroll-padding-top: 4rem; scroll-padding-bottom: 5rem; }
 body { line-height: 1.6; font-size: 14px; }
 [x-cloak] { display: none !important; }
