@@ -5,7 +5,7 @@
   <a class="btn btn-ghost btn-sm" href="{% url 'console:pricing:list' %}">← 價格與折扣規則</a>
   <h1 class="text-2xl font-semibold">{% if rule %}{{ rule.name }}{% else %}建立價格規則{% endif %}</h1>
   {% if rule %}<span class="text-sm tabular-nums text-muted">{{ rule.number }}</span>
-  {% with state=rule.state_label %}<c-badge tone="{% if state == '生效中' %}success{% elif state == '待核准' or state == '排程中' %}warning{% elif state == '已退回' %}error{% else %}neutral{% endif %}">{{ state }}</c-badge>{% endwith %}{% endif %}
+  {% with state=rule.state_label %}<c-badge tone="{% if state == '生效中' %}success{% elif state == '待核准' %}warning-solid{% elif state == '排程中' %}warning{% elif state == '已退回' %}error{% else %}neutral{% endif %}">{{ state }}</c-badge>{% endwith %}{% endif %}
   <div class="ml-auto flex flex-wrap gap-2">
     {% if can_decide %}
     <button class="btn btn-success btn-sm" hx-post="{% url 'console:pricing:approve' rule.number %}" hx-confirm="核准後「{{ rule.name }}」（{{ rule.discount_label }}）立刻生效，代客下單和報價都會用到。確定嗎？">核准</button>

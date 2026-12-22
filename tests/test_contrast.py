@@ -71,6 +71,10 @@ TEXT_PAIRS = [
     ("bo-warning-text", "base-100"),
     *[(f"{k}-content", k) for k in SOLID],
     *[(k, "base-100") for k in ("primary", "secondary", "success", "error")],
+    # 淡底徽章：字對淡底
+    *[(f"bo-{k}-text", f"bo-{k}-soft") for k in ("success", "info", "error", "primary")],
+    ("bo-warning-text-2", "bo-warning-soft"),
+    ("accent-content", "accent"),
 ]
 NON_TEXT_PAIRS = [
     ("bo-field", "base-100"),
@@ -103,3 +107,15 @@ def test_no_faded_text_classes():
         if re.search(r"text-base-content/(30|40|50|60)\b", p.read_text(encoding="utf-8"))
     ]
     assert bad == []
+
+
+def test_template_comments_fit_on_one_line():
+    """Django 的 {# #} 只能寫一行；跨行會原樣印在頁面上（徽章旁出現整段註解，手機版面被撐開）。"""
+    root = CSS.parents[1] / "templates"
+    bad = [
+        f"{p.relative_to(root)}:{n}"
+        for p in root.rglob("*.html")
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if "{#" in line and "#}" not in line.split("{#", 1)[1]
+    ]
+    assert bad == [], "跨行註解請改用 {% comment %}"
