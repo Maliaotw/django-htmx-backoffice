@@ -275,6 +275,22 @@ def ticket_tone(status: str) -> str:
 
 
 @register.filter
+def portal_ticket_status(ticket) -> str:
+    """前台給顧客看的工單狀態：「待顧客回覆」是後台用語，對顧客寫「等你回覆」。"""
+    if ticket.status == "awaiting_customer":
+        return "等你回覆"
+    return ticket.get_status_display()
+
+
+@register.filter
+def portal_ticket_tone(status: str) -> str:
+    """前台：要顧客動手的（等你回覆、把商品寄回）用實心黃，其他和後台一樣。"""
+    if status in ("awaiting_customer", "awaiting_receipt"):
+        return "warning-solid"
+    return TICKET_TONES.get(status, "neutral")
+
+
+@register.filter
 def priority_tone(priority) -> str:
     return PRIORITY_TONES.get(priority or 0, "neutral")
 

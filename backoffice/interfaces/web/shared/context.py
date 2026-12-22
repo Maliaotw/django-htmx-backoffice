@@ -7,6 +7,15 @@ from backoffice.platform.sysconfig.services import get as setting
 from . import menu
 from .docs_views import help_url
 
+# 前台會員選單：(url 名稱, 文字, 也算在這一項的子頁)；目前頁加 aria-current 並標色
+PORTAL_NAV = (
+    ("me", "會員首頁", ()),
+    ("orders", "我的訂單", ("order-detail", "apply")),
+    ("tickets", "客服工單", ("ticket-detail", "contact")),
+    ("notifications", "通知", ()),
+    ("profile", "個人資料", ()),
+)
+
 
 def shell(request):
     realm = getattr(request, "realm", None)
@@ -19,6 +28,7 @@ def shell(request):
         "default_theme": setting("appearance.default_theme"),
         "features": {name: feature_enabled(name) for name, _, _ in FEATURES},
         "help_url": help_url(request),
+        "portal_nav": PORTAL_NAV,
     }
     if realm and user is not None and user.is_authenticated and user.identity == realm.key:
         ctx["menu_groups"] = menu.build(request, realm.key)
