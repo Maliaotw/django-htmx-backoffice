@@ -74,6 +74,7 @@ TEXT_PAIRS = [
     # 淡底徽章：字對淡底
     *[(f"bo-{k}-text", f"bo-{k}-soft") for k in ("success", "info", "error", "primary")],
     ("bo-warning-text-2", "bo-warning-soft"),
+    ("accent-content", "accent"),
 ]
 NON_TEXT_PAIRS = [
     ("bo-field", "base-100"),

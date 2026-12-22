@@ -215,6 +215,8 @@ scripts/build-css.sh --watch  # 開發時監看
 - `shop-light`（預設）：主色 `--color-primary` 是深青，`--color-secondary` 是 AI 專用的紫色。
 - `shop-dark`（`prefersdark: true`）：同樣的色系調亮。
 
+後台側邊選單的目前頁用 `--bo-primary-soft` 淡底、`--bo-primary-text` 字和左邊主色色條，鍵盤焦點是 2px 主色外框（規則在 `app.css`，只套在 `aria-label="主選單"` 的選單）。主題的 accent 沒有地方用，值設成和 primary 相同。暗色的 base-300 是 32%，比規格寫的底色範圍（20–28%）亮，因為它當分隔線和框線用，太暗會看不到。
+
 `<c-badge tone="ai">` 用的就是 `badge-secondary`。紫色只給 AI：示範模式細條、一般按鈕、權限矩陣的待存檔勾選都不用紫色。
 
 ### 用途色
