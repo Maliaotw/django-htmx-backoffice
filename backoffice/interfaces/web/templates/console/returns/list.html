@@ -49,7 +49,7 @@
     {% else %}<c-empty title="這一格目前是空的">工單核准退貨或換貨後，會出現在「進行中」。</c-empty>{% endif %}
   </div>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

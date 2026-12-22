@@ -16,7 +16,7 @@
       <datalist id="customer-options">{% for c in customers %}<option value="{{ c.number }}">{{ c.name }}（{{ c.get_tier_display }}）</option>{% endfor %}</datalist>
       <label class="block text-sm" for="customer">客戶編號</label>
       <input id="customer" name="customer" list="customer-options" autocomplete="off" required class="input w-full font-mono" value="{{ customer.number|default:'' }}" placeholder="輸入客戶編號，例如 C-000015" aria-describedby="customer-help">
-      <p id="customer-help" class="mt-1 text-xs text-base-content/60">清單只列企業與金卡客戶；其他客戶直接輸入編號。價格依這位客戶的等級和專屬價計算。</p>
+      <p id="customer-help" class="mt-1 text-xs text-muted">清單只列企業與金卡客戶；其他客戶直接輸入編號。價格依這位客戶的等級和專屬價計算。</p>
     </section>
     <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-lines">
       <h2 id="h-lines" class="mb-2 font-semibold">品項</h2>
@@ -45,14 +45,14 @@
           <select name="payment_method" class="select mt-1 w-full" required><option value="">請選付款方式</option>{% for m in payment_methods %}<option {% if values.payment_method == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
         <label class="block text-sm">備註（選填）<input name="note" maxlength="200" class="input mt-1 w-full" value="{{ values.note }}"></label>
       </div>
-      <p class="mt-2 text-xs text-base-content/60">付款方式都是已確認收款的，訂單建立後直接是「已付款」並在出貨倉預留庫存；月結只開放企業客戶。</p>
+      <p class="mt-2 text-xs text-muted">付款方式都是已確認收款的，訂單建立後直接是「已付款」並在出貨倉預留庫存；月結只開放企業客戶。</p>
     </section>
   </div>
   <aside class="space-y-3 lg:sticky lg:top-4 lg:self-start">
     <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="h-quote">
       <h2 id="h-quote" class="font-semibold">價格明細</h2>
       <div id="quote" aria-live="polite" hx-post="{% url 'console:orders:quote' %}" hx-include="#order-form" hx-trigger="load" hx-swap="innerHTML">
-        <p class="text-sm text-base-content/60">選客戶、填品項後會算出價格，並寫出為什麼是這個價。</p>
+        <p class="text-sm text-muted">選客戶、填品項後會算出價格，並寫出為什麼是這個價。</p>
       </div>
     </section>
     <button class="btn btn-primary w-full" type="submit">建立訂單</button>

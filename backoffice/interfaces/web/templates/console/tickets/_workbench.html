@@ -8,7 +8,7 @@
     <c-badge tone="{{ ticket.status|ticket_tone }}">{{ ticket.get_status_display }}</c-badge>
     <c-badge>{{ ticket.get_type_display }}</c-badge>
     {% if ticket.approval_requested_at and ticket.is_open %}<c-badge tone="warning">已送主管核准</c-badge>{% endif %}
-    <span class="text-sm text-base-content/60">{{ ticket.get_channel_display }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</span>
+    <span class="text-sm text-muted">{{ ticket.get_channel_display }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</span>
     <div class="ml-auto flex flex-wrap gap-2">
       {% if can_request_info %}<button class="btn btn-sm" hx-get="{% url 'console:tickets:request-info' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">請顧客補資料</button>{% endif %}
       {% if can_request_approval %}
@@ -45,22 +45,22 @@
     {% if ticket.flow_note and ticket.status == "in_progress" %}<div role="alert" class="alert alert-warning mt-2 text-sm">換貨核准後庫存不夠：{{ ticket.flow_note }}。可以改選其他規格再送核准，或和顧客改成退貨。</div>{% endif %}
     <dl class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
       {% if receipt %}
-      <div><dt class="text-base-content/60">退貨入庫單</dt><dd>{% if can_see_receipt %}<a class="link link-hover tabular-nums" href="{% url 'console:stockreturns:detail' receipt.number %}">{{ receipt.number }}</a>{% else %}<span class="tabular-nums">{{ receipt.number }}</span>{% endif %} · {{ receipt.warehouse.name }} · <c-badge tone="{{ receipt.status|receipt_tone }}">{{ receipt.get_status_display }}</c-badge></dd></div>
+      <div><dt class="text-muted">退貨入庫單</dt><dd>{% if can_see_receipt %}<a class="link link-hover tabular-nums" href="{% url 'console:stockreturns:detail' receipt.number %}">{{ receipt.number }}</a>{% else %}<span class="tabular-nums">{{ receipt.number }}</span>{% endif %} · {{ receipt.warehouse.name }} · <c-badge tone="{{ receipt.status|receipt_tone }}">{{ receipt.get_status_display }}</c-badge></dd></div>
       {% endif %}
       {% if ticket.exchange_order %}
-      <div><dt class="text-base-content/60">換貨出貨單</dt><dd><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' ticket.exchange_order.number %}">{{ ticket.exchange_order.number }}</a> · {{ ticket.exchange_order.get_status_display }}</dd></div>
+      <div><dt class="text-muted">換貨出貨單</dt><dd><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' ticket.exchange_order.number %}">{{ ticket.exchange_order.number }}</a> · {{ ticket.exchange_order.get_status_display }}</dd></div>
       {% endif %}
       {% if receipt.status == "inspected" %}
-      <div><dt class="text-base-content/60">驗收</dt><dd>{% for l in ticket.lines.all %}{{ l.order_line.sku_code }} 良品 {{ l.received_good|default:0 }}、瑕疵 {{ l.received_defect|default:0 }}{% if l.missing_qty %}、少收 {{ l.missing_qty }}{% endif %}{% if not forloop.last %}；{% endif %}{% endfor %}</dd></div>
+      <div><dt class="text-muted">驗收</dt><dd>{% for l in ticket.lines.all %}{{ l.order_line.sku_code }} 良品 {{ l.received_good|default:0 }}、瑕疵 {{ l.received_defect|default:0 }}{% if l.missing_qty %}、少收 {{ l.missing_qty }}{% endif %}{% if not forloop.last %}；{% endif %}{% endfor %}</dd></div>
       {% endif %}
       {% if refund %}
-      <div><dt class="text-base-content/60">退款</dt><dd class="tabular-nums">{{ refund.number }} · {{ refund.amount|money }} · <c-badge tone="{{ refund.status|refund_tone }}">{{ refund.get_status_display }}</c-badge>{% if refund.decision_reason %}<div class="text-xs text-base-content/60">退回原因：{{ refund.decision_reason }}</div>{% endif %}</dd></div>
+      <div><dt class="text-muted">退款</dt><dd class="tabular-nums">{{ refund.number }} · {{ refund.amount|money }} · <c-badge tone="{{ refund.status|refund_tone }}">{{ refund.get_status_display }}</c-badge>{% if refund.decision_reason %}<div class="text-xs text-muted">退回原因：{{ refund.decision_reason }}</div>{% endif %}</dd></div>
       {% elif ticket.type == "return" and ticket.status == "awaiting_refund" %}
-      <div><dt class="text-base-content/60">可退金額</dt><dd class="tabular-nums">{{ refund_amount|money }}{% if refund_amount > approval_threshold %}（超過 {{ approval_threshold|money }}，要主管核准）{% endif %}</dd></div>
+      <div><dt class="text-muted">可退金額</dt><dd class="tabular-nums">{{ refund_amount|money }}{% if refund_amount > approval_threshold %}（超過 {{ approval_threshold|money }}，要主管核准）{% endif %}</dd></div>
       {% endif %}
     </dl>
-    {% if ticket.status == "awaiting_receipt" %}<p class="mt-2 text-xs text-base-content/60">已請顧客把商品寄回{{ receipt.warehouse.name|default:"倉庫" }}。倉庫驗收後工單會自動往下走{% if ticket.type == "return" %}，退款金額照實收件數算{% endif %}。</p>{% endif %}
-    {% if ticket.status == "inspected" %}<p class="mt-2 text-xs text-base-content/60">倉庫已收到舊品。換貨出貨單出貨後就可以結案。</p>{% endif %}
+    {% if ticket.status == "awaiting_receipt" %}<p class="mt-2 text-xs text-muted">已請顧客把商品寄回{{ receipt.warehouse.name|default:"倉庫" }}。倉庫驗收後工單會自動往下走{% if ticket.type == "return" %}，退款金額照實收件數算{% endif %}。</p>{% endif %}
+    {% if ticket.status == "inspected" %}<p class="mt-2 text-xs text-muted">倉庫已收到舊品。換貨出貨單出貨後就可以結案。</p>{% endif %}
   </section>
   {% endif %}
 
@@ -78,7 +78,7 @@
           <select name="priority" class="select select-sm w-full"><option value="">未設定</option>{% for v, l in priorities %}<option value="{{ v }}" {% if v == ticket.priority|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
         <label class="block text-sm">負責部門
           <select name="department" class="select select-sm w-full">{% for d in departments %}<option value="{{ d.pk }}" {% if d.pk == ticket.department_id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></label>
-        {% if not ticket.classified %}<p class="text-xs text-base-content/60">還沒有人確認分類；改任何一項，或採用 AI 建議，工單就會轉「待分派」。</p>{% endif %}
+        {% if not ticket.classified %}<p class="text-xs text-muted">還沒有人確認分類；改任何一項，或採用 AI 建議，工單就會轉「待分派」。</p>{% endif %}
       </form>
       <form hx-post="{% url 'console:tickets:assign' ticket.number %}" hx-trigger="change" {% if not can.assign or not ticket.is_open %}inert{% endif %}>
         {% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
@@ -89,26 +89,26 @@
           </select></label>
       </form>
       <dl class="space-y-1 text-sm">
-        <div class="flex justify-between gap-2"><dt class="text-base-content/60">SLA</dt><dd>{% sla ticket %}</dd></div>
-        <div class="flex justify-between gap-2"><dt class="text-base-content/60">首次回覆期限</dt><dd class="tabular-nums">{{ ticket.first_response_due|date:"m/d H:i" }}{% if ticket.first_responded_at %} ✓{% endif %}</dd></div>
-        <div class="flex justify-between gap-2"><dt class="text-base-content/60">結案期限</dt><dd class="tabular-nums">{{ ticket.resolve_due|date:"m/d H:i" }}</dd></div>
-        {% if ticket.order %}<div class="flex justify-between gap-2"><dt class="text-base-content/60">訂單</dt><dd><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' ticket.order.number %}">{{ ticket.order.number }}</a></dd></div>{% endif %}
-        {% if ticket.decided_by %}<div class="flex justify-between gap-2"><dt class="text-base-content/60">{% if ticket.status == "rejected" %}駁回{% else %}核准{% endif %}</dt><dd>{{ ticket.decided_by.name }}</dd></div>{% endif %}
+        <div class="flex justify-between gap-2"><dt class="text-muted">SLA</dt><dd>{% sla ticket %}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-muted">首次回覆期限</dt><dd class="tabular-nums">{{ ticket.first_response_due|date:"m/d H:i" }}{% if ticket.first_responded_at %} ✓{% endif %}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-muted">結案期限</dt><dd class="tabular-nums">{{ ticket.resolve_due|date:"m/d H:i" }}</dd></div>
+        {% if ticket.order %}<div class="flex justify-between gap-2"><dt class="text-muted">訂單</dt><dd><a class="link link-hover tabular-nums" href="{% url 'console:orders:detail' ticket.order.number %}">{{ ticket.order.number }}</a></dd></div>{% endif %}
+        {% if ticket.decided_by %}<div class="flex justify-between gap-2"><dt class="text-muted">{% if ticket.status == "rejected" %}駁回{% else %}核准{% endif %}</dt><dd>{{ ticket.decided_by.name }}</dd></div>{% endif %}
       </dl>
       {% if ticket.lines.all %}
       <div><h3 class="text-sm font-medium">申請的品項</h3>
         <ul class="mt-1 space-y-1 text-sm">{% for l in ticket.lines.all %}<li>{{ l.order_line.product_name }}（{{ l.order_line.options_label|default:"單一規格" }}）× {{ l.quantity }}
-          {% if l.exchange_note %}<div class="text-xs text-base-content/60">想換成：{{ l.exchange_note }}</div>{% endif %}
+          {% if l.exchange_note %}<div class="text-xs text-muted">想換成：{{ l.exchange_note }}</div>{% endif %}
           {% if ticket.type == "exchange" %}{% for row in exchange_rows %}{% if row.line.pk == l.pk %}
           {% if can_pick_exchange %}
           <form hx-post="{% url 'console:tickets:exchange-sku' ticket.number %}" hx-trigger="change" class="mt-1">{% csrf_token %}<input type="hidden" name="line" value="{{ l.pk }}">
             <label class="block text-xs text-base-content/70">換成
               <select name="sku" class="select select-xs w-full">{% for o in row.options %}<option value="{% if o.sku.pk != l.order_line.sku_id %}{{ o.sku.pk }}{% endif %}" {% if o.selected %}selected{% endif %}>{{ o.sku.options_label|default:o.sku.code }}{% if o.sku.pk == l.order_line.sku_id %}（同款換新）{% endif %} · 可用 {{ o.available }}</option>{% endfor %}</select></label>
           </form>
-          {% else %}<div class="text-xs text-base-content/60">換成：{% for o in row.options %}{% if o.selected %}{{ o.sku.code }}（可用 {{ o.available }}）{% endif %}{% endfor %}</div>{% endif %}
-          {% endif %}{% endfor %}{% if not exchange_rows %}<div class="text-xs text-base-content/60">換成：{% if l.exchange_sku %}{{ l.exchange_sku.code }}{% else %}同款換新{% endif %}</div>{% endif %}{% endif %}
-          {% if l.condition %}<div class="text-xs text-base-content/60">商品狀況：{{ l.condition }}</div>{% endif %}</li>{% endfor %}</ul>
-        <p class="mt-1 text-xs text-base-content/60">金額 {{ refund_amount|money }}{% if ticket.type == "return" and refund_amount > approval_threshold %}，超過 {{ approval_threshold|money }}，退款時要主管核准{% endif %}</p>
+          {% else %}<div class="text-xs text-muted">換成：{% for o in row.options %}{% if o.selected %}{{ o.sku.code }}（可用 {{ o.available }}）{% endif %}{% endfor %}</div>{% endif %}
+          {% endif %}{% endfor %}{% if not exchange_rows %}<div class="text-xs text-muted">換成：{% if l.exchange_sku %}{{ l.exchange_sku.code }}{% else %}同款換新{% endif %}</div>{% endif %}{% endif %}
+          {% if l.condition %}<div class="text-xs text-muted">商品狀況：{{ l.condition }}</div>{% endif %}</li>{% endfor %}</ul>
+        <p class="mt-1 text-xs text-muted">金額 {{ refund_amount|money }}{% if ticket.type == "return" and refund_amount > approval_threshold %}，超過 {{ approval_threshold|money }}，退款時要主管核准{% endif %}</p>
       </div>{% endif %}
     </section>
 
@@ -117,18 +117,18 @@
       <div class="border-b border-base-300 p-4">
         <h2 id="conv-h" class="font-semibold">{{ ticket.subject }}</h2>
         <p class="mt-1 whitespace-pre-line text-sm">{{ ticket.description }}</p>
-        <p class="mt-1 text-xs text-base-content/60">{{ ticket.customer.name }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</p>
+        <p class="mt-1 text-xs text-muted">{{ ticket.customer.name }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</p>
       </div>
       <ol class="flex-1 space-y-3 p-4" aria-label="對話與歷程">
         {% for kind, when, item in timeline %}
           {% if kind == "message" %}
             <li class="rounded-box p-3 text-sm {% if item.visibility == 'internal' %}bg-warning/15{% elif item.author_kind == 'customer' %}bg-base-200{% elif item.author_kind == 'system' %}border border-base-300{% else %}bg-primary/10{% endif %}">
-              <p class="mb-1 text-xs text-base-content/60">{% if item.visibility == 'internal' %}內部備註 · {% endif %}{{ item.author.name|default:item.get_author_kind_display }} · {{ item.created_at|date:"m/d H:i" }}</p>
+              <p class="mb-1 text-xs text-muted">{% if item.visibility == 'internal' %}內部備註 · {% endif %}{{ item.author.name|default:item.get_author_kind_display }} · {{ item.created_at|date:"m/d H:i" }}</p>
               <p class="whitespace-pre-line">{{ item.body }}</p>
               {% for a in item.attachments.all %}<a class="link mt-1 inline-flex items-center gap-1 text-xs" href="{% url 'console:tickets:attachment' a.pk %}" target="_blank" rel="noopener">{% icon "clip" "size-3" %}{{ a.filename }}</a>{% endfor %}
             </li>
           {% else %}
-            <li class="text-xs text-base-content/60">{{ item.created_at|date:"m/d H:i" }} · {{ item.actor.name|default:"系統" }} {{ item.get_kind_display }}{% if item.to_status %}：{{ item.to_status|label_of:statuses }}{% endif %}{% if item.note %}（{{ item.note }}）{% endif %}</li>
+            <li class="text-xs text-muted">{{ item.created_at|date:"m/d H:i" }} · {{ item.actor.name|default:"系統" }} {{ item.get_kind_display }}{% if item.to_status %}：{{ item.to_status|label_of:statuses }}{% endif %}{% if item.note %}（{{ item.note }}）{% endif %}</li>
           {% endif %}
         {% endfor %}
       </ol>
@@ -154,7 +154,7 @@
 
     {# 右欄：AI 建議與客戶 #}
     <aside class="space-y-4">
-      <section class="rounded-box border-2 border-dashed border-secondary/60 bg-base-100 p-4" aria-labelledby="ai-h">
+      <section class="rounded-box border-2 border-dashed border-secondary bg-base-100 p-4" aria-labelledby="ai-h">
         <h2 id="ai-h" class="flex items-center gap-1 font-semibold text-secondary">{% icon "sparkles" %}AI 建議</h2>
         {% if not ai %}
           {% if ai_hidden %}<p class="mt-2 text-sm text-base-content/70">AI 這次的信心度低於設定的門檻，先不顯示建議。</p>
@@ -163,15 +163,15 @@
           <p class="mt-2 text-sm" id="ai-poll" hx-get="{% url 'console:tickets:workbench' ticket.number %}?poll=1" hx-trigger="every 2s" hx-target="#workbench" hx-swap="outerHTML">
             <span class="loading loading-dots loading-sm"></span> 產生中，完成後會自動顯示…</p>
         {% elif ai.status == "failed" or ai.status == "unavailable" %}
-          <p class="mt-2 text-sm">AI 建議暫時無法使用，工單照常由人處理。{% if ai.error %}<span class="text-base-content/60">（{{ ai.error|truncatechars:60 }}）</span>{% endif %}</p>
+          <p class="mt-2 text-sm">AI 建議暫時無法使用，工單照常由人處理。{% if ai.error %}<span class="text-muted">（{{ ai.error|truncatechars:60 }}）</span>{% endif %}</p>
         {% else %}
-          <p class="mt-1 text-xs text-base-content/60">信心 {% widthratio ai.confidence 1 100 %}% · {{ ai.model }} · {{ ai.generated_at|date:"m/d H:i" }}</p>
+          <p class="mt-1 text-xs text-muted">信心 {% widthratio ai.confidence 1 100 %}% · {{ ai.model }} · {{ ai.generated_at|date:"m/d H:i" }}</p>
           {% if ai.status == "ready" and can.edit and ticket.is_open %}
           <form class="mt-2 space-y-2" hx-post="{% url 'console:tickets:ai-review' ticket.number %}">
             {% csrf_token %}<input type="hidden" name="version" value="{{ ticket.version }}">
             <table class="w-full text-sm"><tbody>
               {% for f in ai_fields %}
-              <tr><td class="py-1 pr-2 text-base-content/60">{{ f.label }}</td>
+              <tr><td class="py-1 pr-2 text-muted">{{ f.label }}</td>
                 <td class="py-1 font-medium">{{ f.display }}</td>
                 <td class="py-1 text-right"><label class="label gap-1 text-xs"><input type="checkbox" class="checkbox checkbox-xs checkbox-secondary" name="take_{{ f.name }}" value="1" checked aria-label="採用 AI 建議的{{ f.label }}">採用</label></td></tr>
               {% endfor %}
@@ -182,13 +182,13 @@
               <button class="btn btn-sm" name="decision" value="pick" title="沒勾的欄位維持左邊目前的值">依勾選採用</button>
               <button class="btn btn-ghost btn-sm" name="decision" value="ignore">忽略</button>
             </div>
-            <p class="text-xs text-base-content/60">AI 不會自己改工單；採用、修改或忽略都會記下來，拿來算準確率。AI 看不到付款資料，電話和 Email 送出前已遮罩。</p>
+            <p class="text-xs text-muted">AI 不會自己改工單；採用、修改或忽略都會記下來，拿來算準確率。AI 看不到付款資料，電話和 Email 送出前已遮罩。</p>
           </form>
           {% else %}
           <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            {% for f in ai_fields %}<dt class="text-base-content/60">{{ f.label }}</dt><dd>{{ f.display }}{% if not f.same %} <span class="text-xs text-base-content/60">（已改成別的值）</span>{% endif %}</dd>{% endfor %}
+            {% for f in ai_fields %}<dt class="text-muted">{{ f.label }}</dt><dd>{{ f.display }}{% if not f.same %} <span class="text-xs text-muted">（已改成別的值）</span>{% endif %}</dd>{% endfor %}
           </dl>
-          <p class="mt-2 text-xs text-base-content/60">{% if ai.status == "reviewed" %}已審核{% endif %}</p>
+          <p class="mt-2 text-xs text-muted">{% if ai.status == "reviewed" %}已審核{% endif %}</p>
           {% endif %}
         {% endif %}
         {% if can.rerun and ticket.is_open and ai.status != "pending" %}

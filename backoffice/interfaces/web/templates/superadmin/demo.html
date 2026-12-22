@@ -13,12 +13,12 @@
   {% if state.last_reset_at %}
   <p class="mt-1 text-sm">{{ state.last_reset_at|date:"Y/m/d H:i" }}（購買行為來源：{% if summary.source == "uci" %}UCI Online Retail II 抽樣{% else %}程式合成{% endif %}）</p>
   <p class="mt-1 text-sm text-base-content/70">當時灌了 {{ summary.skus|default:0 }} 個 SKU、{{ summary.customers|default:0 }} 位客戶、{{ summary.orders|default:0 }} 張訂單、{{ summary.tickets|default:0 }} 張已標註工單。</p>
-  {% else %}<p class="mt-1 text-sm text-base-content/60">還沒有重灌紀錄。</p>{% endif %}
+  {% else %}<p class="mt-1 text-sm text-muted">還沒有重灌紀錄。</p>{% endif %}
   <form class="mt-4" hx-post="{{ request.path }}" hx-swap="none"
         hx-confirm="確定要重置示範資料嗎？所有人改過的資料、設定和 API 權杖都會清掉，大家要重新登入。">{% csrf_token %}
     <button class="btn btn-error btn-outline btn-sm">立即重置示範資料</button>
   </form>
-  <p class="mt-2 text-xs text-base-content/60">重置在背景跑，約 1 分鐘；10 分鐘內只能按一次。重置會清掉舊的稽核紀錄，完成後留一筆「示範資料.重置完成」，寫明是誰觸發的。</p>
+  <p class="mt-2 text-xs text-muted">重置在背景跑，約 1 分鐘；10 分鐘內只能按一次。重置會清掉舊的稽核紀錄，完成後留一筆「示範資料.重置完成」，寫明是誰觸發的。</p>
 </section>
 {% endif %}
 {% endblock %}

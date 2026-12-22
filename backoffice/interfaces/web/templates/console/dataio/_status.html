@@ -1,10 +1,10 @@
 <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="st-h" {% if job.status == "queued" %}hx-get="{% url 'console:dataio:import' job.number %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
   <h2 id="st-h" class="font-semibold">{{ job.get_status_display }}</h2>
   <dl class="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-    <div><dt class="text-base-content/60">總列數</dt><dd class="text-lg font-semibold tabular-nums">{{ job.total_rows }}</dd></div>
-    <div><dt class="text-base-content/60">可以套用</dt><dd class="text-lg font-semibold tabular-nums text-success">{{ job.valid_rows }}</dd></div>
-    <div><dt class="text-base-content/60">沒變</dt><dd class="text-lg font-semibold tabular-nums">{{ job.unchanged_rows }}</dd></div>
-    <div><dt class="text-base-content/60">有錯（不會套用）</dt><dd class="text-lg font-semibold tabular-nums {% if job.error_rows %}text-error{% endif %}">{{ job.error_rows }}</dd></div>
+    <div><dt class="text-muted">總列數</dt><dd class="text-lg font-semibold tabular-nums">{{ job.total_rows }}</dd></div>
+    <div><dt class="text-muted">可以套用</dt><dd class="text-lg font-semibold tabular-nums text-success">{{ job.valid_rows }}</dd></div>
+    <div><dt class="text-muted">沒變</dt><dd class="text-lg font-semibold tabular-nums">{{ job.unchanged_rows }}</dd></div>
+    <div><dt class="text-muted">有錯（不會套用）</dt><dd class="text-lg font-semibold tabular-nums {% if job.error_rows %}text-error{% endif %}">{{ job.error_rows }}</dd></div>
   </dl>
   {% if job.status == "preview" %}
     {% if job.valid_rows %}

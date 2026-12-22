@@ -1,7 +1,7 @@
 <c-vars title count="" subtitle="" />
 <div class="mb-4 flex flex-wrap items-end gap-3">
   <div class="min-w-0 flex-1">
-    <h1 class="text-2xl font-semibold">{{ title }}{% if count != "" %} <span id="list-count" class="text-base font-normal text-base-content/60 tabular-nums">{{ count }} 筆</span>{% endif %}</h1>
+    <h1 class="text-2xl font-semibold">{{ title }}{% if count != "" %} <span id="list-count" class="text-base font-normal text-muted tabular-nums">{{ count }} 筆</span>{% endif %}</h1>
     {% if subtitle %}<p class="mt-1 text-sm text-base-content/70">{{ subtitle }}</p>{% endif %}
   </div>
   {% if actions %}<div class="flex flex-wrap items-center gap-2">{{ actions }}</div>{% endif %}
