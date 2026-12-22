@@ -1,2 +1,3 @@
 <c-vars tone="neutral" />
-<span class="badge badge-sm whitespace-nowrap {% if tone == 'success' %}badge-success{% elif tone == 'warning' %}badge-warning{% elif tone == 'error' %}badge-error{% elif tone == 'info' %}badge-info{% elif tone == 'primary' %}badge-primary{% elif tone == 'ai' %}badge-secondary badge-outline border-dashed{% else %}badge-ghost{% endif %}">{{ slot }}</span>
+{# 顏色只表達狀態，徽章一定有字。soft／outline 用來在同一頁分開相近的分群；ghost 加框線，放在斑馬紋列上也看得到。 #}
+<span class="badge badge-sm whitespace-nowrap {% if tone == 'success' %}badge-success{% elif tone == 'warning' %}badge-warning{% elif tone == 'error' %}badge-error{% elif tone == 'info' %}badge-info{% elif tone == 'info-outline' %}badge-info badge-outline{% elif tone == 'primary' %}badge-primary{% elif tone == 'primary-soft' %}badge-primary badge-soft{% elif tone == 'ai' %}badge-secondary badge-outline border-dashed{% else %}badge-ghost border-base-300{% endif %}">{{ slot }}</span>

@@ -268,3 +268,18 @@ def test_every_endpoint_enforces_its_documented_permission(demo, shop, ticket, c
             assert r.json()["missing_permission"] == code
             checked += 1
     assert checked >= 15
+
+
+def test_deadlock_from_postgres_becomes_409_with_retry_after():
+    """死結或可序列化衝突（Postgres 砍掉交易）回 409 讓用戶端重送，不是 500。"""
+    from django.db import OperationalError
+    from psycopg import errors
+
+    from backoffice.interfaces.api.exceptions import handler
+
+    exc = OperationalError("deadlock detected")
+    exc.__cause__ = errors.DeadlockDetected("deadlock detected")
+    r = handler(exc, {})
+    assert r.status_code == 409 and r.data["code"] == "concurrency_conflict" and r["Retry-After"] == "1"
+    other = OperationalError("server closed the connection")
+    assert handler(other, {}) is None  # 其他資料庫錯誤照舊（500）

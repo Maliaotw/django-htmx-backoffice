@@ -1,4 +1,4 @@
-{% for e in errors %}<p class="text-xs text-warning">{{ e }}</p>{% endfor %}
+{% for e in errors %}<p class="text-xs text-warning-text">{{ e }}</p>{% endfor %}
 {% if quote %}
 <p class="text-sm">{% if customer %}{{ customer.name }}（{{ customer.get_tier_display }}）{% else %}沒指定客戶（一般價）{% endif %}</p>
 <ul class="space-y-3">
@@ -8,7 +8,7 @@
     <ol class="mt-1 space-y-0.5 text-xs">
       <li>原價 {{ line.list_price|money }}</li>
       {% for s in line.steps %}<li class="{% if draft and s.rule is draft %}font-semibold text-primary{% endif %}">{{ s.rule.name }}（{{ s.rule.discount_label }}）→ {{ s.after|money }}{% if draft and s.rule is draft %}（這條規則）{% endif %}</li>{% endfor %}
-      {% for rule, why in line.skipped %}<li class="text-base-content/60">沒套用「{{ rule.name }}」：{{ why }}</li>{% endfor %}
+      {% for rule, why in line.skipped %}<li class="text-muted">沒套用「{{ rule.name }}」：{{ why }}</li>{% endfor %}
     </ol>
     <p class="mt-1 text-right font-semibold tabular-nums">{{ line.unit_price|money }} × {{ line.quantity }} = {{ line.line_total|money }}</p>
     {% if show_cost and line.below_cost %}<p role="alert" class="text-xs text-error">低於成本 {{ line.sku.cost|money }}</p>{% endif %}
@@ -21,4 +21,4 @@
   <dt>運費</dt><dd class="text-right tabular-nums">{{ quote.shipping_fee|money }}</dd>
   <dt class="font-semibold">總計</dt><dd class="text-right font-semibold tabular-nums">{{ quote.total|money }}</dd>
 </dl>
-{% elif not errors %}<p class="text-sm text-base-content/60">至少填一個 SKU。</p>{% endif %}
+{% elif not errors %}<p class="text-sm text-muted">至少填一個 SKU。</p>{% endif %}

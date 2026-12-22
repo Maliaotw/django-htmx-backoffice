@@ -4,7 +4,7 @@
 <c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="{% if can_segment %}分群每晚依 RFM 重算；從「客戶分群」點進來會帶好篩選。{% else %}按姓名看客戶 360 頁。{% endif %}" />
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
   {% for f in filters %}
     <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
       <option value="">全部{{ f.label }}</option>
@@ -22,7 +22,7 @@
       <input type="hidden" name="segment" value="{{ export_segment.key }}">
       <button class="btn btn-sm btn-primary">匯出「{{ export_segment.label }}」名單</button>
     </form>
-    <span id="export-result" aria-live="polite" class="text-xs text-base-content/60">匯出整個分群（不套用其他篩選），背景產生。</span>
+    <span id="export-result" aria-live="polite" class="text-xs text-muted">匯出整個分群（不套用其他篩選），背景產生。</span>
     {% endif %}
     {% if active_filters %}<a class="btn btn-ghost btn-sm sm:ml-auto" href="{{ list_url }}" hx-get="{{ list_url }}">清除篩選</a>{% endif %}
   </div>
@@ -36,9 +36,9 @@
       <tbody>
         {% for c in rows %}{% with contact=contacts|get_item:c.pk %}
         <tr>
-          <td><a class="link link-hover font-medium" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><div class="text-xs text-base-content/60">{{ c.number }}</div></td>
+          <td><a class="link link-hover font-medium" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><div class="text-xs text-muted">{{ c.number }}</div></td>
           <td><c-badge tone="{% if c.tier == 'gold' or c.tier == 'business' %}primary{% endif %}">{{ c.get_tier_display }}</c-badge></td>
-          {% if can_segment %}<td>{% if c.segment %}<c-badge tone="{{ c.segment|segment_tone }}">{{ c.get_segment_display }}</c-badge><div class="text-xs text-base-content/60 tabular-nums">RFM {{ c.r_score }}{{ c.f_score }}{{ c.m_score }}</div>{% else %}<span class="text-xs text-base-content/50">未分群</span>{% endif %}</td>{% endif %}
+          {% if can_segment %}<td>{% if c.segment %}<c-badge tone="{{ c.segment|segment_tone }}">{{ c.get_segment_display }}</c-badge><div class="text-xs text-muted tabular-nums">RFM {{ c.r_score }}{{ c.f_score }}{{ c.m_score }}</div>{% else %}<span class="text-xs text-muted">未分群</span>{% endif %}</td>{% endif %}
           <td class="text-sm">{{ c.city }}</td>
           <td class="font-mono text-xs">{{ contact.phone }}</td>
           <td class="text-right tabular-nums">{{ c.order_count }}</td>
@@ -53,7 +53,7 @@
     {% else %}<c-empty title="還沒有客戶">顧客在前台註冊或下單後就會出現在這裡。</c-empty>{% endif %}
   </div>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

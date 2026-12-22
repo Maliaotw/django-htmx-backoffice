@@ -13,3 +13,4 @@ backoffice/interfaces/web/static/css/app.css
 celerybeat-schedule*
 .DS_Store
 site/
+var/

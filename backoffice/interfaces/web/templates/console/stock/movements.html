@@ -6,7 +6,7 @@
 </c-page-header>
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品、單據編號或備註"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品、單據編號或備註"></label>
   {% for f in filters %}
     <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
       <option value="">全部{{ f.label }}</option>
@@ -33,11 +33,11 @@
         {% for m in rows %}
         <tr>
           <td class="whitespace-nowrap text-sm tabular-nums">{{ m.created_at|date:"Y/m/d H:i" }}</td>
-          <td><span class="font-mono text-xs">{{ m.sku.code }}</span><div class="text-xs text-base-content/60">{{ m.sku.product.name }}</div></td>
+          <td><span class="font-mono text-xs">{{ m.sku.code }}</span><div class="text-xs text-muted">{{ m.sku.product.name }}</div></td>
           <td class="text-sm">{{ m.warehouse.name }}</td>
-          <td class="text-sm">{{ m.get_type_display }}{% if m.reason %}<div class="text-xs text-base-content/60">{{ m.get_reason_display }}{% if m.note %}：{{ m.note }}{% endif %}</div>{% elif m.note %}<div class="text-xs text-base-content/60">{{ m.note }}</div>{% endif %}</td>
-          <td class="text-right tabular-nums {% if m.quantity > 0 %}text-success{% elif m.quantity < 0 %}text-error{% endif %}">{% if m.quantity %}{{ m.quantity|signed }}<span class="sr-only">{% if m.quantity > 0 %}（增加）{% else %}（減少）{% endif %}</span>{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
-          <td class="text-right tabular-nums text-sm">{% if m.reserved_delta %}{{ m.reserved_delta|signed }}{% else %}<span class="text-base-content/40">0</span>{% endif %}</td>
+          <td class="text-sm">{{ m.get_type_display }}{% if m.reason %}<div class="text-xs text-muted">{{ m.get_reason_display }}{% if m.note %}：{{ m.note }}{% endif %}</div>{% elif m.note %}<div class="text-xs text-muted">{{ m.note }}</div>{% endif %}</td>
+          <td class="text-right tabular-nums {% if m.quantity > 0 %}text-success{% elif m.quantity < 0 %}text-error{% endif %}">{% if m.quantity %}{{ m.quantity|signed }}<span class="sr-only">{% if m.quantity > 0 %}（增加）{% else %}（減少）{% endif %}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+          <td class="text-right tabular-nums text-sm">{% if m.reserved_delta %}{{ m.reserved_delta|signed }}{% else %}<span class="text-muted">0</span>{% endif %}</td>
           <td class="text-right tabular-nums">{{ m.on_hand_after }}</td>
           <td class="text-sm">{% if m.source_type == "purchase_order" and can_open.purchase_order %}<a class="link link-hover tabular-nums" href="{% url 'console:purchases:detail' m.source_ref %}">{{ m.source_ref }}</a>
             {% elif m.source_type == "stock_count" and can_open.stock_count %}<a class="link link-hover tabular-nums" href="{% url 'console:stocktakes:detail' m.source_ref %}">{{ m.source_ref }}</a>
@@ -53,7 +53,7 @@
     {% else %}<c-empty title="還沒有異動">進貨、出貨、調整、盤點都會在這裡留下一筆。</c-empty>{% endif %}
   </div>
   <p class="sr-only" aria-live="polite">顯示 {{ rows|length }} 筆，共 {{ page_obj.paginator.count }} 筆</p>
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

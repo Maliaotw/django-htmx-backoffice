@@ -1,10 +1,11 @@
 {% extends "shell/console.html" %}
 {% block title %}任務中心{% endblock %}
 {% block content %}
-<c-page-header title="任務中心" :count="page_obj.paginator.count" subtitle="耗時的工作在背景執行；完成或失敗時鈴鐺會通知你。結果檔保留 7 天。">
+<c-page-header title="任務中心" :count="page_obj.paginator.count" subtitle="耗時的工作在背景執行；完成或失敗時鈴鐺會通知你。點任務名稱看明細和執行日誌。結果檔保留 7 天。">
   <c-slot name="actions">
     <button class="btn btn-primary" hx-post="{% url 'console:tasks:demo' %}" hx-swap="none">執行示範任務</button>
     <button class="btn" hx-post="{% url 'console:tasks:demo' %}" hx-vals='{"fail": "1"}' hx-swap="none">示範失敗的任務</button>
+    <button class="btn" hx-post="{% url 'console:tasks:demo_bulk_import' %}" hx-swap="none">模擬大量匯入</button>
   </c-slot>
 </c-page-header>
 <div class="mb-3 flex flex-wrap items-center gap-2">
@@ -31,10 +32,10 @@
       {% for run in rows %}
         {% partialdef row inline %}
         <tr id="run-{{ run.pk }}" {% if run.is_active %}hx-get="{% url 'console:tasks:row' run.pk %}" hx-trigger="every 2s" hx-target="this" hx-swap="outerHTML"{% endif %}>
-          <td class="font-medium">{{ run.display_name }}{% if run.retries %} <span class="text-xs text-base-content/60">（重試 {{ run.retries }} 次）</span>{% endif %}</td>
+          <td class="font-medium"><a class="link link-hover" href="{% url 'console:tasks:detail' run.pk %}">{{ run.display_name }}</a>{% if run.retries %} <span class="text-xs text-muted">（重試 {{ run.retries }} 次）</span>{% endif %}</td>
           <td>{{ run.owner|default:"系統" }}</td>
           <td><c-badge tone="{{ run.status|task_tone }}">{{ run.get_status_display }}</c-badge></td>
-          <td>{% if run.status == "running" or run.status == "succeeded" %}<c-progress value="{{ run.progress }}" label="{{ run.display_name }} 的進度" />{% if run.progress_note and run.is_active %}<p class="text-xs text-base-content/60">{{ run.progress_note }}</p>{% endif %}{% endif %}</td>
+          <td>{% if run.status == "running" or run.status == "succeeded" %}<c-progress value="{{ run.progress }}" label="{{ run.display_name }} 的進度" />{% if run.progress_note and run.is_active %}<p class="text-xs text-muted">{{ run.progress_note }}</p>{% endif %}{% endif %}</td>
           <td class="tabular-nums">{{ run.created_at|date:"m/d H:i:s" }}</td>
           <td class="tabular-nums">{{ run.duration_display }}</td>
           <td class="space-x-1 whitespace-nowrap">
@@ -50,7 +51,7 @@
   </table>
   {% elif active_filters %}<c-no-results />
   {% else %}<c-empty title="還沒有任務">按右上角「執行示範任務」看看進度條、取消、重試和完成通知。</c-empty>{% endif %}
-  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-base-content/60 tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
+  {% if is_htmx %}<span id="list-count" hx-swap-oob="true" class="text-base font-normal text-muted tabular-nums">{{ page_obj.paginator.count }} 筆</span>{% include "cotton/pager.html" %}{% endif %}
 </div>
 {% endpartialdef %}
 {% include "cotton/pager.html" %}

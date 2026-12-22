@@ -18,6 +18,7 @@ from backoffice.foundation.core.models import AuditLog, Sequence
 from backoffice.platform.ai.models import AICall
 from backoffice.platform.notifications.models import Notification, NotificationPreference
 from backoffice.platform.sysconfig.models import Setting
+from backoffice.platform.tasks.logs import archive as task_log_archive
 from backoffice.platform.tasks.models import TaskRun
 
 from . import business, org
@@ -83,6 +84,8 @@ def wipe() -> None:
     AICall.objects.all().delete()
     Notification.objects.all().delete()
     NotificationPreference.objects.all().delete()
+    for chunks in TaskRun.objects.exclude(log_chunks=[]).values_list("log_chunks", flat=True):
+        task_log_archive.delete(chunks)  # 完整日誌檔不在資料庫裡，要另外刪
     TaskRun.objects.all().delete()
     AuditLog.objects.all().delete()
     PersonalAccessToken.objects.all().delete()
