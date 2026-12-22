@@ -303,7 +303,8 @@ def sla(ticket):
         )
     if left < 2 * 3600:
         return format_html(
-            '<span class="badge badge-sm badge-soft badge-warning whitespace-nowrap">剩 {}</span>', _duration(left)
+            '<span class="badge badge-sm badge-soft badge-warning whitespace-nowrap">剩 {}</span>',
+            _duration(left),
         )
     return format_html(
         '<span class="text-sm tabular-nums text-muted whitespace-nowrap">剩 {}</span>',

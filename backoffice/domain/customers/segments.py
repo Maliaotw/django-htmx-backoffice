@@ -17,7 +17,7 @@ class Segment:
     rule: str  # 給人看的條件
     meaning: str  # 這群人是誰
     action: str  # 建議怎麼做
-    tone: str  # 徽章顏色：success、info、warning、error、primary（淡底）／加 -solid 實心／info-outline／neutral
+    tone: str  # 徽章顏色：success／info／warning／error／primary 淡底，加 -solid 實心
 
 
 SEGMENTS: tuple[Segment, ...] = (
