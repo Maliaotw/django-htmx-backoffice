@@ -104,8 +104,9 @@
    這幾條不在 layer 裡，會蓋過 DaisyUI；聚焦時讓 DaisyUI 換成深色外框。 */
 .table :where(thead, tfoot) { color: var(--bo-muted); }
 :is(.input, .select, .textarea):not(:focus, :focus-within) { --input-color: var(--bo-field); }
-.checkbox:not(:checked, [aria-checked="true"], .checkbox-primary, .checkbox-secondary, .checkbox-accent, .checkbox-neutral, .checkbox-info, .checkbox-success, .checkbox-warning, .checkbox-error),
-.radio:not(:checked, .radio-primary, .radio-secondary, .radio-accent, .radio-neutral, .radio-info, .radio-success, .radio-warning, .radio-error) { --input-color: var(--bo-field); }
+/* checkbox／radio 只換框線色，不動 --input-color（DaisyUI 拿它當勾選後的底色和焦點外框色） */
+:is(.checkbox:not(.checkbox-primary, .checkbox-secondary, .checkbox-accent, .checkbox-neutral, .checkbox-info, .checkbox-success, .checkbox-warning, .checkbox-error),
+.radio:not(.radio-primary, .radio-secondary, .radio-accent, .radio-neutral, .radio-info, .radio-success, .radio-warning, .radio-error)) { border-color: var(--bo-field); }
 
 html { scroll-padding-top: 4rem; scroll-padding-bottom: 5rem; }
 body { line-height: 1.6; font-size: 14px; }
