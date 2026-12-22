@@ -5,7 +5,8 @@
 每經過一層代理會在最右邊加一段，所以有 N 層可信代理時，從右邊數來第 N 段就是用戶端 IP。
 
 `TRUSTED_PROXY_COUNT`（設定、環境變數）就是 N：本機與 docker compose 是 0（直接看 REMOTE_ADDR），
-Render 上預設 2（Cloudflare 加 Render）。API 限流（`interfaces/api/throttling.py`）也用這個函式，和登入防護看到的 IP 一致。
+Render 上預設 2（Cloudflare 加 Render）。
+API 限流（`interfaces/api/throttling.py`）也用這個函式，和登入防護看到的 IP 一致。
 
 平台內部的轉送（例如 Render 的負載平衡）會在最右邊再加一段內網位址（10.x 之類）。這種段落用戶端加不上去
 （它只能填在左邊），所以先把最右邊連續的內網位址拿掉，再數可信代理。少了這一步，所有人都會變成同一個內網 IP，
