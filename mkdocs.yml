@@ -162,6 +162,7 @@ nav:
       - 平台功能: architecture/platform.md
       - 任務執行日誌: architecture/task-logs.md
       - 前端與 htmx 模式: architecture/frontend.md
+      - 設計 token 與對比: architecture/design-tokens.md
       - 並發控制: architecture/concurrency.md
   - 開發:
       - guides/development.md

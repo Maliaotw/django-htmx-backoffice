@@ -7,7 +7,7 @@
     <h1 class="text-2xl font-semibold tabular-nums">{{ ticket.number }}</h1>
     <c-badge tone="{{ ticket.status|ticket_tone }}">{{ ticket.get_status_display }}</c-badge>
     <c-badge>{{ ticket.get_type_display }}</c-badge>
-    {% if ticket.approval_requested_at and ticket.is_open %}<c-badge tone="warning">已送主管核准</c-badge>{% endif %}
+    {% if ticket.approval_requested_at and ticket.is_open %}<c-badge tone="warning-solid">已送主管核准</c-badge>{% endif %}
     <span class="text-sm text-muted">{{ ticket.get_channel_display }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</span>
     <div class="ml-auto flex flex-wrap gap-2">
       {% if can_request_info %}<button class="btn btn-sm" hx-get="{% url 'console:tickets:request-info' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">請顧客補資料</button>{% endif %}
@@ -186,9 +186,9 @@
           </form>
           {% else %}
           <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-            {% for f in ai_fields %}<dt class="text-muted">{{ f.label }}</dt><dd>{{ f.display }}{% if not f.same %} <span class="text-xs text-muted">（已改成別的值）</span>{% endif %}</dd>{% endfor %}
+            {% for f in ai_fields %}<dt class="text-muted">{{ f.label }}</dt><dd>{{ f.display }}{% if not f.same %} <span class="text-xs text-muted">（目前：{{ f.current_display }}）</span>{% endif %}</dd>{% endfor %}
           </dl>
-          <p class="mt-2 text-xs text-muted">{% if ai.status == "reviewed" %}已審核{% endif %}</p>
+          <p class="mt-2 text-xs text-muted">{% if ai.status == "reviewed" %}已審核{% elif not ticket.is_open %}工單已結案，AI 建議只供參考。{% elif not can.edit %}你只能看 AI 建議；要採用或忽略，需要修改工單的權限（客服專員、客服主管有）。{% endif %}</p>
           {% endif %}
         {% endif %}
         {% if can.rerun and ticket.is_open and ai.status != "pending" %}

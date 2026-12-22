@@ -296,14 +296,17 @@ def _ai_fields(ticket, suggestion, depts):
         ("department", "負責部門"),
     ):
         value = suggestion.values()[field]
+        now = current[field]
         out.append(
             {
                 "name": field,
                 "label": label,
                 "value": value,
                 "display": labels[field].get(value, value) if value not in (None, "") else "—",
-                "current": current[field],
-                "same": str(value) == str(current[field]),
+                "current": now,
+                # 欄位還沒填時寫「未設定」，不要讓人以為被改成別的值
+                "current_display": labels[field].get(now, now) if now not in (None, "") else "未設定",
+                "same": str(value) == str(now),
             }
         )
     return out

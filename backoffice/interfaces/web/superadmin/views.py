@@ -74,9 +74,11 @@ def _matrix_context(request) -> dict:
     if sensitive_only:
         perms = [p for p in perms if p.sensitive]
     grants = {f"{r.pk}|{p.code}" for r in roles for p in r.permissions.all()}
+    # 依左側選單分組（和「我的權限」、角色頁同一份對應），群組名寫「選單群組 › 選單項目」
     groups: OrderedDict[str, list] = OrderedDict()
-    for p in sorted(perms, key=lambda x: x.code):
-        groups.setdefault(f"{p.category} › {p.feature}", []).append(p)
+    for menu_group, rows in catalog.group_by_menu(perms):
+        for labels, members in rows:
+            groups[f"{menu_group} › {'、'.join(labels) or '其他功能'}"] = members
     return {
         "roles": roles,
         "groups": groups,

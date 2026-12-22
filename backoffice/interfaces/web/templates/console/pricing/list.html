@@ -40,7 +40,7 @@
           <td class="font-medium tabular-nums">{{ r.discount_label }}</td>
           <td class="text-sm tabular-nums">{{ r.starts_at|date:"Y/m/d" }} 起{% if r.ends_at %}<br>到 {{ r.ends_at|date:"Y/m/d" }}{% endif %}</td>
           <td class="text-sm">{% if r.stackable %}可疊加{% else %}只取最優惠{% endif %}</td>
-          <td>{% with state=r.state_label %}<c-badge tone="{% if state == '生效中' %}success{% elif state == '待核准' or state == '排程中' %}warning{% elif state == '已退回' %}error{% else %}neutral{% endif %}">{{ state }}</c-badge>{% endwith %}</td>
+          <td>{% with state=r.state_label %}<c-badge tone="{% if state == '生效中' %}success{% elif state == '待核准' %}warning-solid{% elif state == '排程中' %}warning{% elif state == '已退回' %}error{% else %}neutral{% endif %}">{{ state }}</c-badge>{% endwith %}</td>
         </tr>
         {% endfor %}
       </tbody>
