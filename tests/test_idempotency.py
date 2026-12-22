@@ -39,7 +39,11 @@ def ready(demo, shop):
     )
     with transaction.atomic():
         stock(shop["coat"], north, 20)
-    return {**BODY, "customer": shop["other"].number, "items": [{"sku_code": shop["coat"].code, "quantity": 1}]}
+    return {
+        **BODY,
+        "customer": shop["other"].number,
+        "items": [{"sku_code": shop["coat"].code, "quantity": 1}],
+    }
 
 
 def test_same_key_sent_ten_times_at_once_creates_one_order(demo, ready):
@@ -63,7 +67,7 @@ def test_same_key_sent_ten_times_at_once_creates_one_order(demo, ready):
     assert Order.objects.filter(channel="phone").count() == 1, results
     created = [r for r in results if r[0] == 201 and r[2] is None]
     assert len(created) == 1, results
-    for status, what, replayed in results:
+    for status, what, replayed in (r for r in results if r is not created[0]):
         assert (status == 201 and replayed == "true" and what == created[0][1]) or (
             status == 409 and what == "idempotency_in_progress"
         ), results
@@ -73,7 +77,9 @@ def test_failed_request_frees_the_key_for_a_retry(demo, ready, shop):
     """第一次失敗（例如客戶編號打錯）不佔住 key，修正後用同一把 key 重送可以成功。"""
     api = APIClient()
     api.force_authenticate(demo["agent"])
-    bad = api.post("/api/v1/orders", {**ready, "customer": "C-999999"}, format="json", HTTP_IDEMPOTENCY_KEY="k1")
+    bad = api.post(
+        "/api/v1/orders", {**ready, "customer": "C-999999"}, format="json", HTTP_IDEMPOTENCY_KEY="k1"
+    )
     assert bad.status_code == 422
     ok = api.post("/api/v1/orders", ready, format="json", HTTP_IDEMPOTENCY_KEY="k1")
     assert ok.status_code == 201 and ok.get("Idempotent-Replayed") is None
