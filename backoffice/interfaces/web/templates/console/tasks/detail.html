@@ -21,7 +21,7 @@
     {% if run.result %}<div class="col-span-2"><dt class="text-muted">結果</dt><dd class="mt-1 tabular-nums">{% for k, v in run.result.items %}{{ k }}：{{ v }}{% if not forloop.last %}、{% endif %}{% endfor %}</dd></div>{% endif %}
   </dl>
   {% if run.status == "failed" and run.error %}<p class="mt-3 rounded-box bg-error/10 p-3 text-sm" role="alert"><span class="font-medium">失敗原因：</span>{{ run.error }}</p>{% endif %}
-  {% if run.status == "succeeded" and run.result_file %}<a class="btn btn-sm mt-3" href="{% url 'console:tasks:download' run.pk %}">下載結果檔</a>{% endif %}
+  {% if run.status == "succeeded" and run.result_file %}{% if result_state == "ok" %}<a class="btn btn-sm mt-3" href="{% url 'console:tasks:download' run.pk %}">下載結果檔</a>{% elif result_state == "expired" %}<p class="mt-3 text-sm text-muted">{{ result_gone.expired }}</p>{% else %}<p class="mt-3 text-sm text-muted">{{ result_gone.missing }}</p>{% endif %}{% endif %}
 </section>
 {% endpartialdef %}
 
