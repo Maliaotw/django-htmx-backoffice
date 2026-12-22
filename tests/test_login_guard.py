@@ -140,3 +140,14 @@ def test_api_throttle_uses_the_same_client_ip(rf, settings):
     settings.TRUSTED_PROXY_COUNT = 1
     req = rf.get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="34.31.25.14, 10.24.196.205")
     assert AnonThrottle().get_ident(req) == client_ip(req) == "34.31.25.14"
+
+
+def test_render_chain_with_cloudflare_gives_the_real_client(rf, settings):
+    """示範站實測的 X-Forwarded-For：用戶端, Cloudflare 節點, Render 內網。Render 上設 2 層。"""
+    from backoffice.foundation.core.net import client_ip
+
+    settings.TRUSTED_PROXY_COUNT = 2
+    chain = "34.31.25.14, 172.70.142.128, 10.24.196.205"
+    assert client_ip(rf.get("/", HTTP_X_FORWARDED_FOR=chain)) == "34.31.25.14"
+    # 用戶端自己在左邊加的段落不算
+    assert client_ip(rf.get("/", HTTP_X_FORWARDED_FOR="6.6.6.6, " + chain)) == "34.31.25.14"
