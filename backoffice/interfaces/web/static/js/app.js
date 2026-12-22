@@ -71,8 +71,20 @@
       if (box && follow && follow.checked) box.scrollTop = box.scrollHeight;
     }
     followLog();
+    // 畫面上最多留 LOG_KEEP 行：大任務一次寫上萬行，全部留在頁面上會越來越慢；完整內容在下載的檔案裡
+    var LOG_KEEP = 2000;
     body.addEventListener("htmx:oobAfterSwap", function (e) {
-      if (e.detail.target && e.detail.target.id === "log-lines") followLog();
+      var list = e.detail.target;
+      if (!list || list.id !== "log-lines") return;
+      var extra = list.children.length - LOG_KEEP;
+      if (extra > 0) {
+        for (var i = 0; i < extra; i++) list.removeChild(list.firstElementChild);
+        var older = document.getElementById("log-earlier-lines");
+        if (older) older.innerHTML = "";
+        var earlier = document.getElementById("log-earlier");
+        if (earlier) earlier.innerHTML = '<span class="text-xs text-muted">畫面只留最新 ' + LOG_KEEP + ' 行，更早的請下載完整日誌</span>';
+      }
+      followLog();
     });
     body.addEventListener("htmx:afterSwap", function (e) {
       if (e.detail.target && e.detail.target.id === "log-panel") followLog();

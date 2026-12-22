@@ -198,7 +198,9 @@
     "pages": [
       "console /console/products/batch/"
     ],
-    "api": []
+    "api": [
+      "PATCH /api/v1/skus/{sku_id}"
+    ]
   },
   "catalog.sku.view": {
     "name": "檢視商品與 SKU",
