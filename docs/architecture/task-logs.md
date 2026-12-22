@@ -18,11 +18,12 @@ audience: developer
 ```python
 logger = logging.getLogger(__name__)
 
+
 @shared_task(bind=True, base=TrackedTask, name="dataio.apply_import", display_name="套用匯入")
 def apply_import(self, job_id):
-    logger.info("讀取 %s 筆", len(rows))      # 會記到這個任務底下
-    logger.debug("逐筆細節")                  # 不會存：只存 INFO 以上
-    with ThreadPoolExecutor() as pool:         # 自己開執行緒要用 submit_in_context
+    logger.info("讀取 %s 筆", len(rows))  # 會記到這個任務底下
+    logger.debug("逐筆細節")  # 不會存：只存 INFO 以上
+    with ThreadPoolExecutor() as pool:  # 自己開執行緒要用 submit_in_context
         submit_in_context(pool, check_image, url)
 ```
 
@@ -104,7 +105,7 @@ flowchart LR
 
 ```python
 STORAGES["tasklogs"] = {
-    "BACKEND": "storages.backends.s3.S3Storage",   # django-storages；R2、MinIO 也用這個
+    "BACKEND": "storages.backends.s3.S3Storage",  # django-storages；R2、MinIO 也用這個
     "OPTIONS": {"bucket_name": "backoffice-task-logs", "location": "prod"},
 }
 ```

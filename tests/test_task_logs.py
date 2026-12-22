@@ -273,3 +273,9 @@ def test_last_poll_after_finish_uses_live_tail_to_avoid_gap(client, demo):
     login_as(client, demo["agent"])
     body = client.get(f"/console/tasks/{run.pk}/log/?after=100").content.decode()
     assert "中間" not in body and body.count("data-seq=") == 350
+
+
+def test_list_and_row_polling_do_not_load_log_bodies(demo):
+    deferred, is_defer = services.visible_runs(demo["agent"]).query.deferred_loading
+    assert is_defer and {"log_tail", "log_alerts", "log_chunks"} <= set(deferred)
+    assert not services.visible_runs(demo["agent"], with_logs=True).query.deferred_loading[0]

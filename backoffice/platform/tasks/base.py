@@ -39,6 +39,7 @@ class TrackedTask(Task):
 
     run_record: TaskRun | None = None
     run_log: RunLog | None = None
+    _tail_saved_at: float = 0.0
 
     def lock_key(self, kwargs: dict) -> str:
         parts = [self.name, *(f"{p}={kwargs.get(p)}" for p in self.lock_params)]
@@ -72,6 +73,7 @@ class TrackedTask(Task):
         outcome, error, result = TaskRun.Status.SUCCEEDED, "", None
         run_log = RunLog(run.pk, attempt=run.retries, max_lines=self._log_max_lines())
         self.run_log = run_log
+        self._tail_saved_at = 0.0
         try:
             with run_log:  # 進去時設 contextvar；出來時一定 flush、封存最後一段
                 # 開始與結束只寫進任務日誌，不印到 worker 的主控台（那邊 Celery 自己會記）
@@ -120,8 +122,16 @@ class TrackedTask(Task):
             raise TaskCancelled
         fields = {"progress": max(0, min(100, int(percent))), "progress_note": note[:200]}
         if self.run_log is not None:
-            # 順便存日誌摘要：worker 中途被砍掉時，畫面還看得到大概到哪
-            fields.update(self.run_log.summary())
+            # 順便存日誌摘要：worker 中途被砍掉時，畫面還看得到大概到哪。
+            # 最後 200 行那兩份 JSON 比較大，最多每 10 秒存一次；計數和分段清單每次都存。
+            summary = self.run_log.summary()
+            now = time.monotonic()
+            if now - self._tail_saved_at < 10:
+                summary.pop("log_tail")
+                summary.pop("log_alerts")
+            else:
+                self._tail_saved_at = now
+            fields.update(summary)
         TaskRun.objects.filter(pk=run.pk).update(**fields)
 
     def _finish(self, run, status, *, started=None, error="", result=None, log=None):

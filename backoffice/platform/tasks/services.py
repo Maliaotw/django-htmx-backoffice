@@ -35,8 +35,14 @@ def _enqueue(run: TaskRun, task) -> None:
     TaskRun.objects.filter(pk=run.pk, celery_task_id="").update(celery_task_id=result.id or "")
 
 
-def visible_runs(user, *, department: bool = False):
+HEAVY_LOG_FIELDS = ("log_tail", "log_alerts", "log_chunks")
+
+
+def visible_runs(user, *, department: bool = False, with_logs: bool = False):
+    """看得到的任務。列表和每 2 秒的輪詢不需要日誌內容（每筆最多 400 行 JSON），預設不讀。"""
     qs = TaskRun.objects.select_related("owner")
+    if not with_logs:
+        qs = qs.defer(*HEAVY_LOG_FIELDS)
     if department and has_perm(user, "tasks.run.manage"):
         return scoped(user, qs, "tasks.run.manage")
     return qs.filter(owner=user)

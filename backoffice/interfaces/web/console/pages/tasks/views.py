@@ -123,7 +123,7 @@ def _level(request) -> str:
 
 
 def _run(request, pk):
-    return get_object_or_404(services.visible_runs(request.user, department=True), pk=pk)
+    return get_object_or_404(services.visible_runs(request.user, department=True, with_logs=True), pk=pk)
 
 
 class TaskDetailView(RequiredPermMixin, View):
