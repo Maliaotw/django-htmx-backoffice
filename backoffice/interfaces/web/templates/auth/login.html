@@ -18,7 +18,7 @@
       <p class="mb-3 text-sm text-muted">不用註冊。想看後台全貌選「店長」，想看顧客前台選「顧客」。</p>
       <div class="grid grid-cols-2 gap-2">
         {% for key, label, desc, email in demo_accounts %}
-          <form method="post" action="{% url 'portal:demo-login' key %}" {% if key == "manager" %}class="col-span-2"{% endif %}>{% csrf_token %}
+          <form method="post" action="{% url 'portal:demo-login' key %}" {% if key == "manager" %}class="order-first col-span-2"{% endif %}>{% csrf_token %}
             <button class="btn {% if key == 'manager' %}btn-primary{% else %}btn-outline{% endif %} h-auto w-full flex-col items-start gap-0 py-2 text-left">
               <span class="font-medium">{{ label }}{% if key == "manager" %}<span class="ml-2 text-xs font-normal">推薦先看這個</span>{% endif %}</span><span class="text-xs font-normal opacity-80">{{ desc }}</span>
             </button>

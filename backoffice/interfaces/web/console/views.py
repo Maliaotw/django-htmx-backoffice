@@ -63,6 +63,9 @@ class DashboardView(RequiredPermMixin, TemplateView):
                 "due": qs.filter(tickets.due_condition(now)).count(),
                 "overdue": qs.filter(tickets.overdue_condition(now)).count(),
             }
+            # 「即將逾時」的條件本來就含已逾時；儀表板提示只算還沒逾時、2 小時內到期的
+            cards = ctx["ticket_cards"]
+            cards["due_soon"] = max(0, cards["due"] - cards["overdue"])
             ctx["my_tickets"] = qs.filter(assignee=user, status__in=Ticket.OPEN).order_by("resolve_due")[:5]
             if has_perm(user, "aftersales.ticket.approve"):
                 waiting = qs.filter(
