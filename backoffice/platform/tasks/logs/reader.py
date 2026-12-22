@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -12,6 +13,7 @@ from . import archive, live
 from .collector import LEVELS
 
 PAGE = 200
+QUIET_WARN_SECONDS = 60
 FILTERS = {"": 0, "warning": LEVELS["WARNING"], "error": LEVELS["ERROR"]}
 
 
@@ -27,6 +29,7 @@ class Batch:
     last_seq: int = 0  # 下次輪詢帶這個
     gap: int = 0  # 上次看到的和這批第一行之間，有幾行已經不在尾段裡（太快被擠掉）
     live_ok: bool = True
+    quiet_seconds: int = 0  # 執行中但最新一行是多久以前寫的（worker 可能已經被重啟）
 
 
 def recent(run, after: int = 0, level: str = "") -> Batch:
@@ -64,7 +67,10 @@ def recent(run, after: int = 0, level: str = "") -> Batch:
     if not alerts and newer and after and newer[0]["s"] > after + 1:
         gap = newer[0]["s"] - after - 1
     last = max([after, *(e["s"] for e in newer)])
-    return Batch([e for e in newer if passes(e, level)], last, gap, live_ok)
+    quiet = 0
+    if run.is_active and entries and entries[-1].get("t"):
+        quiet = max(0, int(time.time() - entries[-1]["t"]))
+    return Batch([e for e in newer if passes(e, level)], last, gap, live_ok, quiet)
 
 
 def earlier(run, before: int, level: str = "") -> tuple[list[dict], bool]:

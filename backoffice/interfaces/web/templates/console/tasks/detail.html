@@ -37,7 +37,7 @@
   </div>
   {% partialdef stats inline %}
   <p id="log-stats" {% if oob %}hx-swap-oob="true"{% endif %} class="border-b border-base-300 px-3 py-2 text-xs text-muted tabular-nums">
-    {% if run.is_active %}執行中，即時顯示最新 500 行內的內容。{% else %}共 {{ run.log_lines }} 行，錯誤 {{ run.log_errors }}、警告 {{ run.log_warnings }}{% if run.log_skipped %}、略過 {{ run.log_skipped }} 行（超過每個任務的行數上限）{% endif %}；完整日誌 {{ run.log_bytes|filesizeformat }}（壓縮前），分 {{ run.log_chunks|length }} 段。{% if run.log_purged_at %}完整日誌已過保留期限，下面是最後 {{ run.log_tail|length }} 行。{% endif %}{% endif %}
+    {% if run.is_active %}執行中，即時顯示最新 500 行內的內容。{% if batch.quiet_seconds >= 60 %}<span class="text-warning-text">已經 {{ batch.quiet_seconds }} 秒沒有新的日誌；如果背景服務剛重新啟動，這個任務沒有跑完，之後會被標成失敗，可以按重試。</span>{% endif %}{% else %}共 {{ run.log_lines }} 行，錯誤 {{ run.log_errors }}、警告 {{ run.log_warnings }}{% if run.log_skipped %}、略過 {{ run.log_skipped }} 行（超過每個任務的行數上限）{% endif %}；完整日誌 {{ run.log_bytes|filesizeformat }}（壓縮前），分 {{ run.log_chunks|length }} 段。{% if run.log_purged_at %}完整日誌已過保留期限，下面是最後 {{ run.log_tail|length }} 行。{% endif %}{% endif %}
   </p>
   {% endpartialdef %}
   {% if not batch.live_ok %}<p class="m-3 rounded-box bg-warning/20 p-3 text-sm" role="status">暫時看不到即時日誌；完整日誌照常記錄，任務結束後可以在這裡看最後 200 行或下載。</p>{% endif %}
