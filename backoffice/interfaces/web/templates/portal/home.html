@@ -47,7 +47,7 @@
           <li class="flex flex-wrap items-center gap-2 py-2">
             <a class="link link-hover tabular-nums" href="{% url 'portal:ticket-detail' t.number %}">{{ t.number }}</a>
             <span class="min-w-0 flex-1 truncate text-sm">{{ t.subject }}</span>
-            <span class="badge badge-info badge-sm">{{ t.get_status_display }}</span>
+            <span class="badge badge-soft badge-info badge-sm">{{ t.get_status_display }}</span>
           </li>
         {% endfor %}
       </ul>

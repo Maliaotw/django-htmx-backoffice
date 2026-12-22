@@ -3,16 +3,19 @@
 {% block content %}
 <c-page-header title="部門、人員與角色" />
 {% include "console/people/_tabs.html" %}
-<c-readonly-bar>角色要加減權限碼，請到超級管理員的權限矩陣。</c-readonly-bar>
-<div class="grid gap-4 md:grid-cols-2">
+<c-readonly-bar>角色要加減權限碼，請到超級管理員的權限矩陣。下面依左側選單分組，每一列是那個選單裡這個角色能做的事。</c-readonly-bar>
+<div class="space-y-3">
   {% for role in roles %}
-  <section class="rounded-box border border-base-300 bg-base-100 p-4">
-    <h2 class="font-semibold">{{ role.name }} <span class="text-sm font-normal text-muted">{{ role.get_scope_display }} · {{ role.user_count }} 人</span></h2>
-    <ul class="mt-2 flex flex-wrap gap-1">
-      {% for p in role.permissions.all %}<li><c-badge tone="{% if p.sensitive %}warning{% else %}neutral{% endif %}"><code>{{ p.code }}</code></c-badge></li>
-      {% empty %}<li class="text-sm text-muted">還沒有權限碼（第 1 期起各業務模組會宣告）</li>{% endfor %}
-    </ul>
-  </section>
+  <details class="group rounded-box border border-base-300 bg-base-100" {% if forloop.first %}open{% endif %}>
+    <summary class="flex cursor-pointer list-none flex-wrap items-baseline gap-x-2 p-4">
+      <span class="font-semibold">{{ role.name }}</span>
+      <span class="text-sm text-muted">{{ role.get_scope_display }} · {{ role.user_count }} 人 · {{ role.permissions.all|length }} 個權限碼 · {% for group, rows in role.sections %}{{ group }}{% if not forloop.last %}、{% endif %}{% empty %}還沒有權限碼{% endfor %}</span>
+      <span class="ml-auto text-sm text-muted group-open:hidden">展開</span><span class="ml-auto hidden text-sm text-muted group-open:inline">收起</span>
+    </summary>
+    <div class="border-t border-base-300 px-4 pb-4">
+      {% include "shared/_perms_by_menu.html" with sections=role.sections %}
+    </div>
+  </details>
   {% endfor %}
 </div>
 {% endblock %}

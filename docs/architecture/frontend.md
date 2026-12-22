@@ -174,7 +174,7 @@ class PeopleListView(HtmxListView):
 
 | 檔案 | 用途 |
 | --- | --- |
-| `badge.html` | 小徽章，`tone` 可為 success、warning、error、info、info-outline、primary、primary-soft、ai（紫色虛線框）或預設 ghost（加 base-300 框線，放在斑馬紋列上也看得到） |
+| `badge.html` | 小徽章。`tone` 為 success、info、warning、error、primary 時是淡底深字（`badge-soft`，字色與框線用 `--bo-*-text`、`--bo-*-line`）；加 `-solid`（如 `warning-solid`）是實心，只給要有人處理的狀態（逾時、緊急、待分派、待核准）。另有 info-outline、ai（紫色虛線框）和預設 ghost（加 base-300 框線，放在斑馬紋列上也看得到） |
 | `can.html` | 有 `perm` 權限碼才輸出內容（用 `can` 篩選器） |
 | `chart.html` | ECharts 包裝，參數 `id`、`option`、`caption`、`height`，內建「以表格檢視」切換，slot 放表格 |
 | `demo_banner.html` | 示範模式時頂端的深青細條，加一段螢幕閱讀器文字（紫色只留給 AI） |
@@ -215,6 +215,8 @@ scripts/build-css.sh --watch  # 開發時監看
 - `shop-light`（預設）：主色 `--color-primary` 是深青，`--color-secondary` 是 AI 專用的紫色。
 - `shop-dark`（`prefersdark: true`）：同樣的色系調亮。
 
+後台側邊選單的目前頁用 `--bo-primary-soft` 淡底、`--bo-primary-text` 字和左邊主色色條，鍵盤焦點是 2px 主色外框（規則在 `app.css`，只套在 `aria-label="主選單"` 的選單）。主題的 accent 沒有地方用，值設成和 primary 相同。暗色的 base-300 是 32%，比規格寫的底色範圍（20–28%）亮，因為它當分隔線和框線用，太暗會看不到。
+
 `<c-badge tone="ai">` 用的就是 `badge-secondary`。紫色只給 AI：示範模式細條、一般按鈕、權限矩陣的待存檔勾選都不用紫色。
 
 ### 用途色
@@ -227,6 +229,9 @@ DaisyUI 的 `/60`、`/20` 這類透明度在亮色主題對比不夠（次要文
 | `--bo-field` | （自動套到 input、select、textarea、checkbox、radio 的框線） | 欄位框線 | 3.6／3.6 |
 | `--bo-warning-text` | `text-warning-text` | 黃色狀態的文字（`text-warning` 在亮色只有 2.2:1） | 5.6／8.2 |
 | `--bo-chart-2`、`--bo-chart-3` | （圖表第二、三色） | ECharts | 4.8／5.8、4.0／8.1 |
+| `--bo-{success,info,error,primary}-soft／-text／-line`、`--bo-warning-soft／-text-2／-line` | （`badge-soft` 自動套用） | 淡底徽章的底、字、框線 | 字對淡底 6.2 以上／7.6 以上 |
+
+完整的色票、徽章 tone 與對比數字見 [設計 token](design-tokens.md)。
 
 次要文字一律用 `text-muted`，不要寫 `text-base-content/60`；`tests/test_contrast.py` 會讀 `app.css` 算每一組的 WCAG 對比，也會擋模板裡的 `text-base-content/30–60`。設計上參考 Radix Colors 的 12 階用途與 Material 3 的色彩角色：每個用途有自己的顏色，不靠透明度。
 
