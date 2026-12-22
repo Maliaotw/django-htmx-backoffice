@@ -214,7 +214,14 @@ class AuditListView(HtmxListView):
         Filter(
             "category",
             "分類",
-            [("permission", "權限變更"), ("data", "資料"), ("setting", "系統設定"), ("task", "任務")],
+            [
+                ("permission", "權限變更"),
+                ("data", "資料"),
+                ("setting", "系統設定"),
+                ("task", "任務"),
+                ("login", "登入"),
+                ("token", "API 權杖"),
+            ],
         ),
     )
 
