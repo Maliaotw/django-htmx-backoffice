@@ -26,6 +26,13 @@ def test_intro_page_fits_and_links_work(browser, playwright, device, scheme):
         expect(page.get_by_role("heading", level=1)).to_have_text("Django + htmx 的電商售後後台")
         theme = "shop-dark" if scheme == "dark" else "shop-light"
         assert page.evaluate("document.documentElement.dataset.theme") == theme
+        # 亮暗切換鈕真的會換主題（按兩次回到原本的）
+        toggle = page.get_by_role("button", name="切換亮色／暗色")
+        toggle.click()
+        other = "shop-light" if scheme == "dark" else "shop-dark"
+        expect(page.locator("html")).to_have_attribute("data-theme", other)
+        toggle.click()
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
         for anchor in SECTIONS:
             assert page.locator(f"#{anchor}").count() == 1, anchor
         assert page.evaluate(OVERFLOW_JS) == [], f"{device} {scheme} 有橫向捲動"
