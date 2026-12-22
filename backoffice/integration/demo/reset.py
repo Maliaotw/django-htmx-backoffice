@@ -13,7 +13,7 @@ from backoffice.domain.aftersales.models import AISuggestionReview, Ticket, Tick
 from backoffice.domain.catalog.models import SKU, Category, Product
 from backoffice.domain.customers.models import Customer
 from backoffice.domain.orders.models import Order
-from backoffice.foundation.accounts.models import Department, PersonalAccessToken, Role, User
+from backoffice.foundation.accounts.models import Department, PersonalAccessToken, Role, TwoFactor, User
 from backoffice.foundation.core.models import AuditLog, Sequence
 from backoffice.platform.ai.models import AICall
 from backoffice.platform.notifications.models import Notification, NotificationPreference
@@ -89,6 +89,7 @@ def wipe() -> None:
     TaskRun.objects.all().delete()
     AuditLog.objects.all().delete()
     PersonalAccessToken.objects.all().delete()
+    TwoFactor.objects.all().delete()  # 訪客幫示範帳號開的雙重驗證也要清掉
     Setting.objects.all().delete()
     Sequence.objects.all().delete()
     # 示範期間別人建立的帳號、角色、部門也一起還原

@@ -31,10 +31,25 @@
       <div class="card-body">
         <h2 class="card-title text-2xl">登入{% if realm.key != "portal" %}{{ realm.label }}{% endif %}</h2>
         {% partialdef form inline %}
+        {% if challenge %}
+        <form id="login-form" method="post" hx-post="{{ request.path }}" hx-target="this" hx-swap="outerHTML" novalidate class="space-y-2">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <input type="hidden" name="challenge" value="{{ challenge }}">
+          <p class="text-sm">打開手機上的驗證器 App（例如 Google Authenticator），輸入顯示的 6 位數驗證碼。手機不在身邊時，可以輸入一組備援碼。</p>
+          <div aria-live="assertive">{% if code_error %}<div class="alert alert-error alert-soft text-sm" role="alert">{{ code_error }}</div>{% endif %}</div>
+          <div class="fieldset">
+            <label class="fieldset-legend" for="id_code">驗證碼</label>
+            <input id="id_code" name="code" class="input w-full" inputmode="numeric" autocomplete="one-time-code" autofocus required {% if code_error %}aria-invalid="true"{% endif %}>
+          </div>
+          <button class="btn btn-primary mt-2 w-full">驗證並登入</button>
+        </form>
+        {% else %}
         <form id="login-form" method="post" hx-post="{{ request.path }}" hx-target="this" hx-swap="outerHTML" novalidate class="space-y-1">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ next }}">
           <div aria-live="assertive">
+            {% if notice %}<div class="alert alert-warning alert-soft text-sm" role="alert">{{ notice }}</div>{% endif %}
             {% for e in form.non_field_errors %}<div class="alert alert-error alert-soft text-sm" role="alert">{{ e }}{% if wait %}（請等 {{ wait }} 秒）{% endif %}</div>{% endfor %}
           </div>
           <c-field :field="form.email" />
@@ -44,6 +59,7 @@
           </div>
           <button class="btn btn-primary mt-4 w-full">登入</button>
         </form>
+        {% endif %}
         {% endpartialdef %}
         {% if realm.key == "portal" %}<p class="text-sm">還沒有帳號？<a class="link" href="{% url 'portal:register' %}">註冊為顧客</a></p>{% endif %}
       </div>

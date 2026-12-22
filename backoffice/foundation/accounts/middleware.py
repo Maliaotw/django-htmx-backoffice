@@ -56,3 +56,42 @@ class RealmSessionMiddleware(SessionMiddleware):
         if need_vary:
             patch_vary_headers(response, ("Cookie",))
         return response
+
+
+ME_PAGES = {"portal": "/me/profile/", "console": "/console/me/", "superadmin": "/superadmin/me/"}
+
+
+class TwoFactorRequiredMiddleware:
+    """`TWO_FACTOR_REQUIRED` 列出的入口，沒啟用雙重驗證就只能進個人資料頁（去設定）和登出。
+
+    示範站（DEMO_MODE）一律不強制，訪客不會被擋在外面。
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        realm = getattr(request, "realm", None)
+        required = getattr(settings, "TWO_FACTOR_REQUIRED", set())
+        user = getattr(request, "user", None)
+        if (
+            realm is not None
+            and realm.key in required
+            and not settings.DEMO_MODE
+            and user is not None
+            and user.is_authenticated
+            and user.identity == realm.key
+        ):
+            from django.http import HttpResponse, HttpResponseRedirect
+
+            from .services import two_factor
+
+            me = ME_PAGES[realm.key]
+            allowed = (me, f"{realm.prefix}logout/", "/accounts/logout/", "/static/")
+            if not request.path_info.startswith(allowed) and not two_factor.is_enabled(user):
+                if request.headers.get("HX-Request"):
+                    response = HttpResponse(status=200)
+                    response["HX-Redirect"] = me
+                    return response
+                return HttpResponseRedirect(me)
+        return self.get_response(request)

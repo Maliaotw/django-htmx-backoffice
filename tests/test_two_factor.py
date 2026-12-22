@@ -1,6 +1,7 @@
 """雙重驗證（TOTP）：啟用要先驗一次碼、同一個碼不能用兩次、備援碼只能用一次、示範一鍵登入不受影響。"""
 
 import re
+import time
 
 import pyotp
 import pytest
@@ -14,6 +15,11 @@ pytestmark = pytest.mark.django_db
 PW = "demo-password-2026"
 ME = "/console/me/"
 LOGIN = "/console/login/"
+
+
+def _next_code(secret):
+    """下一個 30 秒時間窗的碼（容許前後一窗的誤差）。啟用時用掉了現在這一窗，同一窗不能再用。"""
+    return pyotp.TOTP(secret).at(int(time.time()) + 30)
 
 
 def _enable(user):
@@ -53,14 +59,14 @@ def test_login_asks_for_the_code_after_the_password(demo):
     c = Client()
     challenge = _password_step(c)
     assert c.get("/console/").status_code == 302  # 還沒登入
-    r = c.post(LOGIN, {"challenge": challenge, "code": pyotp.TOTP(secret).now()})
+    r = c.post(LOGIN, {"challenge": challenge, "code": _next_code(secret)})
     assert r.status_code == 302
     assert c.get("/console/").status_code == 200
 
 
 def test_the_same_code_cannot_be_used_twice(demo):
     secret, _ = _enable(demo["agent"])
-    code = pyotp.TOTP(secret).now()
+    code = _next_code(secret)
     a = Client()
     a.post(LOGIN, {"challenge": _password_step(a), "code": code})
     b = Client()
@@ -84,7 +90,7 @@ def test_five_wrong_codes_end_the_challenge(demo):
     challenge = _password_step(c)
     for _ in range(5):
         assert c.post(LOGIN, {"challenge": challenge, "code": "123456"}).status_code == 422
-    r = c.post(LOGIN, {"challenge": challenge, "code": pyotp.TOTP(secret).now()})
+    r = c.post(LOGIN, {"challenge": challenge, "code": _next_code(secret)})
     assert r.status_code == 400  # 要重新輸入密碼
     assert c.get("/console/").status_code == 302
 

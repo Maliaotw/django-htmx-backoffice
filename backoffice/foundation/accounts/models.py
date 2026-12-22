@@ -205,3 +205,21 @@ class PersonalAccessToken(TimeStampedModel):
     @property
     def is_active(self) -> bool:
         return self.revoked_at is None and self.expires_at > timezone.now() and self.user.is_active
+
+
+class TwoFactor(TimeStampedModel):
+    """雙重驗證（TOTP）。密鑰要能還原才能算碼，所以用 Fernet 加密存；備援碼只存雜湊。"""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="two_factor", verbose_name="使用者"
+    )
+    secret_encrypted = models.TextField("加密的密鑰")
+    confirmed_at = models.DateTimeField("啟用時間", null=True, blank=True)
+    last_used_step = models.BigIntegerField("最後用過的時間窗", default=0)
+    backup_code_hashes = models.JSONField("備援碼雜湊", default=list)
+
+    class Meta:
+        verbose_name = "雙重驗證"
+
+    def __str__(self):
+        return f"{self.user}（{'已啟用' if self.confirmed_at else '設定中'}）"

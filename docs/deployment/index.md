@@ -88,6 +88,10 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 從 `X-Forwarded-For` 最右邊那段取用戶端 IP（登入防護、API 限流、稽核的 IP 都用它，見 `foundation/core/net.py`）。
 自己架在別的代理後面時，依實際層數設這個環境變數；直接對外（沒有代理）設 0。
 
+雙重驗證：`TWO_FACTOR_REQUIRED` 設成要強制啟用的入口（例如 `superadmin` 或 `superadmin,console`），示範站不設也不會生效；
+`TWO_FACTOR_KEY` 是加密 TOTP 密鑰的 Fernet 金鑰（`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`），
+沒設就由 `SECRET_KEY` 導出。
+
 ### Neon PostgreSQL
 
 `render.yaml` 開頭的註解說明為什麼不用 Render 的資料庫：Render 的免費 Postgres 30 天後會刪除，所以資料庫用 Neon 免費方案。
