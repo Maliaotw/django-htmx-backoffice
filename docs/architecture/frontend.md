@@ -165,10 +165,10 @@ class PeopleListView(HtmxListView):
 
 | 檔案 | 用途 |
 | --- | --- |
-| `badge.html` | 小徽章，`tone` 可為 success、warning、error、info、primary、ai（紫色虛線框）或預設 ghost |
+| `badge.html` | 小徽章，`tone` 可為 success、warning、error、info、info-outline、primary、primary-soft、ai（紫色虛線框）或預設 ghost（加 base-300 框線，放在斑馬紋列上也看得到） |
 | `can.html` | 有 `perm` 權限碼才輸出內容（用 `can` 篩選器） |
 | `chart.html` | ECharts 包裝，參數 `id`、`option`、`caption`、`height`，內建「以表格檢視」切換，slot 放表格 |
-| `demo_banner.html` | 示範模式時頂端的紫色細條，加一段螢幕閱讀器文字 |
+| `demo_banner.html` | 示範模式時頂端的深青細條，加一段螢幕閱讀器文字（紫色只留給 AI） |
 | `empty.html` | 沒有資料時的空狀態，`title` 加說明 slot |
 | `field.html` | 表單欄位：一般欄位、單一勾選、多選各自的排法，含說明文字與錯誤訊息 |
 | `modal.html` | 全站共用的 `<dialog id="modal">`，內容區是 `#modal-content` |
@@ -206,7 +206,20 @@ scripts/build-css.sh --watch  # 開發時監看
 - `shop-light`（預設）：主色 `--color-primary` 是深青，`--color-secondary` 是 AI 專用的紫色。
 - `shop-dark`（`prefersdark: true`）：同樣的色系調亮。
 
-`<c-badge tone="ai">` 用的就是 `badge-secondary`。
+`<c-badge tone="ai">` 用的就是 `badge-secondary`。紫色只給 AI：示範模式細條、一般按鈕、權限矩陣的待存檔勾選都不用紫色。
+
+### 用途色
+
+DaisyUI 的 `/60`、`/20` 這類透明度在亮色主題對比不夠（次要文字只有 4.2:1、欄位框線 1.5:1），所以 `app.css` 另外定義幾個用途色，亮暗各一組，每個都標了對 `base-100` 的對比：
+
+| CSS 變數 | Tailwind class | 用在 | 亮／暗對比 |
+| --- | --- | --- | --- |
+| `--bo-muted` | `text-muted` | 次要文字、說明、表頭 | 5.9／6.3 |
+| `--bo-field` | （自動套到 input、select、textarea、checkbox、radio 的框線） | 欄位框線 | 3.6／3.6 |
+| `--bo-warning-text` | `text-warning-text` | 黃色狀態的文字（`text-warning` 在亮色只有 2.2:1） | 5.6／8.2 |
+| `--bo-chart-2`、`--bo-chart-3` | （圖表第二、三色） | ECharts | 4.8／5.8、4.0／8.1 |
+
+次要文字一律用 `text-muted`，不要寫 `text-base-content/60`；`tests/test_contrast.py` 會讀 `app.css` 算每一組的 WCAG 對比，也會擋模板裡的 `text-base-content/30–60`。設計上參考 Radix Colors 的 12 階用途與 Material 3 的色彩角色：每個用途有自己的顏色，不靠透明度。
 
 主題的選擇順序（`base.html` 的開頭 script）：這台瀏覽器 `localStorage` 的 `bo-theme`，其次 `<html data-theme-pref>`（使用者 `User.theme`，沒有就用系統設定 `appearance.default_theme`），`system` 時依 `prefers-color-scheme`。結果寫進 `data-theme`。`window.bo.toggleTheme()`（頂列按鈕）在亮暗之間切換並存進 `localStorage`；伺服器觸發 `theme:set` 時清掉 `localStorage` 的選擇，改用新的偏好。
 
@@ -226,7 +239,7 @@ scripts/build-css.sh --watch  # 開發時監看
 
 - 依目前主題選 ECharts 的 `dark` 主題，`renderer: "svg"`，背景透明。
 - 用元件的 `aria-label`（即 `caption`）設定 ECharts 的 `aria` 說明，因為內建的無障礙文字是簡體字。
-- 沒指定顏色時用紫、深青、琥珀三色。
+- 沒指定顏色時從主題讀：主色深青、`--bo-chart-2` 冷灰、`--bo-chart-3` 淺青；`palette: "ai"` 的圖用紫色加冷灰。CSS 變數是 oklch，畫在 1×1 的 canvas 上讀回 rgb 再交給 ECharts，換主題或改 `app.css` 圖表就跟著變。
 - 用 `ResizeObserver` 跟著容器縮放。
 
 圖表旁一定有「以表格檢視」按鈕（Alpine 的 `table` 狀態切換），slot 裡的表格就是圖表的文字替代。

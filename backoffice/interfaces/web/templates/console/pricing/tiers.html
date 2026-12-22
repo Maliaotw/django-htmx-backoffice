@@ -6,10 +6,10 @@
   {% for row in rows %}
   <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="tier-{{ row.value }}">
     <h2 id="tier-{{ row.value }}" class="font-semibold">{{ row.label }}</h2>
-    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ row.count }} <span class="text-sm font-normal text-base-content/60">位客戶</span></p>
+    <p class="mt-1 text-2xl font-semibold tabular-nums">{{ row.count }} <span class="text-sm font-normal text-muted">位客戶</span></p>
     <ul class="mt-2 space-y-1 text-sm">
       {% for r in row.rules %}<li><a class="link link-hover" href="{% url 'console:pricing:detail' r.number %}">{{ r.name }}</a> · {{ r.discount_label }}</li>
-      {% empty %}<li class="text-base-content/60">沒有等級折扣（原價）</li>{% endfor %}
+      {% empty %}<li class="text-muted">沒有等級折扣（原價）</li>{% endfor %}
     </ul>
   </section>
   {% endfor %}
@@ -17,6 +17,6 @@
 <section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="up-h">
   <h2 id="up-h" class="font-semibold">升級條件</h2>
   <ul class="mt-2 text-sm">{% for name, rule in upgrade %}<li>{{ name }}：{{ rule }}</li>{% endfor %}</ul>
-  <p class="mt-2 text-xs text-base-content/60">企業客戶由業務另外設定，通常搭配客戶專屬價。示範資料的等級是固定的，還沒有自動升級的排程；想針對消費行為給優惠，可以用「分群活動」規則。</p>
+  <p class="mt-2 text-xs text-muted">企業客戶由業務另外設定，通常搭配客戶專屬價。示範資料的等級是固定的，還沒有自動升級的排程；想針對消費行為給優惠，可以用「分群活動」規則。</p>
 </section>
 {% endblock %}

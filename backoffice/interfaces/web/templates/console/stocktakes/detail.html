@@ -38,8 +38,8 @@
     <tbody>
       {% for line in lines %}
       <tr data-code="{{ line.sku.code }}" data-barcode="{{ line.sku.barcode }}">
-        <td class="text-base">{{ line.sku.product.name }}{% if line.sku.options %}<div class="text-sm text-base-content/60">{{ line.sku.options_label }}</div>{% endif %}</td>
-        <td class="font-mono text-xs">{{ line.sku.code }}<div class="text-base-content/50">{{ line.sku.barcode }}</div></td>
+        <td class="text-base">{{ line.sku.product.name }}{% if line.sku.options %}<div class="text-sm text-muted">{{ line.sku.options_label }}</div>{% endif %}</td>
+        <td class="font-mono text-xs">{{ line.sku.code }}<div class="text-muted">{{ line.sku.barcode }}</div></td>
         <td class="text-right text-lg tabular-nums">{{ line.system_quantity }}</td>
         <td>{% if can_edit %}
           <form hx-post="{{ request.path }}" hx-target="#saved-{{ line.pk }}" hx-trigger="change" hx-swap="innerHTML">
@@ -68,11 +68,11 @@
     <tbody>
       {% for line in lines %}
       <tr class="{% if line.difference %}bg-warning/10{% endif %}">
-        <td>{{ line.sku.product.name }}{% if line.sku.options %} <span class="text-xs text-base-content/60">{{ line.sku.options_label }}</span>{% endif %}</td>
+        <td>{{ line.sku.product.name }}{% if line.sku.options %} <span class="text-xs text-muted">{{ line.sku.options_label }}</span>{% endif %}</td>
         <td class="font-mono text-xs">{{ line.sku.code }}</td>
         <td class="text-right tabular-nums">{{ line.system_quantity }}</td>
         <td class="text-right tabular-nums">{{ line.counted_quantity|default_if_none:"—" }}</td>
-        <td class="text-right tabular-nums {% if line.difference > 0 %}text-success{% elif line.difference < 0 %}text-error{% endif %}">{% if line.difference %}{{ line.difference|signed }}<span class="sr-only">{% if line.difference > 0 %}（盤盈）{% else %}（盤虧）{% endif %}</span>{% else %}<span class="text-base-content/40">相符</span>{% endif %}</td>
+        <td class="text-right tabular-nums {% if line.difference > 0 %}text-success{% elif line.difference < 0 %}text-error{% endif %}">{% if line.difference %}{{ line.difference|signed }}<span class="sr-only">{% if line.difference > 0 %}（盤盈）{% else %}（盤虧）{% endif %}</span>{% else %}<span class="text-muted">相符</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

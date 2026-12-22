@@ -102,6 +102,21 @@
     });
   });
 
+  // 把 CSS 變數（oklch）換成 ECharts 看得懂的 rgb：畫在 1×1 的 canvas 上再讀回來
+  var colorProbe;
+  function themeColor(name, fallback) {
+    var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (!value) return fallback;
+    colorProbe = colorProbe || document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (!colorProbe) return fallback;
+    colorProbe.clearRect(0, 0, 1, 1);
+    colorProbe.fillStyle = fallback;
+    colorProbe.fillStyle = value;
+    colorProbe.fillRect(0, 0, 1, 1);
+    var d = colorProbe.getImageData(0, 0, 1, 1).data;
+    return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")";
+  }
+
   function compactNumber(v) {
     var a = Math.abs(v);
     if (a >= 1e8) return Number((v / 1e8).toFixed(1)) + "億";
@@ -118,12 +133,12 @@
       // ECharts 內建的無障礙說明是簡體字；改用圖表的中文說明，數字請看「以表格檢視」
       var label = el.getAttribute("aria-label") || "";
       option.aria = { enabled: true, label: { description: label + "（數字請按「以表格檢視」）" } };
-      // 主色深青、輔色琥珀與灰；紫色只留給 AI 相關的圖（由該圖自己指定）
+      // 顏色從主題讀，換主題或改 app.css 就跟著變：主色深青、第二色冷灰、第三色淺青。
+      // 不用琥珀（看起來像警告）；紫色只留給 AI 相關的圖（palette: "ai"）。
       if (option.color === undefined) {
-        var ai = option.palette === "ai";
-        option.color = ai
-          ? (dark ? ["#a78bfa", "#94a3b8"] : ["#7c3aed", "#64748b"])
-          : (dark ? ["#2dd4bf", "#fbbf24", "#94a3b8"] : ["#0f766e", "#d97706", "#64748b"]);
+        option.color = option.palette === "ai"
+          ? [themeColor("--color-secondary", "#7c3aed"), themeColor("--bo-chart-2", "#64748b")]
+          : [themeColor("--color-primary", "#0f766e"), themeColor("--bo-chart-2", "#64748b"), themeColor("--bo-chart-3", "#14b8a6")];
       }
       delete option.palette;
       // 數值軸：大數字用「萬／億」縮寫、重疊的刻度自動藏掉，手機寬度才不會擠成一串

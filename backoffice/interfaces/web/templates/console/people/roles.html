@@ -7,10 +7,10 @@
 <div class="grid gap-4 md:grid-cols-2">
   {% for role in roles %}
   <section class="rounded-box border border-base-300 bg-base-100 p-4">
-    <h2 class="font-semibold">{{ role.name }} <span class="text-sm font-normal text-base-content/60">{{ role.get_scope_display }} · {{ role.user_count }} 人</span></h2>
+    <h2 class="font-semibold">{{ role.name }} <span class="text-sm font-normal text-muted">{{ role.get_scope_display }} · {{ role.user_count }} 人</span></h2>
     <ul class="mt-2 flex flex-wrap gap-1">
       {% for p in role.permissions.all %}<li><c-badge tone="{% if p.sensitive %}warning{% else %}neutral{% endif %}"><code>{{ p.code }}</code></c-badge></li>
-      {% empty %}<li class="text-sm text-base-content/60">還沒有權限碼（第 1 期起各業務模組會宣告）</li>{% endfor %}
+      {% empty %}<li class="text-sm text-muted">還沒有權限碼（第 1 期起各業務模組會宣告）</li>{% endfor %}
     </ul>
   </section>
   {% endfor %}

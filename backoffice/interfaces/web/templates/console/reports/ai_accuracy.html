@@ -30,7 +30,7 @@
   </section>
   <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="conf-h">
     <h2 id="conf-h" class="font-semibold">信心分數與正確率</h2>
-    <p class="text-xs text-base-content/60">「正確」指類型和子原因都被採納。看信心高的建議是不是真的比較準，決定要不要調高顯示門檻。</p>
+    <p class="text-xs text-muted">「正確」指類型和子原因都被採納。看信心高的建議是不是真的比較準，決定要不要調高顯示門檻。</p>
     <c-chart id="conf-chart" :option="chart_json" caption="依 AI 信心分數分組的正確率與筆數">
       <table class="table table-sm"><thead><tr><th scope="col">信心分數</th><th scope="col" class="text-right">筆數</th><th scope="col" class="text-right">正確率</th></tr></thead>
         <tbody>{% for b in data.confidence_buckets %}<tr><td>{% widthratio b.min 1 100 %}–{% widthratio b.max 1 100 %}%</td><td class="text-right tabular-nums">{{ b.count }}</td>

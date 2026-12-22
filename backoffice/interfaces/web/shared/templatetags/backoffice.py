@@ -294,7 +294,7 @@ def sla(ticket):
 
     due = ticket.due_at
     if due is None:
-        return mark_safe('<span class="text-base-content/50">—</span>')
+        return mark_safe('<span class="text-muted">—</span>')
     left = (due - timezone.now()).total_seconds()
     if left < 0:
         return format_html(
