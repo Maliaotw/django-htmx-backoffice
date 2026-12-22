@@ -1,0 +1,19 @@
+{# 權限碼依左側選單分組。sections 來自 catalog.group_by_menu，每個 item 是 (權限碼, 資料範圍文字)。 #}
+<div class="mt-3 space-y-4">
+  {% for group, rows in sections %}
+  <section aria-label="{{ group }}">
+    <h3 class="text-xs font-medium text-muted">{{ group }}</h3>
+    <dl class="mt-1 divide-y divide-base-300 rounded-box border border-base-300 text-sm">
+      {% for labels, items in rows %}
+      <div class="grid gap-1 px-3 py-2 sm:grid-cols-[11rem_1fr] sm:gap-3">
+        <dt class="font-medium">{% if labels %}{{ labels|join:"、" }}{% else %}{{ group }}的其他功能{% endif %}</dt>
+        <dd><ul class="space-y-0.5 [&_code]:text-xs [&_code]:text-muted">
+          {% for p, scope in items %}<li>{{ p.name }}{% if p.sensitive %} <c-badge tone="warning">敏感</c-badge>{% endif %} <code>{{ p.code }}</code>{% if scope %} <span class="text-muted">（{{ scope }}）</span>{% endif %}</li>{% endfor %}
+        </ul></dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </section>
+  {% empty %}<p class="text-sm text-muted">目前沒有權限碼</p>
+  {% endfor %}
+</div>

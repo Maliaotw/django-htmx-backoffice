@@ -49,11 +49,8 @@
   </section>
   <section class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">我的權限</h2>
-    <p class="text-sm text-base-content/70">角色：{% for r in roles %}{{ r.name }}{% if not forloop.last %}、{% endif %}{% empty %}{% if request.user.is_superadmin %}超級管理員（不使用一般角色）{% else %}無{% endif %}{% endfor %}</p>
-    <ul class="mt-2 space-y-1 text-sm">
-      {% for p, scope in my_perms %}<li><code>{{ p.code }}</code> {{ p.name }}{% if scope and not request.user.is_superadmin %} <span class="text-muted">（{{ scope }}）</span>{% endif %}</li>
-      {% empty %}<li class="text-muted">目前沒有權限碼</li>{% endfor %}
-    </ul>
+    <p class="text-sm text-muted">角色：{% for r in roles %}{{ r.name }}{% if not forloop.last %}、{% endif %}{% empty %}{% if request.user.is_superadmin %}超級管理員（不使用一般角色）{% else %}無{% endif %}{% endfor %}。依左側選單分組，每一列是那個選單裡你能做的事。</p>
+    {% include "shared/_perms_by_menu.html" with sections=my_perm_sections %}
   </section>
 </div>
 {% endblock %}

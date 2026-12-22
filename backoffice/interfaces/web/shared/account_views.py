@@ -12,7 +12,7 @@ from django.views import View
 from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
 from backoffice.foundation.accounts.models import Permission
 from backoffice.foundation.accounts.permissions import effective_codes, grants
-from backoffice.foundation.core import registry
+from backoffice.foundation.core import catalog, registry
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.platform.notifications import services as notifications
 from backoffice.platform.notifications.channels import CHANNELS
@@ -124,11 +124,15 @@ class ProfileView(RequiredPermMixin, View):
         }
 
         def scope_label(code):
+            if getattr(user, "is_superadmin", False):
+                return ""
             if user.identity != registry.PORTAL and code.split(".")[0] not in dept_scoped:
                 return ""
             return scope_labels.get(grants(user).get(code), "")
 
         my_perms = [(p, scope_label(p.code)) for p in Permission.objects.filter(code__in=codes)]
+        # 依左側選單分組：一眼看得出每個碼管的是哪個選單
+        my_perm_sections = catalog.group_by_menu(my_perms, code=lambda row: row[0].code)
         customer = _customer_of(user)
         shipping_form = extra.pop("shipping_form", None)
         if customer is not None and shipping_form is None:
@@ -143,6 +147,7 @@ class ProfileView(RequiredPermMixin, View):
             "prefs": prefs,
             "channels": CHANNELS,
             "my_perms": my_perms,
+            "my_perm_sections": my_perm_sections,
             "roles": user.roles.all(),
             **extra,
         }
