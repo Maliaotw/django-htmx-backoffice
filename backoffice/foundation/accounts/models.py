@@ -207,6 +207,38 @@ class PersonalAccessToken(TimeStampedModel):
         return self.revoked_at is None and self.expires_at > timezone.now() and self.user.is_active
 
 
+class LoginSession(TimeStampedModel):
+    """一台登入中的裝置。id 放在 session 裡（不是 session key 本身，session key 才是秘密）。
+
+    中介層每個請求檢查這一列有沒有被結束（先看快取，沒有再查資料庫），被結束就登出。
+    """
+
+    class EndReason(models.TextChoices):
+        LOGOUT = "logout", "自己登出"
+        REVOKED = "revoked", "從其他裝置登出"
+        PASSWORD = "password", "密碼變更"
+        IDLE = "idle", "閒置逾時"
+
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="login_sessions", verbose_name="使用者"
+    )
+    realm = models.CharField("入口", max_length=20)
+    user_agent = models.CharField("瀏覽器", max_length=300, blank=True)
+    ip = models.GenericIPAddressField("IP", null=True, blank=True)
+    last_seen_at = models.DateTimeField("最後活動", default=timezone.now)
+    ended_at = models.DateTimeField("結束時間", null=True, blank=True)
+    end_reason = models.CharField("結束原因", max_length=20, choices=EndReason.choices, blank=True)
+
+    class Meta:
+        ordering = ["-last_seen_at"]
+        verbose_name = "登入裝置"
+        indexes = [models.Index(fields=["user", "ended_at"])]
+
+    def __str__(self):
+        return f"{self.user} @ {self.realm}"
+
+
 class TwoFactor(TimeStampedModel):
     """雙重驗證（TOTP）。密鑰要能還原才能算碼，所以用 Fernet 加密存；備援碼只存雜湊。"""
 

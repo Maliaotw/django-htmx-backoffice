@@ -48,6 +48,7 @@
         <form id="login-form" method="post" hx-post="{{ request.path }}" hx-target="this" hx-swap="outerHTML" novalidate class="space-y-1">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ next }}">
+          {% if just_reset %}<div class="alert alert-success alert-soft text-sm" role="status">密碼已更新，請用新密碼登入。</div>{% endif %}
           <div aria-live="assertive">
             {% if notice %}<div class="alert alert-warning alert-soft text-sm" role="alert">{{ notice }}</div>{% endif %}
             {% for e in form.non_field_errors %}<div class="alert alert-error alert-soft text-sm" role="alert">{{ e }}{% if wait %}（請等 {{ wait }} 秒）{% endif %}</div>{% endfor %}
@@ -58,6 +59,7 @@
             <label class="label mt-1 gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-xs" @change="show = $event.target.checked; $root.querySelector('input[name=password]').type = show ? 'text' : 'password'">顯示密碼</label>
           </div>
           <button class="btn btn-primary mt-4 w-full">登入</button>
+          <p class="pt-2 text-right text-sm"><a class="link" href="{% url 'portal:password-reset' %}">忘記密碼？</a></p>
         </form>
         {% endif %}
         {% endpartialdef %}

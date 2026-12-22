@@ -77,6 +77,36 @@
     {% endif %}
   </section>
   {% endpartialdef %}
+  {% partialdef devices inline %}
+  <section id="devices-card" class="rounded-box border border-base-300 bg-base-100 p-4">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="font-semibold">登入中的裝置</h2>
+      {% if devices|length > 1 %}
+      <form hx-post="{{ request.path }}" hx-target="#devices-card" hx-swap="outerHTML" hx-confirm="其他裝置都會被登出，要繼續嗎？">{% csrf_token %}
+        <input type="hidden" name="section" value="device_revoke_others">
+        <button class="btn btn-ghost btn-sm">登出其他所有裝置</button>
+      </form>
+      {% endif %}
+    </div>
+    <p class="mt-1 text-xs text-muted">看到不認得的裝置就登出它，並修改密碼。{% if realm.key == "console" %}後台閒置 8 小時會自動登出。{% elif realm.key == "superadmin" %}超管閒置 1 小時會自動登出。{% endif %}</p>
+    <ul class="mt-2 divide-y divide-base-300">
+      {% for d, label, current in devices %}
+      <li class="flex items-center justify-between gap-2 py-2 text-sm">
+        <div>
+          <p class="font-medium">{{ label }}{% if current %} <span class="badge badge-primary badge-sm">這台裝置</span>{% endif %}</p>
+          <p class="text-xs text-muted">{{ d.ip|default:"IP 不明" }} · 登入 {{ d.created_at|date:"Y/m/d H:i" }} · 最後活動 {{ d.last_seen_at|timesince }}前</p>
+        </div>
+        {% if not current %}
+        <form hx-post="{{ request.path }}" hx-target="#devices-card" hx-swap="outerHTML">{% csrf_token %}
+          <input type="hidden" name="section" value="device_revoke"><input type="hidden" name="device" value="{{ d.pk }}">
+          <button class="btn btn-outline btn-xs" aria-label="登出 {{ label }}">登出</button>
+        </form>
+        {% endif %}
+      </li>
+      {% empty %}<li class="py-2 text-sm text-muted">沒有其他登入中的裝置</li>{% endfor %}
+    </ul>
+  </section>
+  {% endpartialdef %}
   <section class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">通知偏好</h2>
     <form hx-post="{{ request.path }}" hx-swap="none">{% csrf_token %}

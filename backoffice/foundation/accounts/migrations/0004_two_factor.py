@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("accounts", "0002_personal_access_token"),
+        ("accounts", "0003_login_session"),
     ]
 
     operations = [

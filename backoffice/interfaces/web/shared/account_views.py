@@ -12,7 +12,7 @@ from django.views import View
 from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
 from backoffice.foundation.accounts.models import Permission
 from backoffice.foundation.accounts.permissions import effective_codes, grants
-from backoffice.foundation.accounts.services import two_factor
+from backoffice.foundation.accounts.services import devices, two_factor
 from backoffice.foundation.core import registry
 from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
@@ -148,6 +148,10 @@ class ProfileView(RequiredPermMixin, View):
             "roles": user.roles.all(),
             "tf_enabled": two_factor.is_enabled(user),
             "tf_backup_left": two_factor.backup_codes_left(user),
+            "devices": [
+                (d, devices.describe(d.user_agent), str(d.pk) == self.request.session.get(devices.DEVICE_KEY))
+                for d in devices.active_for(user)
+            ],
             **extra,
         }
 
@@ -175,7 +179,8 @@ class ProfileView(RequiredPermMixin, View):
             if form.is_valid():
                 form.save()
                 update_session_auth_hash(request, form.user)
-                return done("密碼已更新")
+                devices.revoke_others(request, devices.LoginSession.EndReason.PASSWORD)
+                return done("密碼已更新，其他裝置已登出")
             return render(
                 request, self.template_name + "#password", self.context(password_form=form), status=422
             )
@@ -196,6 +201,13 @@ class ProfileView(RequiredPermMixin, View):
             )
         if section and section.startswith("2fa_"):
             return self.two_factor(request, section)
+        if section == "device_revoke":
+            devices.revoke(user, request.POST.get("device"))
+            return render(request, self.template_name + "#devices", self.context())
+        if section == "device_revoke_others":
+            count = devices.revoke_others(request)
+            response = render(request, self.template_name + "#devices", self.context())
+            return trigger(response, {"toast": toast(f"已登出其他 {count} 台裝置")})
         if section == "notifications":
             prefs = {
                 k: request.POST.getlist(f"pref_{k}")

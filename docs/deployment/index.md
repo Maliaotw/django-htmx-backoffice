@@ -92,6 +92,10 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 `TWO_FACTOR_KEY` 是加密 TOTP 密鑰的 Fernet 金鑰（`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`），
 沒設就由 `SECRET_KEY` 導出。
 
+`EMAIL_BACKEND` 沒設，信件（通知、忘記密碼）只印在主控台。示範站刻意不接寄信服務：示範帳號的重設密碼連結直接顯示在畫面上。
+正式環境要真的寄信時，在 `config/settings` 的 `MAILERS["default"]` 換成 SMTP 或寄信服務的 backend 並加上帳號設定，
+`DEFAULT_FROM_EMAIL` 設成寄件人。
+
 ### Neon PostgreSQL
 
 `render.yaml` 開頭的註解說明為什麼不用 Render 的資料庫：Render 的免費 Postgres 30 天後會刪除，所以資料庫用 Neon 免費方案。

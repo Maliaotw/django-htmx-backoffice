@@ -83,6 +83,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_architecture.py` | 3 | import-linter 合約在真的程式上成立，而且一次違規 import 會被擋下 |
 | `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
 | `test_core.py` | 6 | uuid7 有序、軟刪除與還原、稽核 diff、事件在提交後派送且單一 handler 失敗不影響其他、request id |
+| `test_devices.py` | 12 | 登入裝置：登入記一台、個人資料頁列出、登出單一裝置與其他所有裝置、不能登出別人的裝置、Redis 清掉撤銷仍有效、登出結束裝置、後台閒置 8 小時登出、有活動就延長、前台不限、上線前的 session 補建、改密碼結束其他裝置、重設密碼結束所有裝置 |
 | `test_docs.py` | 3 | `/docs/` 提供文件站、路徑不能跑出目錄、沒建置時的提示、頁首「說明」依 `manual_map.json` 連到對應文件 |
 | `test_htmx_patterns.py` | 13 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／200（HX-Reswap: none）、HX-Trigger、批次動作 |
 | `test_idempotency.py` | 2 | Idempotency-Key 同時重送 10 次只建 1 張單（真的 Postgres、多條連線）、失敗不佔住 key |
@@ -91,6 +92,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_matrix_and_settings.py` | 11 | 權限矩陣兩段式儲存與 412、身分不合、影響頁面、建角色；系統設定的型別驗證、快取、稽核；每個碼只屬於一種身分 |
 | `test_notifications.py` | 6 | 鈴鐺未讀數與標為已讀、不能讀別人的通知、Email 依偏好、未知類型、未讀分頁、前台共用通知 |
 | `test_optimistic_lock.py` | 5 | 商品編輯的純樂觀鎖：後存的舊版本被擋、SQL 沒有 FOR UPDATE、批次上下架會加版本、編輯頁 422、API 的 ETag／If-Match／412／428 |
+| `test_password_reset.py` | 12 | 忘記密碼：Email 不存在時回應一樣、連結只能用一次、30 分鐘過期、弱密碼擋下、其他裝置登出與撤銷 API 權杖、示範帳號連結顯示在畫面上不寄信、正式環境不顯示、Email 與 IP 限流、清登入鎖定與稽核 |
 | `test_platform_2d.py` | 8 | 報表註冊表與報表中心、背景匯出、CSV 匯入（預覽再套用）、功能開關、前台 API |
 | `test_pricing.py` | 12 | 規則送出與核准門檻、試算（為什麼是這個價）、代客下單預留庫存、畫面與 API |
 | `test_rbac.py` | 9 | 權限碼乘部門範圍：`authorize()` 和 `scoped()` 是唯一的判斷點 |
