@@ -16,7 +16,7 @@
 {% if sales or ticket_cards or approval_count is not None %}
 <section class="mb-4" aria-labelledby="kpi-h">
   <h2 id="kpi-h" class="sr-only">重點數字</h2>
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
     {% if sales %}
     <c-stat label="營收（{{ range_label }}）" value="{{ sales.revenue|money }}" hint="{% if sales.revenue_change is not None %}比前期 {% if sales.revenue_change >= 0 %}+{% endif %}{{ sales.revenue_change }}%{% endif %}" />
     <c-stat label="訂單數" :value="sales.orders" hint="{% if sales.orders_change is not None %}比前期 {% if sales.orders_change >= 0 %}+{% endif %}{{ sales.orders_change }}%{% endif %}" />
@@ -89,7 +89,7 @@
 </section>
 {% endif %}
 {% if stock_cards %}
-<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
   <a href="{% url 'console:stock:list' %}?low=1" class="block"><c-stat label="低於安全庫存" :value="stock_cards.low" hint="每天早上通知倉管與採購" /></a>
   {% if stock_cards.to_receive is not None %}<a href="{% url 'console:purchases:list' %}?tab=ordered,partial" class="block"><c-stat label="待入庫進貨單" :value="stock_cards.to_receive" hint="{% if stock_cards.late %}其中 {{ stock_cards.late }} 張過了預計到貨日{% endif %}" /></a>{% endif %}
   {% if stock_cards.returns is not None %}<a href="{% url 'console:stockreturns:list' %}" class="block"><c-stat label="退貨待驗收" :value="stock_cards.returns" hint="顧客寄回的包裹到了就驗收" /></a>{% endif %}
