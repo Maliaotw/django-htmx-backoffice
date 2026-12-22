@@ -294,3 +294,18 @@ def test_quiet_running_task_is_flagged(client, demo):
     assert "秒沒有新的日誌" in client.get(f"/console/tasks/{run.pk}/log/?after=1").content.decode()
     live.backend().push(run.pk, [{"s": 2, "t": time.time(), "l": "INFO", "n": "", "m": "又動了"}])
     assert "秒沒有新的日誌" not in client.get(f"/console/tasks/{run.pk}/log/?after=2").content.decode()
+
+
+def test_running_task_falls_back_to_saved_tail_when_redis_is_empty(client, demo):
+    """worker 被砍掉、Redis 又被清空：畫面改讀上一次回報進度時存的最後幾行，並提醒很久沒動了。"""
+    import time
+
+    tail = [
+        {"s": i, "t": time.time() - 300, "l": "INFO", "n": "", "m": f"存下的第 {i} 行"} for i in range(1, 4)
+    ]
+    run = TaskRun.objects.create(
+        task_name="x", display_name="斷掉", owner=demo["agent"], status=TaskRun.Status.RUNNING, log_tail=tail
+    )
+    login_as(client, demo["agent"])
+    html = client.get(f"/console/tasks/{run.pk}/").content.decode()
+    assert "存下的第 3 行" in html and "秒沒有新的日誌" in html
