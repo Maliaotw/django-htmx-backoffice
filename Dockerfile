@@ -36,7 +36,7 @@ COPY . .
 COPY --from=css /app/backoffice/interfaces/web/static/css/app.css backoffice/interfaces/web/static/css/app.css
 COPY --from=docs /site /app/site
 RUN SECRET_KEY=build-only DATABASE_URL=sqlite:///tmp/build.sqlite3 python manage.py collectstatic --noinput \
-    && useradd --create-home --uid 1000 app && mkdir -p /app/media && chown -R app /app/media
+    && useradd --create-home --uid 1000 app && mkdir -p /app/media /app/var && chown -R app /app/media /app/var
 USER app
 EXPOSE 8000
 ENTRYPOINT ["/app/docker/entrypoint.sh"]

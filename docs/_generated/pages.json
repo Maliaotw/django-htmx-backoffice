@@ -770,6 +770,26 @@
     "feature": ""
   },
   {
+    "url_name": "console:tasks:demo_bulk_import",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/demo/bulk-import/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:detail",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
     "url_name": "console:tasks:download",
     "realm": "console",
     "realm_label": "後台",
@@ -787,6 +807,36 @@
     "required_perm": "__login__",
     "perm_name": "",
     "menu": "平台／任務中心",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:log",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/log/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:log_download",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/log/download/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "console:tasks:log_earlier",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tasks/<uuid:pk>/log/earlier/",
+    "required_perm": "__login__",
+    "perm_name": "",
+    "menu": "",
     "feature": ""
   },
   {

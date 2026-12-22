@@ -158,6 +158,37 @@ def task_tone(status: str) -> str:
     return TASK_TONES.get(status, "neutral")
 
 
+LOG_TONES = {"ERROR": "error", "CRITICAL": "error", "WARNING": "warning", "NOTE": "info"}
+
+
+@register.filter
+def log_tone(level: str) -> str:
+    return LOG_TONES.get(level, "neutral")
+
+
+LOG_LABELS = {
+    "DEBUG": "除錯",
+    "INFO": "資訊",
+    "WARNING": "警告",
+    "ERROR": "錯誤",
+    "CRITICAL": "嚴重",
+    "NOTE": "說明",
+}
+
+
+@register.filter
+def log_label(level: str) -> str:
+    return LOG_LABELS.get(level, level)
+
+
+@register.filter
+def log_time(ts) -> str:
+    """任務日誌一行的時間：時:分:秒.毫秒（台北時間）。"""
+    from backoffice.platform.tasks.logs.reader import local_time
+
+    return local_time(ts)[6:]
+
+
 @register.filter
 def money(value) -> str:
     """NT$1,280（台灣習慣，整數元）。"""
