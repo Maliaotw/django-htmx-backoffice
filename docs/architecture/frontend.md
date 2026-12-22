@@ -122,6 +122,15 @@ class StaffEditView(ModalFormView):
 
 表單類別加上 `shared/forms.py` 的 `StyledFormMixin`，自動給 widget 加 DaisyUI 的 class（`input`、`select`、`textarea`、`checkbox`）、`aria-describedby`，驗證後在有錯的欄位加 `aria-invalid="true"`。
 
+## 載入提示
+
+htmx 請求進行中，htmx 會在發出請求的元素加上 `htmx-request`。`app.css` 只用 CSS 接這個 class：
+
+- `html:has(.htmx-request)` 時頁面頂端出現 3 px 的進度條（info 色）。
+- `.btn.htmx-request`、送出中的表單的送出鈕：轉圈、不能再按，避免重複送出。
+
+兩者都延遲 300 ms 才顯示，快的請求不會閃；`hx-trigger` 含 `every` 的輪詢不算。因為只看 class，元素被換掉時提示就跟著消失，不會卡住。Render 免費方案冷啟動要幾十秒，這條進度條讓人知道「有在跑」。
+
 ## Toast
 
 `cotton/toast_stack.html` 讀 Alpine store `toasts`（在 `app.js` 的 `alpine:init` 建立）。每則預設 4 秒消失，帶 `undo_url` 的 8 秒；滑鼠移上去暫停。`error` 用 `role="alert"`，其他用 `role="status"`。伺服器端用 `trigger(response, {"toast": toast("訊息", "error")})` 或 `done()` 觸發。

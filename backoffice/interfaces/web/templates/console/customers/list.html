@@ -4,7 +4,7 @@
 <c-page-header title="客戶" :count="page_obj.paginator.count" subtitle="{% if can_segment %}分群每晚依 RFM 重算；從「客戶分群」點進來會帶好篩選。{% else %}按姓名看客戶 360 頁。{% endif %}" />
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋姓名、客戶編號或縣市"></label>
   {% for f in filters %}
     <select name="{{ f.name }}" class="select select-sm w-auto" aria-label="{{ f.label }}">
       <option value="">全部{{ f.label }}</option>

@@ -9,7 +9,7 @@
 </c-page-header>
 <form class="mb-3 flex flex-wrap items-center gap-2" hx-get="{{ list_url }}" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, input changed delay:400ms from:input[name=q], submit" role="search">
-  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "dot" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
+  <label class="input input-sm w-72"><span class="sr-only">搜尋</span>{% icon "search" "size-4 shrink-0 text-muted" %}<input type="search" name="q" value="{{ q }}" placeholder="搜尋 SKU、商品名稱或條碼"></label>
   {% for f in filters %}
     {% if f.name == "low" or f.name == "transit" %}
     <label class="label cursor-pointer gap-1 text-sm"><input type="checkbox" class="checkbox checkbox-sm" name="{{ f.name }}" value="1" {% if "1" in selected|get_item:f.name %}checked{% endif %}>{{ f.label }}</label>
