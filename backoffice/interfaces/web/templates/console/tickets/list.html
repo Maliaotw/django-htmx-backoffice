@@ -50,7 +50,7 @@
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
               <a class="link link-hover font-medium tabular-nums" href="{% url 'console:tickets:detail' t.number %}">{{ t.number }}</a>
-              <c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge>{% if t.approval_requested_at and t.is_open %}<c-badge tone="warning">待核准</c-badge>{% endif %}
+              <c-badge tone="{{ t.status|ticket_tone }}">{{ t.get_status_display }}</c-badge>{% if t.approval_requested_at and t.is_open %}<c-badge tone="warning-solid">待核准</c-badge>{% endif %}
               <span class="ml-auto">{% sla t %}</span>
             </div>
             <p class="truncate font-medium">{{ t.subject }}</p>
