@@ -52,6 +52,11 @@ Postgres 會偵測到死結並砍掉其中一個交易（`deadlock detected ... 
 - 之後要提高吞吐量，可以把編號改成 Postgres 的 `SEQUENCE`（`nextval()` 不跟著交易鎖住，代價是取消的單會留下跳號），
   或先在獨立的短交易裡取號。
 
+## 防重送：Idempotency-Key 的原子佔位
+
+同一把 Idempotency-Key 同時送好幾次，執行前先用 `cache.add()`（Redis 的 `SET NX`）搶一筆「處理中」佔位，
+只有搶到的請求會執行，其他回 409 `idempotency_in_progress`。細節與測試見 [API 的冪等段](../api/index.md#idempotency-key)。
+
 ## 什麼時候才需要 Redis 分散式鎖
 
 要保護的東西不在同一個資料庫交易裡才需要，例如同一個排程任務不能在兩台機器同時跑：

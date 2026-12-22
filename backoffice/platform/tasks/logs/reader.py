@@ -45,6 +45,10 @@ def recent(run, after: int = 0, level: str = "") -> Batch:
             entries = live.backend().read(run.pk, alerts=alerts)
         except Exception:
             entries, live_ok = [], False
+        if not entries:
+            # Redis 沒有這個任務的尾段（Redis 重啟被清空，或 worker 早就停了、key 已過期）：
+            # 退回資料庫裡上一次回報進度時存的最後 200 行，至少看得到停在哪
+            entries = list((run.log_alerts if alerts else run.log_tail) or [])
     else:
         entries = list((run.log_alerts if alerts else run.log_tail) or [])
         # 剛結束的 10 分鐘內 Redis 尾段還在，而且比資料庫的 200 行長：
@@ -68,8 +72,18 @@ def recent(run, after: int = 0, level: str = "") -> Batch:
         gap = newer[0]["s"] - after - 1
     last = max([after, *(e["s"] for e in newer)])
     quiet = 0
-    if run.is_active and entries and entries[-1].get("t"):
-        quiet = max(0, int(time.time() - entries[-1]["t"]))
+    if run.is_active:
+        timeline = entries
+        if alerts:  # 警告以上那份不代表任務還有沒有在動，改看完整尾段的最後一行
+            try:
+                timeline = live.backend().read(run.pk) or list(run.log_tail or [])
+            except Exception:
+                timeline = list(run.log_tail or [])
+        latest = timeline[-1].get("t") if timeline else None
+        if latest is None and run.started_at:
+            latest = run.started_at.timestamp()
+        if latest:
+            quiet = max(0, int(time.time() - latest))
     return Batch([e for e in newer if passes(e, level)], last, gap, live_ok, quiet)
 
 

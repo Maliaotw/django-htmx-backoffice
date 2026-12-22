@@ -28,6 +28,12 @@ class IdempotencyConflict(exceptions.APIException):
     default_code = "idempotency_key_reused"
 
 
+class IdempotencyInProgress(exceptions.APIException):
+    status_code = 409
+    default_detail = "同一個 Idempotency-Key 的請求還在處理，請稍後再送一次"
+    default_code = "idempotency_in_progress"
+
+
 def problem(status_code: int, code: str, title: str, detail: str = "", **extra) -> Response:
     body = {
         "type": f"https://docs.backoffice.example/problems/{code}",
@@ -99,10 +105,22 @@ def handler(exc, ctx):
         response = problem(409, "concurrency_conflict", "同時有其他人在改同一筆資料", "請稍後重送一次")
         response["Retry-After"] = "1"
         return response
+    if isinstance(exc, IdempotencyInProgress):
+        response = problem(409, exc.default_code, "請求還在處理", str(exc.detail))
+        response["Retry-After"] = "1"
+        return response
     if isinstance(exc, exceptions.APIException):
         code = exc.get_codes() if isinstance(exc.get_codes(), str) else exc.default_code
         return problem(exc.status_code, code, str(exc.default_detail), str(exc.detail))
     return None
 
 
-__all__ = ["PROBLEM", "IdempotencyConflict", "PreconditionRequired", "handler", "problem", "status"]
+__all__ = [
+    "PROBLEM",
+    "IdempotencyConflict",
+    "IdempotencyInProgress",
+    "PreconditionRequired",
+    "handler",
+    "problem",
+    "status",
+]

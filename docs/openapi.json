@@ -1090,7 +1090,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "24 小時內重送回同一結果"
+                        "description": "24 小時內重送回同一結果；同一把 key 還在處理時回 409"
                     }
                 ],
                 "tags": [
@@ -1617,7 +1617,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "24 小時內重送回同一結果"
+                        "description": "24 小時內重送回同一結果；同一把 key 還在處理時回 409"
                     }
                 ],
                 "tags": [
@@ -2044,7 +2044,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "24 小時內重送回同一結果"
+                        "description": "24 小時內重送回同一結果；同一把 key 還在處理時回 409"
                     }
                 ],
                 "tags": [
@@ -2864,7 +2864,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "24 小時內重送回同一結果"
+                        "description": "24 小時內重送回同一結果；同一把 key 還在處理時回 409"
                     }
                 ],
                 "tags": [
@@ -3389,7 +3389,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "24 小時內重送回同一結果"
+                        "description": "24 小時內重送回同一結果；同一把 key 還在處理時回 409"
                     }
                 ],
                 "tags": [
