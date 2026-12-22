@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% load backoffice %}
+{% block title %}Django + htmx 電商售後後台作品集{% endblock %}
+{% block body %}
+{# 一頁式的專案介紹：給第一次來的人（面試官）看懂做了什麼、怎麼試。純模板，沒有圖片和額外套件。 #}
+<header class="sticky top-0 z-40 border-b border-base-300 bg-base-100">
+  <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
+    <a href="#top" class="flex shrink-0 items-center gap-2 font-semibold">
+      <span class="grid size-8 place-items-center rounded-box bg-primary text-primary-content" aria-hidden="true">晴</span>{{ shop_name }}
+    </a>
+    <nav class="hidden items-center gap-1 text-sm lg:flex" aria-label="本頁段落">
+      <a class="btn btn-ghost btn-sm" href="#try">試用</a>
+      <a class="btn btn-ghost btn-sm" href="#flow">核心流程</a>
+      <a class="btn btn-ghost btn-sm" href="#modules">功能</a>
+      <a class="btn btn-ghost btn-sm" href="#architecture">架構</a>
+      <a class="btn btn-ghost btn-sm" href="#engineering">工程亮點</a>
+      <a class="btn btn-ghost btn-sm" href="#docs">文件</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-1">
+      <label class="btn btn-ghost btn-sm btn-square swap" title="切換亮色／暗色">
+        <input type="checkbox" class="hidden" @change="window.bo.toggleTheme()" aria-label="切換亮色／暗色">{% icon "sun" %}
+      </label>
+      {% if customer_signed_in %}
+        <a class="btn btn-outline btn-sm" href="{% url 'portal:me' %}">會員首頁</a>
+      {% else %}
+        <a class="btn btn-primary btn-sm" href="#try">立即試用</a>
+      {% endif %}
+    </div>
+  </div>
+  <nav class="flex gap-1 overflow-x-auto border-t border-base-300 px-2 py-1 text-sm lg:hidden" aria-label="本頁段落（手機）">
+    <a class="btn btn-ghost btn-xs shrink-0" href="#try">試用</a>
+    <a class="btn btn-ghost btn-xs shrink-0" href="#flow">核心流程</a>
+    <a class="btn btn-ghost btn-xs shrink-0" href="#modules">功能</a>
+    <a class="btn btn-ghost btn-xs shrink-0" href="#architecture">架構</a>
+    <a class="btn btn-ghost btn-xs shrink-0" href="#engineering">工程亮點</a>
+    <a class="btn btn-ghost btn-xs shrink-0" href="#docs">文件</a>
+  </nav>
+</header>
+
+<main id="main" class="bg-base-100">
+  {# ── Hero ── #}
+  <section id="top" class="border-b border-base-300 bg-base-200">
+    <div class="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+      <p class="text-sm font-medium text-primary">作品集 · 虛構的台灣網路商店「{{ shop_name }}」</p>
+      <h1 class="mt-3 max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">Django + htmx 的電商售後後台</h1>
+      <p class="mt-5 max-w-2xl text-base text-muted sm:text-lg">
+        顧客在前台申請退換貨，客服、倉管、主管在後台跨部門處理，AI 在旁邊給分類建議但不直接改資料。
+        重點放在分層、權限設計、可重複使用的 htmx 互動，以及把耗時工作安全地丟到背景。
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="#try">立即試用</a>
+        <a class="btn btn-outline" href="/docs/">看說明文件</a>
+      </div>
+      <ul class="mt-8 flex flex-wrap gap-2 text-sm" aria-label="使用的技術">
+        {% for t in stack %}
+          <li class="badge badge-outline">{{ t }}</li>
+        {% endfor %}
+      </ul>
+      <dl class="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {% for n, label in stats %}
+          <div class="rounded-box border border-base-300 bg-base-100 p-4{% if forloop.last %} col-span-2 sm:col-span-1{% endif %}">
+            <dt class="text-sm text-muted">{{ label }}</dt>
+            <dd class="text-2xl font-semibold tabular-nums">{{ n }}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+      <p class="mt-2 text-xs text-muted">數字是這個畫面打開時從程式的註冊表數出來的。</p>
+    </div>
+  </section>
+
+  {# ── 試用 ── #}
+  <section id="try" class="mx-auto max-w-6xl px-4 py-14" aria-labelledby="try-title">
+    <h2 id="try-title" class="text-2xl font-semibold">立即試用</h2>
+    <p class="mt-2 max-w-2xl text-muted">三個入口共用一個登入頁，但登入狀態分開：前台的顧客打不了後台，後台帳號再大也進不了超管。</p>
+    <div class="mt-6 grid gap-3 md:grid-cols-3">
+      <div class="rounded-box border border-base-300 p-5">
+        <p class="font-semibold">前台 <code class="text-sm text-muted">/</code></p>
+        <p class="mt-1 text-sm text-muted">顧客：會員首頁、我的訂單、申請退換貨、客服工單與對話。</p>
+      </div>
+      <div class="rounded-box border border-base-300 p-5">
+        <p class="font-semibold">後台 <code class="text-sm text-muted">/console/</code></p>
+        <p class="mt-1 text-sm text-muted">員工：客服、倉管、採購、業務、營運主管、店長，各自只看得到該看的。</p>
+      </div>
+      <div class="rounded-box border border-base-300 p-5">
+        <p class="font-semibold">超級管理員 <code class="text-sm text-muted">/superadmin/</code></p>
+        <p class="mt-1 text-sm text-muted">權限矩陣、稽核紀錄、系統設定、功能開關、錯誤紀錄。</p>
+      </div>
+    </div>
+
+    {% if demo_accounts %}
+    <h3 class="mt-10 text-lg font-semibold">用示範帳號一鍵登入</h3>
+    <p class="mt-1 text-sm text-muted">不用註冊。想看後台全貌選「店長」，想看顧客前台選「顧客」。資料每天清晨 4 點重灌，可以放心亂按。</p>
+    <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {% for key, label, desc, email in demo_accounts %}
+        <form method="post" action="{% url 'portal:demo-login' key %}" {% if key == "manager" %}class="order-first sm:col-span-2 lg:col-span-3"{% endif %}>{% csrf_token %}
+          <button class="btn {% if key == 'manager' %}btn-primary{% else %}btn-outline{% endif %} h-auto min-h-14 w-full flex-col items-start justify-center gap-0 py-2 text-left">
+            <span class="font-medium">{{ label }}{% if key == "manager" %}<span class="ml-2 text-xs font-normal">推薦先看這個</span>{% endif %}</span>
+            <span class="text-xs font-normal opacity-80">{{ desc }}</span>
+          </button>
+        </form>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="mt-8"><a class="btn btn-primary" href="{% url 'portal:login' %}">登入</a></p>
+    {% endif %}
+  </section>
+
+  {# ── 核心流程 ── #}
+  <section id="flow" class="border-y border-base-300 bg-base-200" aria-labelledby="flow-title">
+    <div class="mx-auto max-w-6xl px-4 py-14">
+      <h2 id="flow-title" class="text-2xl font-semibold">核心流程：一張退換貨單怎麼跨部門走完</h2>
+      <p class="mt-2 max-w-2xl text-muted">照著這 5 步換角色登入，大約 3 分鐘就能看完重點。</p>
+      <ol class="mt-6 grid gap-3 md:grid-cols-5">
+        <li class="rounded-box border border-base-300 bg-base-100 p-4">
+          <p class="text-sm text-muted">1 · 顧客</p>
+          <p class="mt-1 font-medium">前台申請換貨</p>
+          <p class="mt-1 text-sm text-muted">我的訂單 → 申請售後，分三步選品項、寫說明、送出。</p>
+        </li>
+        <li class="rounded-box border border-base-300 bg-base-100 p-4">
+          <p class="text-sm text-secondary">2 · AI 建議</p>
+          <p class="mt-1 font-medium">背景任務給分類建議</p>
+          <p class="mt-1 text-sm text-muted">類型、子原因、急迫度、負責部門加上理由；客服可以全部採用、勾選採用或忽略。</p>
+        </li>
+        <li class="rounded-box border border-base-300 bg-base-100 p-4">
+          <p class="text-sm text-muted">3 · 客服專員</p>
+          <p class="mt-1 font-medium">處理並送主管核准</p>
+          <p class="mt-1 text-sm text-muted">指派給自己、回覆顧客、送核准。客服專員看不到「核准」按鈕。</p>
+        </li>
+        <li class="rounded-box border border-base-300 bg-base-100 p-4">
+          <p class="text-sm text-muted">4 · 客服主管與倉管</p>
+          <p class="mt-1 font-medium">核准、驗收、退款</p>
+          <p class="mt-1 text-sm text-muted">核准後自動建退貨入庫單或預留換貨品；倉管驗收良品與瑕疵；大額退款再送主管。</p>
+        </li>
+        <li class="rounded-box border border-base-300 bg-base-100 p-4">
+          <p class="text-sm text-muted">5 · 超級管理員</p>
+          <p class="mt-1 font-medium">稽核看得到每一步</p>
+          <p class="mt-1 text-sm text-muted">顧客在前台收到通知；超管的稽核紀錄有上面每個動作是誰在什麼時候做的。</p>
+        </li>
+      </ol>
+      <p class="mt-4 max-w-3xl text-sm text-muted">
+        售後只管工單狀態、庫存只管數量，兩個模組互不 import；核准之後的退貨、換貨由整合層訂閱事件再分別呼叫兩邊。
+        示範站的 AI 是關鍵字規則的假模型（不花錢、結果可重現），和真模型實作同一個介面，AI 只給建議、每次呼叫都留紀錄。
+      </p>
+    </div>
+  </section>
+
+  {# ── 功能模組 ── #}
+  <section id="modules" class="mx-auto max-w-6xl px-4 py-14" aria-labelledby="modules-title">
+    <h2 id="modules-title" class="text-2xl font-semibold">功能模組</h2>
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for icon_name, title, body in modules %}
+        <div class="rounded-box border border-base-300 p-5">
+          <p class="flex items-center gap-2 font-semibold"><span class="text-primary">{% icon icon_name "size-5" %}</span>{{ title }}</p>
+          <p class="mt-2 text-sm text-muted">{{ body }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# ── 架構 ── #}
+  <section id="architecture" class="border-y border-base-300 bg-base-200" aria-labelledby="arch-title">
+    <div class="mx-auto max-w-6xl px-4 py-14">
+      <h2 id="arch-title" class="text-2xl font-semibold">技術架構</h2>
+      <p class="mt-2 max-w-2xl text-muted">模組化單體：一個 Django 專案、五層只能往下依賴，AI 推論拆成獨立的小服務。</p>
+      <div class="mt-8 grid gap-8 lg:grid-cols-[3fr_2fr]">
+        <figure aria-labelledby="arch-caption">
+          <div class="flex flex-col items-stretch gap-2 text-sm">
+            <div class="rounded-box border border-base-300 bg-base-100 p-3 text-center">
+              <p class="font-semibold">瀏覽器</p>
+              <p class="text-muted">伺服器回 HTML 片段，htmx 換掉局部畫面；Alpine.js 管小互動；DaisyUI 主題</p>
+            </div>
+            <p class="text-center text-muted" aria-hidden="true">↓ HTML／JSON</p>
+            <div class="rounded-box border-2 border-primary bg-base-100 p-3">
+              <p class="text-center font-semibold">Django 6（gunicorn）</p>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <p class="rounded-box bg-base-200 p-2 text-center">網頁：前台、後台、超管三入口</p>
+                <p class="rounded-box bg-base-200 p-2 text-center">API：DRF、OpenAPI 文件</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <p class="text-center text-muted" aria-hidden="true">↓ 讀寫</p>
+              <p class="text-center text-muted" aria-hidden="true">↓ 丟任務</p>
+              <p class="text-center text-muted" aria-hidden="true">↓ 內部呼叫</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rounded-box border border-base-300 bg-base-100 p-3 text-center">
+                <p class="font-semibold">PostgreSQL</p>
+                <p class="text-muted">資料、稽核、流水帳</p>
+              </div>
+              <div class="rounded-box border border-base-300 bg-base-100 p-3 text-center">
+                <p class="font-semibold">Celery＋Redis</p>
+                <p class="text-muted">背景任務、排程、快取、鎖</p>
+              </div>
+              <div class="rounded-box border border-secondary bg-base-100 p-3 text-center">
+                <p class="font-semibold">ai-svc</p>
+                <p class="text-muted">FastAPI，60 秒 JWT</p>
+              </div>
+            </div>
+          </div>
+          <figcaption id="arch-caption" class="mt-3 text-xs text-muted">示範站把 gunicorn、Celery worker（含 beat）和 ai-svc 放在同一個 512 MB 免費容器，資料庫用 Neon，Redis 用 Render Key Value。</figcaption>
+        </figure>
+        <div>
+          <h3 class="font-semibold">程式分層（import-linter 在 CI 擋）</h3>
+          <ol class="mt-3 space-y-2 text-sm">
+            <li class="rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium">interfaces</span><span class="text-muted">　三入口的畫面、API</span></li>
+            <li class="rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium">integration</span><span class="text-muted">　跨模組流程、客戶關係、報表、示範資料</span></li>
+            <li class="rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium">domain</span><span class="text-muted">　售後、訂單、庫存、定價、商品、客戶</span></li>
+            <li class="rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium">platform</span><span class="text-muted">　任務中心、通知、系統設定、匯入匯出、AI 閘道</span></li>
+            <li class="rounded-box border border-base-300 bg-base-100 p-3"><span class="font-medium">foundation</span><span class="text-muted">　帳號、權限、稽核、事件、註冊表</span></li>
+          </ol>
+          <p class="mt-3 text-sm text-muted">上層只能 import 下層；寫入一律經過 services（包交易、寫稽核、發事件），讀取經過 selectors。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── 工程亮點 ── #}
+  <section id="engineering" class="mx-auto max-w-6xl px-4 py-14" aria-labelledby="eng-title">
+    <h2 id="eng-title" class="text-2xl font-semibold">工程亮點</h2>
+    <p class="mt-2 max-w-2xl text-muted">每一項都有測試或文件可以對照，面試時可以直接打開程式講。</p>
+    <ul class="mt-6 grid gap-3 md:grid-cols-2">
+      {% for title, body, proof in highlights %}
+        <li class="rounded-box border border-base-300 p-5">
+          <p class="font-semibold">{{ title }}</p>
+          <p class="mt-1 text-sm text-muted">{{ body }}</p>
+          <p class="mt-2 text-xs"><span class="text-muted">證據：</span><code class="break-all">{{ proof }}</code></p>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {# ── 文件 ── #}
+  <section id="docs" class="border-t border-base-300 bg-base-200" aria-labelledby="docs-title">
+    <div class="mx-auto max-w-6xl px-4 py-14">
+      <h2 id="docs-title" class="text-2xl font-semibold">文件與原始碼</h2>
+      <div class="mt-6 grid gap-3 md:grid-cols-3">
+        <a class="rounded-box border border-base-300 bg-base-100 p-5 transition-colors hover:border-primary" href="/docs/">
+          <p class="font-semibold text-primary">說明文件站 →</p>
+          <p class="mt-1 text-sm text-muted">使用手冊（每個畫面一頁，附桌機與手機截圖）、情境教學、架構、決策紀錄、部署。系統每個畫面的「說明」按鈕都連到對應的那一頁。</p>
+        </a>
+        <a class="rounded-box border border-base-300 bg-base-100 p-5 transition-colors hover:border-primary" href="/api/v1/docs">
+          <p class="font-semibold text-primary">API 文件 →</p>
+          <p class="mt-1 text-sm text-muted">OpenAPI 互動文件。後台「API」頁有示範站的公開權杖（每天換），貼到 Authorize 就能試。</p>
+        </a>
+        <div class="rounded-box border border-base-300 bg-base-100 p-5">
+          <p class="font-semibold">原始碼</p>
+          <p class="mt-1 text-sm text-muted">GitHub repo 是私人的，原始碼可以在面試時展示。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-base-300 bg-base-100">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-6 text-sm text-muted">
+    <span>{{ shop_name }}是虛構的商店，資料都是示範用的。</span>
+    <span>免費主機閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右。</span>
+    <a class="link ml-auto" href="#top">回到頂端</a>
+  </div>
+</footer>
+{% endblock %}

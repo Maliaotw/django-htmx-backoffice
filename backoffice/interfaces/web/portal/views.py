@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views import View
-from django.views.generic import RedirectView, TemplateView
+from django.views.generic import TemplateView
 
 from backoffice.domain.aftersales import selectors as tickets
 from backoffice.domain.aftersales import services as aftersales
@@ -23,18 +24,157 @@ from backoffice.domain.orders.models import Order
 from backoffice.domain.pricing import selectors as pricing
 from backoffice.domain.pricing.models import PriceRule
 from backoffice.foundation.accounts.access import PUBLIC, RequiredPermMixin
+from backoffice.foundation.core import registry
+from backoffice.foundation.core.catalog import api_endpoints, pages
 from backoffice.foundation.core.exceptions import DomainError
+from backoffice.interfaces.web.shared.auth_views import DEMO_ACCOUNTS
+from backoffice.platform.dataio import reports
 from backoffice.platform.sysconfig.services import get as setting
 
 CUSTOMER_TYPES = [("exchange", "換貨"), ("return", "退貨"), ("complaint", "客訴"), ("inquiry", "詢問")]
 STEPS = [("placed", "已成立"), ("shipped", "已出貨"), ("delivered", "已送達")]
 
 
-class HomeView(RequiredPermMixin, RedirectView):
-    """網站首頁：登入的顧客到會員首頁，沒登入的到登入頁（由 /me/ 的權限檢查導過去）。"""
+# 首頁介紹用的文案。只寫已經做好、合併進 main 的東西；證據是 repo 裡找得到的檔案或測試。
+LANDING_STACK = (
+    "Django 6",
+    "htmx",
+    "Alpine.js",
+    "DaisyUI",
+    "Django REST framework",
+    "Celery",
+    "Redis",
+    "PostgreSQL",
+    "FastAPI",
+    "Playwright",
+)
+LANDING_MODULES = (
+    (
+        "inbox",
+        "售後工單",
+        "收件匣分頁、批次指派、三欄工作台、內部備註與顧客回覆分開、SLA 逾時提醒、退換貨送主管核准。",
+    ),
+    ("refresh", "退換貨流程", "核准後建退貨入庫單或預留換貨品，倉管驗收良品與瑕疵，退款超過門檻再送主管。"),
+    ("warehouse", "庫存", "北倉、南倉與瑕疵倉；每筆異動寫流水帳；進貨分批收貨、盤點送審、低庫存補貨提醒。"),
+    (
+        "tag",
+        "定價與代客下單",
+        "專屬價、等級折扣、數量級距；大折扣要營運主管核准；代客下單寫出套用了哪幾條規則。",
+    ),
+    (
+        "users",
+        "客戶關係",
+        "每晚算 RFM 分群、客戶 360（時間軸、互動紀錄、分群說明），個資預設遮罩，看全文要權限並寫稽核。",
+    ),
+    (
+        "chart",
+        "報表中心",
+        "報表宣告一次，畫面、CSV 匯出、API 共用；也能用中文問，AI 先列出條件再執行，權限範圍照舊。",
+    ),
+    ("tasks", "任務中心", "匯入、匯出、AI 分類等耗時工作在背景跑，看得到進度與執行日誌，完成就通知。"),
+    (
+        "upload",
+        "匯入匯出",
+        "上傳 CSV 先逐列檢查給預覽，按「套用」才交給背景任務；匯出含 BOM，Excel 打開不亂碼。",
+    ),
+    (
+        "shield",
+        "權限與稽核",
+        "部門樹、角色與資料範圍；超管有權限矩陣、稽核紀錄、系統設定、功能開關與錯誤紀錄。",
+    ),
+)
+LANDING_HIGHLIGHTS = (
+    (
+        "權限碼註冊表",
+        "權限碼「分類.功能.動作」在各模組宣告一次，選單、頁面、"
+        "API 與資料範圍都從同一份推出來；view 沒宣告權限碼，系統檢查就報錯（CI 會擋）。",
+        "docs/architecture/permissions.md、permissions.lock",
+    ),
+    (
+        "悲觀鎖與固定鎖順序",
+        "庫存用 select_for_update；多品項先依 SKU 排序再上鎖，"
+        "避免死結。真的遇到死結回 409 加 Retry-After，不是 500。",
+        "tests/test_concurrency.py（20 條執行緒搶最後 1 件，只有 1 張成立）",
+    ),
+    (
+        "樂觀鎖（版本號）",
+        "工單、進貨單、價格規則帶版本號（ETag／If-Match），不符回 412；"
+        "商品 SKU 用純樂觀鎖，不鎖列、帶版本條件更新，影響 0 筆就是別人先改了。",
+        "tests/test_optimistic_lock.py",
+    ),
+    (
+        "Idempotency-Key",
+        "建立訂單等 API 可帶 Idempotency-Key，執行前先原子佔位，同一把 key 同時重送也只執行一次。",
+        "tests/test_idempotency.py",
+    ),
+    (
+        "problem+json 錯誤格式",
+        "API 錯誤一律回 RFC 9457 的 application/problem+json：code 給程式判斷，title 與 detail 給人看。",
+        "backoffice/interfaces/api/exceptions.py",
+    ),
+    (
+        "登入防暴力破解",
+        "帳號與 IP 兩層計數、原子地先算一次嘗試再比對密碼、鎖定時間逐次加長，並寫進稽核紀錄。",
+        "tests/test_login_guard.py",
+    ),
+    (
+        "任務日誌分三層",
+        "資料庫存摘要、Redis 存即時尾段、gzip 分段檔存全文；任務裡照常用 logging，不用改程式。",
+        "docs/adr/0010-task-log-tiers.md",
+    ),
+    (
+        "AI 閘道",
+        "送出前遮罩電話與 Email、pydantic 驗證回應格式、"
+        "每日花費上限、每次呼叫都留紀錄；AI 只給建議，不直接改資料。",
+        "backoffice/platform/ai/gateway.py、docs/adr/0004-fake-ai-on-demo.md",
+    ),
+    (
+        "512 MB 記憶體預算",
+        "網站、背景任務和 ai-svc 擠在一個免費容器：量過各程序記憶體後調整，"
+        "重置資料的高峰從 600 MB 降到 456 MB；CI 用 512 MB 上限的容器實跑。",
+        "docs/deployment/index.md、scripts/memory_probe.py",
+    ),
+    (
+        "CI 與瀏覽器測試",
+        "lint、分層檢查、migration、權限快照、OpenAPI 比對、"
+        "文件站嚴格建置、pytest，再用 Playwright 在桌機與手機寬度實點主要流程。",
+        ".github/workflows/ci.yml、tests/e2e/",
+    ),
+    (
+        "文件跟著程式走",
+        "每個畫面都要有文件頁，少了文件站建置就失敗；頁面截圖由腳本用示範帳號自動產生，桌機與手機各一張。",
+        "docs/_tools/hooks.py、scripts/docs_screenshots.py",
+    ),
+)
+
+
+class HomeView(RequiredPermMixin, TemplateView):
+    """網站首頁：一頁式的專案介紹（給第一次來的人看），示範模式下直接放角色一鍵登入。
+
+    數字都在畫面打開時從註冊表數出來，程式改了不用回來改文案。顧客登入後的第一頁仍是 /me/。
+    """
 
     required_perm = PUBLIC
-    url = "/me/"
+    template_name = "portal/landing.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(
+            demo_accounts=DEMO_ACCOUNTS if settings.DEMO_MODE else [],
+            stats=[
+                (len(registry.permissions()), "個權限碼"),
+                (sum(1 for p in pages() if p.menu), "個選單頁"),
+                (len(api_endpoints()), "支 API"),
+                (len(reports.all_reports()), "張報表"),
+                (len(DEMO_ACCOUNTS), "個示範角色"),
+            ],
+            stack=LANDING_STACK,
+            modules=LANDING_MODULES,
+            highlights=LANDING_HIGHLIGHTS,
+            customer_signed_in=self.request.user.is_authenticated
+            and self.request.user.identity == registry.PORTAL,
+        )
+        return ctx
 
 
 OPEN_TICKET = (
