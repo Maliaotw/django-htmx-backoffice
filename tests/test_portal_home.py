@@ -38,10 +38,29 @@ def test_member_home_shows_tier_offers_tickets_and_orders(demo, shop, client):
     assert "最近的訂單" in page and "進行中的售後" in page
 
 
-def test_root_and_login_land_on_member_home(demo, client):
+def test_login_lands_on_member_home_and_root_is_the_intro(demo, client):
     login_as(client, demo["customer"], "portal")
-    assert client.get("/").url == "/me/"
     assert client.get("/me/").status_code == 200
+    page = client.get("/").content.decode()
+    assert "Django + htmx 的電商售後後台" in page
+    assert 'href="/me/"' in page  # 已登入的顧客在介紹頁看得到回會員首頁
+
+
+def test_intro_page_is_public_and_lists_demo_roles(demo, client, settings):
+    settings.DEMO_MODE = True
+    r = client.get("/")
+    assert r.status_code == 200
+    page = r.content.decode()
+    for anchor in ("try", "flow", "modules", "architecture", "engineering", "docs"):
+        assert f'id="{anchor}"' in page
+    assert page.count("/accounts/demo-login/") == 9
+    assert "立即試用" in page and "/api/v1/docs" in page
+
+
+def test_intro_page_hides_demo_logins_outside_demo_mode(demo, client, settings):
+    settings.DEMO_MODE = False
+    page = client.get("/").content.decode()
+    assert "/accounts/demo-login/" not in page and "/accounts/login/" in page
 
 
 def test_staff_cannot_open_member_home(demo, client):

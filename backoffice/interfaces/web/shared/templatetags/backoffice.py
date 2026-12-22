@@ -74,6 +74,7 @@ def icon(name: str, cls: str = "size-4"):
 
 
 ICONS = {
+    "collapse": mark_safe('<path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>'),
     "dot": mark_safe('<circle cx="12" cy="12" r="3"/>'),
     "search": mark_safe('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
     "alert": mark_safe('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>'),
@@ -212,7 +213,7 @@ ORDER_TONES = {
 }
 TICKET_TONES = {
     "new": "info",
-    "pending_assign": "warning",
+    "pending_assign": "warning-solid",
     "in_progress": "primary",
     "awaiting_customer": "neutral",
     "approved": "success",
@@ -222,11 +223,11 @@ TICKET_TONES = {
     "awaiting_refund": "warning",
     "closed": "neutral",
 }
-PRIORITY_TONES = {4: "error", 3: "error", 2: "warning", 1: "neutral"}
+PRIORITY_TONES = {4: "error-solid", 3: "error", 2: "neutral", 1: "neutral"}  # 只有「緊急」用實心
 
 
 PO_TONES = {"draft": "warning", "ordered": "info", "partial": "primary", "received": "success"}
-COUNT_TONES = {"counting": "info", "review": "warning", "approved": "success"}
+COUNT_TONES = {"counting": "info", "review": "warning-solid", "approved": "success"}
 
 
 @register.filter
@@ -235,7 +236,7 @@ def po_tone(status: str) -> str:
 
 
 RECEIPT_TONES = {"awaiting": "warning", "inspected": "success", "cancelled": "neutral"}
-REFUND_TONES = {"pending_approval": "warning", "refunded": "success", "rejected": "error"}
+REFUND_TONES = {"pending_approval": "warning-solid", "refunded": "success", "rejected": "error"}
 
 
 @register.filter
@@ -290,7 +291,7 @@ def _duration(seconds: float) -> str:
 
 @register.simple_tag
 def sla(ticket):
-    """SLA 文字與顏色：剩 2 小時內黃色、逾時紅色，顏色之外一定有文字。"""
+    """SLA 文字與顏色：剩 2 小時內淡黃、逾時實心紅（要人處理），顏色之外一定有文字。"""
     from django.utils import timezone
 
     due = ticket.due_at
@@ -303,10 +304,11 @@ def sla(ticket):
         )
     if left < 2 * 3600:
         return format_html(
-            '<span class="badge badge-sm badge-warning whitespace-nowrap">剩 {}</span>', _duration(left)
+            '<span class="badge badge-sm badge-soft badge-warning whitespace-nowrap">剩 {}</span>',
+            _duration(left),
         )
     return format_html(
-        '<span class="text-sm tabular-nums text-base-content/70 whitespace-nowrap">剩 {}</span>',
+        '<span class="text-sm tabular-nums text-muted whitespace-nowrap">剩 {}</span>',
         _duration(left),
     )
 

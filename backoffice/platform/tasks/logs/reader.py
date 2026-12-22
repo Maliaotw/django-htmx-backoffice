@@ -97,13 +97,17 @@ def earlier(run, before: int, level: str = "") -> tuple[list[dict], bool]:
         return [], False
     if not level:
         entries = archive.before(chunks, before, PAGE)
-        more = bool(entries) and entries[0]["s"] > chunks[0]["first"]
+        more = bool(entries) and entries[0]["s"] > chunks[0]["first"] and not entries[0].get("gone")
         return entries, more
     found: list[dict] = []
     cursor = before
     while cursor > chunks[0]["first"] and len(found) < PAGE:
         window = archive.before(chunks, cursor, PAGE * 5)
         if not window:
+            break
+        if window[0].get("gone"):
+            found = [window[0]] + [e for e in window[1:] if passes(e, level) and e["l"] != "NOTE"] + found
+            cursor = chunks[0]["first"]
             break
         found = [e for e in window if passes(e, level) and e["l"] != "NOTE"] + found
         cursor = window[0]["s"]

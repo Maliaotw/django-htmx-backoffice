@@ -7,7 +7,7 @@
     <h1 class="text-2xl font-semibold tabular-nums">{{ ticket.number }}</h1>
     <c-badge tone="{{ ticket.status|ticket_tone }}">{{ ticket.get_status_display }}</c-badge>
     <c-badge>{{ ticket.get_type_display }}</c-badge>
-    {% if ticket.approval_requested_at and ticket.is_open %}<c-badge tone="warning">已送主管核准</c-badge>{% endif %}
+    {% if ticket.approval_requested_at and ticket.is_open %}<c-badge tone="warning-solid">已送主管核准</c-badge>{% endif %}
     <span class="text-sm text-muted">{{ ticket.get_channel_display }} · {{ ticket.created_at|date:"Y/m/d H:i" }}</span>
     <div class="ml-auto flex flex-wrap gap-2">
       {% if can_request_info %}<button class="btn btn-sm" hx-get="{% url 'console:tickets:request-info' ticket.number %}" hx-target="#modal-content" hx-swap="innerHTML">請顧客補資料</button>{% endif %}

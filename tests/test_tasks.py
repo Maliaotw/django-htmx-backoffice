@@ -100,7 +100,25 @@ def test_download_rechecks_owner_and_expiry(client, demo, django_capture_on_comm
 
     TaskRun.objects.filter(pk=r.pk).update(finished_at=timezone.now() - timezone.timedelta(days=8))
     login_as(client, demo["agent"])
-    assert client.get(f"/console/tasks/{r.pk}/download/").status_code == 404
+    resp = client.get(f"/console/tasks/{r.pk}/download/", follow=True)
+    assert resp.redirect_chain[-1][0] == f"/console/tasks/{r.pk}/"
+    assert "超過保留期限" in resp.content.decode()
+
+
+def test_download_when_result_file_is_gone(client, demo, django_capture_on_commit_callbacks):
+    """重新部署清掉本機檔案後：列表和明細不給下載鈕，舊連結回到明細說明原因，不是 500。"""
+    r = run(demo["agent"], django_capture_on_commit_callbacks)
+    r.result_file.storage.delete(r.result_file.name)
+    login_as(client, demo["agent"])
+    resp = client.get(f"/console/tasks/{r.pk}/download/", follow=True)
+    assert resp.status_code == 200
+    assert resp.redirect_chain[-1][0] == f"/console/tasks/{r.pk}/"
+    body = resp.content.decode()
+    assert "結果檔已經不在了" in body
+    assert "下載結果檔" not in body
+    listing = client.get("/console/tasks/").content.decode()
+    assert "結果檔已不在" in listing
+    assert f"/console/tasks/{r.pk}/download/" not in listing
 
 
 def test_purge_removes_expired_files(demo, django_capture_on_commit_callbacks):

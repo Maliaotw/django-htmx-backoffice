@@ -102,6 +102,17 @@ def iter_entries(chunks: list[dict]) -> Iterator[dict]:
             }
 
 
+def gone_note(first: int, last: int) -> dict:
+    return {
+        "s": first,
+        "t": None,
+        "l": "NOTE",
+        "n": "",
+        "m": f"第 {first}–{last} 行的日誌檔已不存在（可能已過保留期限，或服務重新部署、重啟時被清掉）",
+        "gone": True,
+    }
+
+
 def before(chunks: list[dict], seq: int, limit: int) -> list[dict]:
     """序號小於 seq 的最後 limit 行。從後面的段往前讀，夠了就停。"""
     out: list[dict] = []
@@ -111,6 +122,8 @@ def before(chunks: list[dict], seq: int, limit: int) -> list[dict]:
         try:
             entries = [e for e in read_chunk(chunk) if e["s"] < seq]
         except FileNotFoundError:
+            # 本機磁碟在重新部署後會被清空，通常更早的段也一起不見：給一行說明並停在這裡
+            out = [gone_note(chunks[0]["first"], chunk["last"]), *out]
             break
         out = entries + out
         if len(out) >= limit:
