@@ -143,9 +143,7 @@ def daily_revenue(user, days):
         "grid": {"left": 70, "right": 20, "top": 20, "bottom": 30},
         "xAxis": {"type": "category", "data": [r["day"][5:] for r in rows]},
         "yAxis": {"type": "value"},
-        "series": [
-            {"name": "營收", "type": "line", "smooth": True, "data": [float(r["revenue"]) for r in qs]}
-        ],
+        "series": [{"name": "營收", "type": "line", "data": [float(r["revenue"]) for r in qs]}],
     }
     return Result(
         columns=[("day", "日期"), ("orders", "訂單數"), ("revenue", "營收（元）"), ("aov", "客單價（元）")],

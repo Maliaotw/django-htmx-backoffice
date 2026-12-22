@@ -61,7 +61,7 @@ audience: user
 | `purchaser@demo.test` | 鄭採購 | 後台 | `purchasing` | `purchaser` | 採購 |
 | `superadmin@demo.test` | 系統管理者 | 超級管理員 | 無 | 無 | 超級管理員 |
 
-一鍵登入的按鈕清單是 `backoffice/interfaces/web/shared/auth_views.py` 的 `DEMO_ACCOUNTS`（9 個），只在 `DEMO_MODE` 開著時顯示；
+登入頁把示範帳號放在帳號密碼表單上面，「店長」單獨一排、標「推薦先看這個」，因為店長看得到最多畫面。一鍵登入的按鈕清單是 `backoffice/interfaces/web/shared/auth_views.py` 的 `DEMO_ACCOUNTS`（9 個），只在 `DEMO_MODE` 開著時顯示；
 `DemoLoginView` 在 `DEMO_MODE` 關掉時回 404。帳號密碼是 `seed_demo --password` 的預設值 `demo-password-2026`。
 
 ## 產生哪些資料

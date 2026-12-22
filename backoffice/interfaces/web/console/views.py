@@ -65,10 +65,12 @@ class DashboardView(RequiredPermMixin, TemplateView):
             }
             ctx["my_tickets"] = qs.filter(assignee=user, status__in=Ticket.OPEN).order_by("resolve_due")[:5]
             if has_perm(user, "aftersales.ticket.approve"):
-                ctx["approvals"] = qs.filter(
+                waiting = qs.filter(
                     approval_requested_at__isnull=False,
                     status__in=[*Ticket.OPEN, Ticket.Status.AWAITING_REFUND],
-                ).select_related("refund")[:5]
+                )
+                ctx["approvals"] = waiting.select_related("refund")[:5]
+                ctx["approval_count"] = (ctx.get("approval_count") or 0) + waiting.count()
             by_type = qs.filter(created_at__gte=start).values("type").annotate(n=Count("pk")).order_by("-n")
             labels = dict(Ticket.Type.choices)
             ctx["type_chart"] = {
@@ -108,12 +110,9 @@ class DashboardView(RequiredPermMixin, TemplateView):
         if has_perm(user, "pricing.rule.approve"):
             from backoffice.domain.pricing import selectors as pricing
 
-            ctx["rule_approvals"] = (
-                pricing.rules()
-                .filter(status="pending_approval")
-                .exclude(created_by=user)
-                .order_by("created_at")[:5]
-            )
+            pending_rules = pricing.rules().filter(status="pending_approval").exclude(created_by=user)
+            ctx["rule_approvals"] = pending_rules.order_by("created_at")[:5]
+            ctx["approval_count"] = (ctx.get("approval_count") or 0) + pending_rules.count()
         if has_perm(user, "customers.segment.view"):
             from backoffice.domain.customers import selectors as customers
             from backoffice.domain.customers.models import Customer
@@ -160,8 +159,7 @@ class DashboardView(RequiredPermMixin, TemplateView):
                 "series": [
                     {
                         "type": "line",
-                        "smooth": True,
-                        "areaStyle": {},
+                        "areaStyle": {"opacity": 0.12},
                         "data": [v for _, v in rows],
                         "name": "營收",
                     }

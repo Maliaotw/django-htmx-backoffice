@@ -9,6 +9,28 @@
   </c-slot>
 </c-page-header>
 
+
+
+
+
+{% if sales or ticket_cards or approval_count is not None %}
+<section class="mb-4" aria-labelledby="kpi-h">
+  <h2 id="kpi-h" class="sr-only">重點數字</h2>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {% if sales %}
+    <c-stat label="營收（{{ range_label }}）" value="{{ sales.revenue|money }}" hint="{% if sales.revenue_change is not None %}比前期 {% if sales.revenue_change >= 0 %}+{% endif %}{{ sales.revenue_change }}%{% endif %}" />
+    <c-stat label="訂單數" :value="sales.orders" hint="{% if sales.orders_change is not None %}比前期 {% if sales.orders_change >= 0 %}+{% endif %}{{ sales.orders_change }}%{% endif %}" />
+    {% endif %}
+    {% if ticket_cards %}
+    <a href="{% url 'console:tickets:list' %}?tab=due" class="block"><c-stat label="已逾時的工單" :value="ticket_cards.overdue" hint="另有 {{ ticket_cards.due }} 張 2 小時內到期" tone="{% if ticket_cards.overdue %}error{% endif %}" /></a>
+    {% endif %}
+    {% if approval_count is not None %}
+    <a href="#todo" class="block"><c-stat label="等你核准" :value="approval_count" hint="退換貨、大額退款與價格規則" tone="{% if approval_count %}warning{% endif %}" /></a>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
 {% if rule_approvals is not None %}
 <section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="rule-appr-h">
   <h2 id="rule-appr-h" class="font-semibold">價格規則等你核准</h2>
@@ -18,56 +40,8 @@
   </ul>
 </section>
 {% endif %}
-{% if stock_cards %}
-<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <a href="{% url 'console:stock:list' %}?low=1" class="block"><c-stat label="低於安全庫存" :value="stock_cards.low" hint="每天早上通知倉管與採購" /></a>
-  {% if stock_cards.to_receive is not None %}<a href="{% url 'console:purchases:list' %}?tab=ordered,partial" class="block"><c-stat label="待入庫進貨單" :value="stock_cards.to_receive" hint="{% if stock_cards.late %}其中 {{ stock_cards.late }} 張過了預計到貨日{% endif %}" /></a>{% endif %}
-  {% if stock_cards.returns is not None %}<a href="{% url 'console:stockreturns:list' %}" class="block"><c-stat label="退貨待驗收" :value="stock_cards.returns" hint="顧客寄回的包裹到了就驗收" /></a>{% endif %}
-  {% if stock_cards.review is not None %}<a href="{% url 'console:stocktakes:list' %}?status=review" class="block"><c-stat label="盤點待審核" :value="stock_cards.review" /></a>{% endif %}
-</div>
-{% if low_levels %}
-<section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="low-h">
-  <h2 id="low-h" class="font-semibold">最缺的 5 個</h2>
-  <ul class="mt-2 divide-y divide-base-300 text-sm">{% for lv in low_levels %}
-    <li class="flex items-center gap-2 py-1.5"><span class="font-mono text-xs">{{ lv.sku.code }}</span><span class="flex-1 truncate">{{ lv.sku.product.name }}</span><span class="text-muted">{{ lv.warehouse.name }}</span>
-      <span class="tabular-nums text-error">可用 {{ lv.available }}</span><span class="tabular-nums text-muted">／安全 {{ lv.safety_stock }}</span>
-      {% if request.user|can:"inventory.po.edit" %}<a class="btn btn-ghost btn-xs" href="{% url 'console:purchases:create' %}?sku={{ lv.sku.code }}">補貨</a>{% endif %}</li>{% endfor %}</ul>
-</section>
-{% endif %}
-{% endif %}
-
-{% if segment_cards %}
-<section class="mb-4" aria-labelledby="seg-h">
-  <div class="mb-2 flex flex-wrap items-center gap-2"><h2 id="seg-h" class="font-semibold">客戶分群</h2><a class="link text-sm" href="{% url 'console:segments:index' %}">看全部分群</a></div>
-  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    {% for c in segment_cards %}<a href="{% url 'console:customers:list' %}?segment={{ c.segment.key }}" class="block"><c-stat label="{{ c.segment.label }}" value="{{ c.count }} 位" hint="佔 {{ c.share }}%" /></a>{% endfor %}
-  </div>
-  {% if at_risk_top %}
-  <div class="mt-3 rounded-box border border-base-300 bg-base-100 p-4">
-    <h3 class="font-medium">即將流失的高價值客戶</h3>
-    <ul class="mt-1 divide-y divide-base-300 text-sm">{% for c in at_risk_top %}<li class="flex flex-wrap items-center gap-2 py-2"><a class="link link-hover" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><c-badge>{{ c.get_tier_display }}</c-badge><span class="tabular-nums text-muted">RFM {{ c.r_score }}{{ c.f_score }}{{ c.m_score }}</span></li>{% endfor %}</ul>
-    <a class="link mt-1 inline-block text-sm" href="{% url 'console:customers:list' %}?segment=at_risk">看整份「需喚回」名單並匯出</a>
-  </div>{% endif %}
-</section>
-{% endif %}
-{% if sales %}
-<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <c-stat label="營收（{{ range_label }}）" value="{{ sales.revenue|money }}" hint="{% if sales.revenue_change is not None %}比前期 {% if sales.revenue_change >= 0 %}+{% endif %}{{ sales.revenue_change }}%{% endif %}" />
-  <c-stat label="訂單數" :value="sales.orders" hint="{% if sales.orders_change is not None %}比前期 {% if sales.orders_change >= 0 %}+{% endif %}{{ sales.orders_change }}%{% endif %}" />
-  {% if request.user|can:"aftersales.ticket.view" %}<c-stat label="退換貨申請率" value="{% if sales.return_rate is not None %}{{ sales.return_rate }}%{% else %}—{% endif %}" hint="退換貨工單 ÷ 訂單數" />
-  <c-stat label="平均首次回覆" value="{% if avg_first_response is not None %}{{ avg_first_response }} 小時{% else %}—{% endif %}" />{% endif %}
-</div>
-{% endif %}
-
 {% if ticket_cards %}
-<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <a href="{% url 'console:tickets:list' %}?tab=mine" class="block"><c-stat label="指派給我、還沒結案" :value="ticket_cards.mine" /></a>
-  <a href="{% url 'console:tickets:list' %}?tab=unassigned" class="block"><c-stat label="還沒指派" :value="ticket_cards.unassigned" /></a>
-  <a href="{% url 'console:tickets:list' %}?tab=due" class="block"><c-stat label="即將逾時（2 小時內）" :value="ticket_cards.due" hint="已逾時 {{ ticket_cards.overdue }} 張" /></a>
-  {% if ai_rate is not None %}<a href="{% url 'console:reports:ai-accuracy' %}" class="block"><c-stat label="AI 建議全部採納率" value="{% widthratio ai_rate 1 100 %}%" hint="近期 {{ ai_reviewed }} 筆審核" /></a>
-  {% else %}<c-stat label="未讀通知" :value="unread" />{% endif %}
-</div>
-<div class="mb-4 grid gap-4 lg:grid-cols-2">
+<div id="todo" class="mb-4 grid scroll-mt-20 gap-4 lg:grid-cols-2">
   <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="todo-h">
     <h2 id="todo-h" class="font-semibold">待我處理</h2>
     <ul class="mt-2 divide-y divide-base-300 text-sm">
@@ -93,7 +67,20 @@
   {% endif %}
 </div>
 {% endif %}
-
+{% if ticket_cards %}
+<section class="mb-4" aria-labelledby="tk-h">
+<h2 id="tk-h" class="mb-2 font-semibold">售後</h2>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <a href="{% url 'console:tickets:list' %}?tab=mine" class="block"><c-stat label="指派給我、還沒結案" :value="ticket_cards.mine" /></a>
+  <a href="{% url 'console:tickets:list' %}?tab=unassigned" class="block"><c-stat label="還沒指派" :value="ticket_cards.unassigned" /></a>
+  {% if sales %}<c-stat label="退換貨申請率" value="{% if sales.return_rate is not None %}{{ sales.return_rate }}%{% else %}—{% endif %}" hint="退換貨工單 ÷ 訂單數" />{% endif %}
+  <c-stat label="平均首次回覆" value="{% if avg_first_response is not None %}{{ avg_first_response }} 小時{% else %}—{% endif %}" />
+  {% if ai_rate is not None %}<a href="{% url 'console:reports:ai-accuracy' %}" class="block"><c-stat label="AI 建議全部採納率" value="{% widthratio ai_rate 1 100 %}%" hint="近期 {{ ai_reviewed }} 筆審核" /></a>
+  {% else %}<c-stat label="未讀通知" :value="unread" />{% endif %}
+</div>
+</div>
+</section>
+{% endif %}
 {% if trend_chart %}
 <section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="trend-h">
   <h2 id="trend-h" class="font-semibold">營收趨勢</h2>
@@ -102,7 +89,37 @@
   </c-chart>
 </section>
 {% endif %}
-
+{% if stock_cards %}
+<div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <a href="{% url 'console:stock:list' %}?low=1" class="block"><c-stat label="低於安全庫存" :value="stock_cards.low" hint="每天早上通知倉管與採購" /></a>
+  {% if stock_cards.to_receive is not None %}<a href="{% url 'console:purchases:list' %}?tab=ordered,partial" class="block"><c-stat label="待入庫進貨單" :value="stock_cards.to_receive" hint="{% if stock_cards.late %}其中 {{ stock_cards.late }} 張過了預計到貨日{% endif %}" /></a>{% endif %}
+  {% if stock_cards.returns is not None %}<a href="{% url 'console:stockreturns:list' %}" class="block"><c-stat label="退貨待驗收" :value="stock_cards.returns" hint="顧客寄回的包裹到了就驗收" /></a>{% endif %}
+  {% if stock_cards.review is not None %}<a href="{% url 'console:stocktakes:list' %}?status=review" class="block"><c-stat label="盤點待審核" :value="stock_cards.review" /></a>{% endif %}
+</div>
+{% if low_levels %}
+<section class="mb-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="low-h">
+  <h2 id="low-h" class="font-semibold">最缺的 5 個</h2>
+  <ul class="mt-2 divide-y divide-base-300 text-sm">{% for lv in low_levels %}
+    <li class="flex items-center gap-2 py-1.5"><span class="font-mono text-xs">{{ lv.sku.code }}</span><span class="flex-1 truncate">{{ lv.sku.product.name }}</span><span class="text-muted">{{ lv.warehouse.name }}</span>
+      <span class="tabular-nums text-error">可用 {{ lv.available }}</span><span class="tabular-nums text-muted">／安全 {{ lv.safety_stock }}</span>
+      {% if request.user|can:"inventory.po.edit" %}<a class="btn btn-ghost btn-xs" href="{% url 'console:purchases:create' %}?sku={{ lv.sku.code }}">補貨</a>{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endif %}
+{% if segment_cards %}
+<section class="mb-4" aria-labelledby="seg-h">
+  <div class="mb-2 flex flex-wrap items-center gap-2"><h2 id="seg-h" class="font-semibold">客戶分群</h2><a class="link text-sm" href="{% url 'console:segments:index' %}">看全部分群</a></div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    {% for c in segment_cards %}<a href="{% url 'console:customers:list' %}?segment={{ c.segment.key }}" class="block"><c-stat label="{{ c.segment.label }}" value="{{ c.count }} 位" hint="佔 {{ c.share }}%" /></a>{% endfor %}
+  </div>
+  {% if at_risk_top %}
+  <div class="mt-3 rounded-box border border-base-300 bg-base-100 p-4">
+    <h3 class="font-medium">即將流失的高價值客戶</h3>
+    <ul class="mt-1 divide-y divide-base-300 text-sm">{% for c in at_risk_top %}<li class="flex flex-wrap items-center gap-2 py-2"><a class="link link-hover" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a><c-badge>{{ c.get_tier_display }}</c-badge><span class="tabular-nums text-muted">RFM {{ c.r_score }}{{ c.f_score }}{{ c.m_score }}</span></li>{% endfor %}</ul>
+    <a class="link mt-1 inline-block text-sm" href="{% url 'console:customers:list' %}?segment=at_risk">看整份「需喚回」名單並匯出</a>
+  </div>{% endif %}
+</section>
+{% endif %}
 <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="recent-tasks">
   <div class="mb-2 flex items-center"><h2 id="recent-tasks" class="flex-1 font-semibold">我的任務</h2>
     <span class="mr-2 text-sm text-muted">執行中 {{ running }} · 未讀通知 {{ unread }} · 權限碼 {{ perm_count }} 個</span>
@@ -112,7 +129,7 @@
       {% for run in recent_runs %}<li class="flex items-center gap-3 py-2"><span class="flex-1">{{ run.display_name }}</span><c-badge tone="{{ run.status|task_tone }}">{{ run.get_status_display }}</c-badge></li>{% endfor %}
     </ul>
   {% else %}
-    <c-empty title="還沒有任務">到任務中心按「執行示範任務」看看進度條、取消和完成通知。</c-empty>
+    <p class="text-sm text-muted">還沒有任務。到任務中心按「執行示範任務」，可以看進度條、取消和完成通知。</p>
   {% endif %}
 </section>
 {% endblock %}
