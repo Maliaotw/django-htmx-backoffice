@@ -162,11 +162,11 @@ class HomeView(RequiredPermMixin, TemplateView):
         ctx.update(
             demo_accounts=DEMO_ACCOUNTS if settings.DEMO_MODE else [],
             stats=[
-                (len(registry.permissions()), "個權限碼"),
-                (sum(1 for p in pages() if p.menu), "個選單頁"),
-                (len(api_endpoints()), "支 API"),
-                (len(reports.all_reports()), "張報表"),
-                (len(DEMO_ACCOUNTS), "個示範角色"),
+                (len(registry.permissions()), "權限碼"),
+                (sum(1 for p in pages() if p.menu), "選單頁"),
+                (len(api_endpoints()), "API 端點"),
+                (len(reports.all_reports()), "報表"),
+                (len(DEMO_ACCOUNTS), "示範角色"),
             ],
             stack=LANDING_STACK,
             modules=LANDING_MODULES,
