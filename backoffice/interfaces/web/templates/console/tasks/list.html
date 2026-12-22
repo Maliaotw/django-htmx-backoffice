@@ -40,7 +40,7 @@
           <td class="tabular-nums">{{ run.duration_display }}</td>
           <td class="space-x-1 whitespace-nowrap">
             {% if run.is_active %}<button class="btn btn-ghost btn-xs" hx-post="{% url 'console:tasks:cancel' run.pk %}" hx-swap="none">取消</button>{% endif %}
-            {% if run.status == "succeeded" and run.result_file %}<a class="btn btn-ghost btn-xs" href="{% url 'console:tasks:download' run.pk %}">下載</a>{% endif %}
+            {% if run.status == "succeeded" and run.result_file %}{% if run.result_file_present %}<a class="btn btn-ghost btn-xs" href="{% url 'console:tasks:download' run.pk %}">下載</a>{% else %}<span class="text-xs text-muted" title="服務重新部署或重啟時會清掉本機檔案">結果檔已不在</span>{% endif %}{% endif %}
             {% if run.status == "failed" %}<span class="text-xs text-error" title="{{ run.error }}">{{ run.error|truncatechars:40 }}</span>{% endif %}
             {% if run.status == "failed" or run.status == "cancelled" %}<button class="btn btn-ghost btn-xs" hx-post="{% url 'console:tasks:retry' run.pk %}" hx-swap="none">重試</button>{% endif %}
           </td>

@@ -162,7 +162,7 @@ class PeopleListView(HtmxListView):
 
 | 版型 | 用在 | 內容 |
 | --- | --- | --- |
-| `shell/console.html` | 後台頁面（`templates/console/`） | 左側選單（`menu_groups`，可收合成只有圖示，狀態存在 `localStorage` 的 `bo-nav-mini`）、`<c-topbar />`、訊息區；`DEMO_MODE` 時加 `<c-demo-banner />` |
+| `shell/console.html` | 後台頁面（`templates/console/`） | 左側選單（`menu_groups`，可收合成只有圖示；收合鈕固定在選單底部，狀態存在 `localStorage` 的 `bo-nav-mini`；桌機時選單 sticky 滿版高度，選單項目多時只有選單本身捲動）、`<c-topbar />`、訊息區；`DEMO_MODE` 時加 `<c-demo-banner />` |
 | `shell/superadmin.html` | 超管頁面（`templates/superadmin/`） | 深色側欄（`bg-neutral`）、`<c-topbar />` |
 | `shell/portal.html` | 前台頁面（`templates/portal/`） | 頂部列，會員選單（我的訂單、客服工單、通知、個人資料）直接寫在模板裡，最大寬度 `max-w-5xl` |
 

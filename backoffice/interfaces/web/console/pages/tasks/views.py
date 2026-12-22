@@ -1,7 +1,8 @@
 """任務中心：我的任務（主管可切到部門）、進度輪詢、取消、重試、結果下載、執行日誌。"""
 
+from django.contrib import messages
 from django.http import FileResponse, Http404, StreamingHttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
@@ -12,6 +13,11 @@ from backoffice.platform.tasks import services
 from backoffice.platform.tasks.jobs import demo_bulk_import, demo_report
 from backoffice.platform.tasks.logs import reader
 from backoffice.platform.tasks.models import TaskRun
+
+RESULT_GONE = {
+    "expired": "結果檔已經超過保留期限被清掉了，請重新執行這個任務產生新的檔案。",
+    "missing": "結果檔已經不在了：服務重新部署或重啟時會清掉本機檔案。請重新執行這個任務產生新的檔案。",
+}
 
 
 def _visible(request):
@@ -81,11 +87,21 @@ class TaskDownloadView(RequiredPermMixin, View):
 
     def get(self, request, pk):
         run = get_object_or_404(services.visible_runs(request.user, department=True), pk=pk)
-        if not services.result_available(run):
-            raise Http404("結果檔不存在或已過期")
-        return FileResponse(
-            run.result_file.open("rb"), as_attachment=True, filename=run.result_file.name.rsplit("/", 1)[-1]
-        )
+        state = services.result_state(run)
+        if state == "none":
+            raise Http404("這個任務沒有結果檔")
+        if state == "ok":
+            try:
+                handle = run.result_file.open("rb")
+            except FileNotFoundError:  # 剛好在檢查和開檔之間被清掉
+                state = "missing"
+            else:
+                return FileResponse(
+                    handle, as_attachment=True, filename=run.result_file.name.rsplit("/", 1)[-1]
+                )
+        # 通知裡的連結可能很久之後才被點：不給錯誤頁，回到任務明細說明原因
+        messages.warning(request, RESULT_GONE[state])
+        return redirect("console:tasks:detail", pk=run.pk)
 
 
 class DemoTaskView(RequiredPermMixin, View):
@@ -145,6 +161,8 @@ class TaskDetailView(RequiredPermMixin, View):
             "level": level,
             "levels": (("", "全部"), ("warning", "警告以上"), ("error", "只看錯誤")),
             "earlier_before": first if first > 1 and run.log_chunks else 0,
+            "result_state": services.result_state(run),
+            "result_gone": RESULT_GONE,
         }
         template = (
             "console/tasks/detail.html#panel"
