@@ -34,8 +34,7 @@ services:
         value: "0"
       - key: DB_DISABLE_SERVER_SIDE_CURSORS
         value: "1"
-      - key: WEB_CONCURRENCY
-        value: "2"
+      # all-in-one 的 gunicorn 固定 1 個 worker（4 個執行緒），不讀 WEB_CONCURRENCY：512 MB 塞不下 2 個（docs/deployment）
       - key: WORKER_CONCURRENCY
         value: "1"
 

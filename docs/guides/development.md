@@ -2,7 +2,7 @@
 summary: 本機開發、環境變數、品質檢查，以及新增模組、頁面、報表、匯入格式、功能開關、API、任務的步驟
 kind: explanation
 status: stable
-updated: 2026-12-19
+updated: 2026-12-22
 audience: developer
 ---
 
@@ -89,8 +89,11 @@ uv run celery -A config worker -l info   # 另一個終端機：任務中心需�
 | 變數 | 預設 | 說明 |
 | --- | --- | --- |
 | `PORT` | `8000` | gunicorn 綁定的埠 |
-| `WEB_CONCURRENCY` | `3`（entrypoint）、`2`（Procfile） | gunicorn workers |
+| `WEB_CONCURRENCY` | `3` | `web` 角色的 gunicorn workers（all-in-one 固定 1 個，不讀這個） |
+| `WEB_THREADS` | `4` | all-in-one 的 gunicorn 執行緒數 |
+| `WEB_MAX_REQUESTS` | `1000` | all-in-one 的 gunicorn worker 處理幾個請求後換新 |
 | `WORKER_CONCURRENCY` | `2`（entrypoint）、`1`（Procfile） | Celery worker 併發數 |
+| `WORKER_MAX_MEMORY_KB` | `153600` | all-in-one 的 Celery 子程序做完任務時超過這個大小（KB）就換新 |
 | `DEMO_STALE_HOURS` | `20` | `seed_demo --if-stale` 的小時數 |
 | `DEMO_CUSTOMERS` | `2000` | 示範客戶數；`backoffice/integration/demo/tasks.py` 的每日重置也讀 |
 

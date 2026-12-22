@@ -2,7 +2,7 @@
 summary: Docker 映像、各種啟動角色、Render 與 Neon 免費方案部署、每日重置與 CI
 kind: explanation
 status: stable
-updated: 2026-12-19
+updated: 2026-12-22
 audience: operator
 ---
 
@@ -53,8 +53,8 @@ Redis 用 Render Key Value，PostgreSQL 用 Neon 免費方案。本機與 CI 用
 
 | 行程 | 指令 |
 | --- | --- |
-| `web` | `gunicorn config.wsgi:application`，`--workers ${WEB_CONCURRENCY:-2}` |
-| `worker` | `celery -A config worker -B --scheduler backoffice.platform.tasks.schedule:SettingsScheduler`，`--concurrency ${WORKER_CONCURRENCY:-1}`，加上 `--without-gossip --without-mingle --without-heartbeat` |
+| `web` | `gunicorn config.wsgi:application`，`--workers 1 --worker-class gthread --threads ${WEB_THREADS:-4}`，`--max-requests ${WEB_MAX_REQUESTS:-1000} --max-requests-jitter 100`（不讀 `WEB_CONCURRENCY`） |
+| `worker` | `celery -A config worker -B --scheduler backoffice.platform.tasks.schedule:SettingsScheduler`，`--concurrency ${WORKER_CONCURRENCY:-1}`、`--max-memory-per-child ${WORKER_MAX_MEMORY_KB:-153600}`，加上 `--without-gossip --without-mingle --without-heartbeat` |
 
 beat 以 `-B` 嵌在 worker 裡，沒有獨立的 beat 行程。
 
@@ -80,7 +80,6 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 | `CSRF_TRUSTED_ORIGINS` | `https://*.onrender.com` | |
 | `DB_CONN_MAX_AGE` | `"0"` | 每個請求重新連線 |
 | `DB_DISABLE_SERVER_SIDE_CURSORS` | `"1"` | Neon 走 PgBouncer transaction pooling，要關掉伺服器端 cursor（`config/settings/base.py` 的註解） |
-| `WEB_CONCURRENCY` | `"2"` | gunicorn workers |
 | `WORKER_CONCURRENCY` | `"1"` | Celery 併發數 |
 
 `render.yaml` 沒有設定 `SECURE_COOKIES`，所以 `prod.py` 用預設的 `True`。
@@ -140,10 +139,33 @@ worker 關掉 gossip、mingle、heartbeat（見[任務中心的佇列](../archit
 - 網站閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右（`README.md`）。
 - 網站休眠時背景任務也會停（`docker/entrypoint.sh` 的 `all-in-one` 註解），所以清晨 4 點的重置可能錯過。
   補救方式是開機時的 `seed_demo --if-stale 20`：資料超過 20 小時就重灌（系統設定 `demo.reset_hour` 的說明也寫了這點）。
-- 記憶體有限（免費網站服務 512 MB）：容器裡有 gunicorn、Celery worker（含 beat）與 ai-svc。ai-svc 的 uvicorn 程序約 58 MB；
-  CI 會用 `scripts/process_memory.py` 印出每個程序的 RSS。一次匯入的列數上限 `dataio.import_max_rows` 預設 500（說明寫「免費主機的記憶體有限」）；
-  `render.yaml` 把 `WEB_CONCURRENCY` 與 `WORKER_CONCURRENCY` 調低到 2 與 1。
+- 記憶體有限（免費網站服務 512 MB，超過會被 Render 整個重啟）：容器裡有 gunicorn、Celery worker（含 beat）與 ai-svc。
+  一次匯入的列數上限 `dataio.import_max_rows` 預設 500（說明寫「免費主機的記憶體有限」）。見下方「記憶體預算」。
 - `render.yaml` 沒有掛磁碟，上傳檔與任務結果檔寫在容器內的 `MEDIA_ROOT`。
+
+### 記憶體預算
+
+最吃記憶體的時候是 Celery 重置示範資料（每日排程或超管手動）：重置在 Celery 的子程序裡重灌全部資料，
+同時網站還在服務。2026-12-22 在本機用同一份 `Procfile.all-in-one` 量（各程序 PSS 加總，共用分頁只算一次）：
+
+| 情境 | 改前（2 個 gunicorn worker） | 改後 |
+| --- | --- | --- |
+| 開機閒置 | 375 MB | 312 MB |
+| 店長 4 條連線瀏覽 | 430 MB | 349 MB |
+| 瀏覽中重置示範資料（高峰） | 600 MB | 456 MB |
+| 重置完成後 | 587 MB | 372 MB |
+
+改了三件事：
+
+- gunicorn 只開 1 個 worker（每個 worker 載入整個 Django 約 70 MB），用 4 個執行緒（gthread）處理同時進來的請求；
+  `--max-requests` 讓 worker 每處理約 1,000 個請求換新，記憶體不會越用越多。
+- Celery 子程序 `--max-memory-per-child`：任務做完時子程序超過 150 MB 就換一個新的，重置吃掉的記憶體會還回來
+  （改前重置完一直停在約 190 MB）。
+- 重置的工單階段只載入訂單行的 id（約 7,700 筆），抽中的那筆才查出來，不再整批載入模型，重灌高峰從 216 MB 降到 151 MB。
+
+CI 的單一容器檢查用 `docker run --memory 512m --memory-swap 512m` 起容器，跑 `scripts/memory_probe.py`
+（店長瀏覽、超管手動重置），再用 `scripts/process_memory.py --fail-on-oom` 確認沒有被 OOM 砍過程序。
+在 Render 上，記憶體超量時 Render 會寄信通知並重啟服務。
 
 ## CI（`.github/workflows/ci.yml`）
 
