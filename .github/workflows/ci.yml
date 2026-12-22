@@ -118,11 +118,14 @@ jobs:
           docker exec all-in-one python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8100/healthz').read())"
           docker exec all-in-one python scripts/process_memory.py
           # 最吃記憶體的情境：店長一邊瀏覽，超管一邊手動重置示範資料（重置在 Celery 裡重灌全部資料）
-          python3 scripts/memory_probe.py http://localhost:8001 --seconds 60
+          probe=0
+          python3 scripts/memory_probe.py http://localhost:8001 --seconds 60 || probe=$?
           for i in $(seq 1 60); do docker logs all-in-one 2>&1 | grep -q "demo.reset.*succeeded" && break; sleep 3; done
-          docker logs all-in-one 2>&1 | grep "demo.reset.*succeeded"
-          test "$(docker inspect -f '{{.State.Running}} {{.State.OOMKilled}}' all-in-one)" = "true false"
+          docker logs all-in-one 2>&1 | grep -E "demo.reset\[|SIGKILL|signal 9|WorkerLostError|Booting worker" | tail -20
           docker exec all-in-one python scripts/process_memory.py --fail-on-oom
+          test "$(docker inspect -f '{{.State.Running}} {{.State.OOMKilled}}' all-in-one)" = "true false"
+          test "$probe" = 0
+          docker logs all-in-one 2>&1 | grep -q "demo.reset.*succeeded"
       - name: 服務 log
         if: always()
         run: |

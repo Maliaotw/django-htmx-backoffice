@@ -7,6 +7,7 @@
 """
 
 import argparse
+import http.client
 import http.cookiejar
 import re
 import sys
@@ -38,6 +39,9 @@ class Client:
                 return resp.status, resp.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as exc:
             return exc.code, ""
+        except (urllib.error.URLError, http.client.HTTPException, OSError):
+            # 程序被 OOM 砍掉時，連線會沒有回應就斷掉
+            return 0, ""
 
     def login(self) -> None:
         self.open("/accounts/login/")
@@ -76,7 +80,8 @@ def main() -> int:
             with lock:
                 browser.login()
         with lock:
-            codes[str(status)] = codes.get(str(status), 0) + 1
+            label = str(status) if status else "斷線"
+            codes[label] = codes.get(label, 0) + 1
 
     with ThreadPoolExecutor(args.threads) as pool:
         list(pool.map(hit, pages))
@@ -93,7 +98,7 @@ def main() -> int:
         while time.time() < end:
             list(pool.map(hit, pages))
     print(f"回應狀態碼：{codes}", flush=True)
-    return 0 if not any(c.startswith("5") for c in codes) else 1
+    return 1 if any(c.startswith("5") or c == "斷線" for c in codes) else 0
 
 
 if __name__ == "__main__":
