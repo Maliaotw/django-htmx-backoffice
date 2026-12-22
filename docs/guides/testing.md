@@ -88,7 +88,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_htmx_patterns.py` | 13 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／200（HX-Reswap: none）、HX-Trigger、批次動作 |
 | `test_idempotency.py` | 2 | Idempotency-Key 同時重送 10 次只建 1 張單（真的 Postgres、多條連線）、失敗不佔住 key |
 | `test_inventory.py` | 17 | 流水帳與結存一致、進貨分批入庫、調整與調撥、倉庫範圍、盤點、低庫存通知、畫面 |
-| `test_login_guard.py` | 7 | 登入防暴力破解：帳號鎖不分 IP、IP 撞庫鎖、鎖定逐次加長、成功歸零、同時猜 10 次只比對 5 次、登入稽核、`X-Forwarded-For` 只信代理那段 |
+| `test_login_guard.py` | 9 | 登入防暴力破解：帳號鎖不分 IP、IP 撞庫鎖、鎖定逐次加長、成功歸零、同時猜 10 次只比對 5 次、登入稽核、`X-Forwarded-For` 只信代理那段、跳過平台的內網位址、API 限流用同一個 IP |
 | `test_matrix_and_settings.py` | 11 | 權限矩陣兩段式儲存與 412、身分不合、影響頁面、建角色；系統設定的型別驗證、快取、稽核；每個碼只屬於一種身分 |
 | `test_notifications.py` | 6 | 鈴鐺未讀數與標為已讀、不能讀別人的通知、Email 依偏好、未知類型、未讀分頁、前台共用通知 |
 | `test_optimistic_lock.py` | 5 | 商品編輯的純樂觀鎖：後存的舊版本被擋、SQL 沒有 FOR UPDATE、批次上下架會加版本、編輯頁 422、API 的 ETag／If-Match／412／428 |
