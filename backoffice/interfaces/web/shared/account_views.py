@@ -12,8 +12,9 @@ from django.views import View
 from backoffice.foundation.accounts.access import LOGIN, RequiredPermMixin
 from backoffice.foundation.accounts.models import Permission
 from backoffice.foundation.accounts.permissions import effective_codes, grants
-from backoffice.foundation.accounts.services import devices
+from backoffice.foundation.accounts.services import devices, two_factor
 from backoffice.foundation.core import catalog, registry
+from backoffice.foundation.core.exceptions import DomainError
 from backoffice.foundation.core.registry import MenuItem
 from backoffice.platform.notifications import services as notifications
 from backoffice.platform.notifications.channels import CHANNELS
@@ -162,6 +163,8 @@ class ProfileView(RequiredPermMixin, View):
             "profile_tabs": PROFILE_TABS,
             "tab": tab if tab in dict(PROFILE_TABS) else "profile",
             "roles": user.roles.all(),
+            "tf_enabled": two_factor.is_enabled(user),
+            "tf_backup_left": two_factor.backup_codes_left(user),
             "devices": [
                 (d, devices.describe(d.user_agent), str(d.pk) == self.request.session.get(devices.DEVICE_KEY))
                 for d in devices.active_for(user)
@@ -200,7 +203,6 @@ class ProfileView(RequiredPermMixin, View):
             )
         if section == "shipping" and _customer_of(user) is not None:
             from backoffice.domain.customers import services as customer_services
-            from backoffice.foundation.core.exceptions import DomainError
 
             form = ShippingForm(request.POST)
             if form.is_valid():
@@ -213,6 +215,8 @@ class ProfileView(RequiredPermMixin, View):
             return render(
                 request, self.template_name + "#shipping", self.context(shipping_form=form), status=422
             )
+        if section and section.startswith("2fa_"):
+            return self.two_factor(request, section)
         if section == "device_revoke":
             devices.revoke(user, request.POST.get("device"))
             return render(request, self.template_name + "#devices", self.context())
@@ -227,4 +231,30 @@ class ProfileView(RequiredPermMixin, View):
             }
             notifications.set_preferences(user, prefs)
             return done("已更新通知偏好")
+        return HttpResponse(status=400)
+
+    def _tf_render(self, status=200, **extra):
+        if extra.get("tf_secret"):
+            from backoffice.platform.sysconfig.services import get as setting
+
+            extra["tf_qr"] = two_factor.qr_svg(
+                self.request.user, extra["tf_secret"], setting("general.shop_name")
+            )
+        return render(self.request, self.template_name + "#twofactor", self.context(**extra), status=status)
+
+    def two_factor(self, request, section):
+        """雙重驗證：產生 QR code → 輸入一次驗證碼啟用（顯示備援碼）→ 要停用得輸入密碼。"""
+        user = request.user
+        try:
+            if section == "2fa_begin":
+                return self._tf_render(tf_secret=two_factor.begin_setup(user))
+            if section == "2fa_confirm":
+                codes = two_factor.confirm_setup(user, request.POST.get("code", ""))
+                return self._tf_render(tf_backup_codes=codes)
+            if section == "2fa_disable":
+                two_factor.disable(user, request.POST.get("password", ""))
+                return trigger(self._tf_render(), {"toast": toast("已停用雙重驗證")})
+        except DomainError as exc:
+            pending = two_factor.pending_secret(user) if section == "2fa_confirm" else None
+            return self._tf_render(422, tf_secret=pending, tf_error=str(exc))
         return HttpResponse(status=400)

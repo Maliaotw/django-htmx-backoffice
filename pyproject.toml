@@ -26,6 +26,9 @@ dependencies = [
     "uvicorn>=0.38",
     "pyjwt>=2.10",
     "httpx>=0.28",
+    "pyotp>=2.9",
+    "segno>=1.6",
+    "cryptography>=44",
 ]
 
 [dependency-groups]
