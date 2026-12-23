@@ -23,8 +23,25 @@ testpaths = ["tests"]
 addopts = "-q --strict-markers"
 ```
 
-dev 依賴（`[dependency-groups] dev`）有 `pytest`、`pytest-django`、`factory-boy`、`ruff`、`import-linter`、`pytest-playwright`，以及給編輯器與 Claude Code 即時型別檢查用的 `pyright`、`django-types`（CI 不擋）。
+dev 依賴（`[dependency-groups] dev`）有 `pytest`、`pytest-django`、`factory-boy`、`ruff`、`import-linter`、`pytest-playwright`、`pytest-cov`，以及給編輯器與 Claude Code 即時型別檢查用的 `pyright`、`django-types`（CI 不擋）。
 目前的測試沒有用到 factory-boy，測試資料由 `tests/conftest.py` 的輔助函式和 `tests/shop.py` 建立。
+
+### 覆蓋率
+
+`uv run pytest --cov` 量 `backoffice`、`ai_svc`、`ai_contracts`（含分支，不算 migration 與管理指令），設定在 `pyproject.toml` 的
+`[tool.coverage.*]`。2026-12-23 量到 90%：
+
+| 範圍 | 覆蓋率 |
+| --- | ---: |
+| foundation | 94.4% |
+| domain | 93.7% |
+| integration | 93.3% |
+| platform | 92.1% |
+| interfaces | 91.1% |
+| ai_svc | 95.9% |
+
+`fail_under = 88`：CI 的 pytest 低於這個數字就失敗；GitHub Actions 每次執行的摘要列出各層的數字。
+沒算進去的：e2e 測試走真的瀏覽器打 docker compose 的服務，不量覆蓋率；管理指令（`seed_demo`、`permissions_lock` 等）不列入，它們由 CI 的其他步驟實際執行。
 
 ### `config/settings/test.py`
 
