@@ -29,6 +29,16 @@ from django.test.signals import setting_changed
 PREFIX = "fe1:"
 
 
+class FieldDecryptionError(InvalidToken):
+    """密文解不開：通常是換了 SECRET_KEY，或從 FIELD_ENCRYPTION_KEYS 拿掉了還在用的舊金鑰。"""
+
+    def __init__(self):
+        super().__init__(
+            "加密欄位解不開：資料是用 FIELD_ENCRYPTION_KEYS 裡沒有的金鑰加密的"
+            "（換了 SECRET_KEY，或拿掉了還在用的舊金鑰？）。把舊金鑰加回清單後跑 rotate_field_keys。"
+        )
+
+
 def _derive(secret: str, purpose: str) -> bytes:
     return base64.urlsafe_b64encode(hashlib.sha256(f"{purpose}:{secret}".encode()).digest())
 
@@ -93,7 +103,10 @@ def reencrypt(plain: str) -> str:
 def decrypt(value):
     if not is_encrypted(value):
         return value  # 空字串，或加密上線前的明文
-    return _fernet().decrypt(value[len(PREFIX) :].encode()).decode()
+    try:
+        return _fernet().decrypt(value[len(PREFIX) :].encode()).decode()
+    except InvalidToken:
+        raise FieldDecryptionError() from None
 
 
 def needs_rotation(value) -> bool:
