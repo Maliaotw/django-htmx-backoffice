@@ -112,7 +112,8 @@ def handler(exc, ctx):
         response["Retry-After"] = "1"
         return response
     if isinstance(exc, exceptions.APIException):
-        code = exc.get_codes() if isinstance(exc.get_codes(), str) else exc.default_code
+        codes = exc.get_codes()
+        code = codes if isinstance(codes, str) else exc.default_code
         return problem(exc.status_code, code, str(exc.default_detail), str(exc.detail))
     return None
 
