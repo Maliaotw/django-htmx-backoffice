@@ -231,7 +231,8 @@ class BatchActionView(RequiredPermMixin, View):
 
     def post(self, request, *args, **kwargs):
         action = request.POST.get("action", "")
-        ids = request.POST.getlist("ids")
+        # 同一頁可能有兩份勾選框（手機卡片＋桌機表格），送出時去掉重複
+        ids = list(dict.fromkeys(request.POST.getlist("ids")))
         if action not in self.actions or not ids:
             return trigger(no_content(), {"toast": toast("請先勾選資料並選擇動作", "warning")})
         result = self.perform(action, list(self.get_queryset(ids)))

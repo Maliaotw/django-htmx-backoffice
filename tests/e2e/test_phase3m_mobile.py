@@ -192,7 +192,7 @@ def test_m30_lead_approves_return_on_a_phone(phone):
     demo_login(page, "客服主管")
     page.goto(f"{BASE_URL}/console/tickets/?tab=approval")
     fits(page, "待核准收件匣")
-    row = page.locator("#list-region tbody tr").filter(has_text="退").first
+    row = page.locator("#list-region [data-ticket-row]:visible").filter(has_text="退").first
     expect(row).to_be_visible()
     row.get_by_role("link").first.click()
     page.wait_for_url(re.compile(r"/console/tickets/T-\d{8}-\d{4}/$"))
@@ -224,7 +224,7 @@ def test_m32_agent_works_a_ticket_on_a_phone(phone):
     page = phone
     demo_login(page, "客服專員")
     page.goto(f"{BASE_URL}/console/tickets/?tab=all")
-    page.locator("#list-region tbody tr").first.get_by_role("link").first.click()
+    page.locator("#list-region [data-ticket-row]:visible").first.get_by_role("link").first.click()
     page.wait_for_url(re.compile(r"/console/tickets/T-\d{8}-\d{4}/$"))
     fits(page, "客服工單處理頁")
     shot(page, "m32-agent-ticket")
