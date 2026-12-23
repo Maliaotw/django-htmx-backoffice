@@ -9,7 +9,7 @@ from backoffice.domain.customers import pii, segments, selectors, services
 from backoffice.domain.customers.models import Customer, Interaction
 from backoffice.integration.crm import overview as crm_overview
 
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 
 
 class CustomerOut(serializers.ModelSerializer):
@@ -183,7 +183,7 @@ class CustomerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseView
         ],
     )
     def list(self, request, *args, **kwargs):
-        page = self.paginate_queryset(self.get_queryset())
+        page = self.paginate_queryset(self.get_queryset()) or []
         rows = [_row(c, selectors.masked_contact(c)) for c in page]
         return self.get_paginated_response(CustomerOut(rows, many=True).data)
 
@@ -227,7 +227,7 @@ class CustomerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseView
         customer = self.get_object()
         body = InteractionIn(data=request.data)
         body.is_valid(raise_exception=True)
-        item = services.add_interaction(request.user, customer, **body.validated_data)
+        item = services.add_interaction(request.user, customer, **cleaned(body))
         return Response(InteractionOut(item).data, status=201)
 
 
@@ -292,11 +292,11 @@ class SegmentViewSet(BaseViewSet):
         responses=SegmentMemberOut(many=True),
     )
     @action(detail=True, methods=["get"])
-    def customers(self, request, key=None):
+    def customers(self, request, key: str = ""):
         if segments.get(key) is None:
             raise NotFound("沒有這個分群")
         qs = selectors.segment_members(selectors.latest_run(), key)
-        page = self.paginate_queryset(qs)
+        page = self.paginate_queryset(qs) or []
         rows = [
             {
                 "id": s.customer_id,
