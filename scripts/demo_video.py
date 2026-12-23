@@ -96,7 +96,8 @@ def s02_login(page: Page) -> None:
 def s03_ticket(page: Page) -> None:
     go(page, "/console/tickets/")
     caption(page, "工單收件匣：篩選、排序、換頁都是 htmx 換片段，網址同步", 3.5)
-    page.locator("main a[href^='/console/tickets/T-']").first.click()
+    # 手機卡片版的連結在桌機是隱藏的，只點看得到的那個
+    page.locator("main a[href^='/console/tickets/T-']:visible").first.click()
     page.wait_for_load_state("networkidle")
     caption(page, "右欄是背景任務產生的 AI 分類建議：客服可以採用或忽略，AI 不會自己改工單", 5)
     scroll(page, 500)
@@ -124,7 +125,7 @@ def s06_tasks(page: Page) -> None:
     caption(page, "耗時工作丟給 Celery：任務中心看得到進度、日誌，可以取消，完成會通知", 3.5)
     page.get_by_role("button", name="執行示範任務").click()
     wait(page, 2)
-    page.locator("main a[href^='/console/tasks/']").first.click()
+    page.locator("main a[href^='/console/tasks/']:visible").first.click()
     page.wait_for_load_state("networkidle")
     caption(page, "執行日誌分三層：資料庫摘要、Redis 即時尾段、gzip 分段檔", 5)
 
@@ -145,7 +146,7 @@ def s08_superadmin(page: Page) -> None:
     page.get_by_role("button", name=re.compile("查使用者")).click()
     wait(page, 1)
     page.get_by_role("searchbox", name="Email 或姓名").fill("agent@demo.test")
-    page.get_by_role("button", name=re.compile("查詢")).click()
+    page.locator("#modal").get_by_role("button", name="查詢", exact=True).click()
     page.wait_for_load_state("networkidle")
     caption(page, "查使用者：每個權限碼來自哪個角色、資料範圍多大，跟實際檢查同一套規則", 5)
     page.keyboard.press("Escape")
@@ -196,9 +197,9 @@ def record(out_dir: Path) -> list[str]:
                 skipped.append(f"{scene.__name__}：{str(exc).splitlines()[0]}")
                 print(f"跳過：{skipped[-1]}", flush=True)
         video = page.video
-        context.close()
+        context.close()  # 關掉 context 影片才會寫完
+        webm = Path(video.path()) if video else None  # 要在 Playwright 還活著時取路徑
         browser.close()
-    webm = Path(video.path()) if video else None
     if not webm or not webm.exists():
         sys.exit("沒有錄到影片")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -230,7 +231,12 @@ def main() -> int:
     PAUSE = args.pause
     skipped = record(Path(args.out))
     if skipped:
-        print("跳過的段落：\n  " + "\n  ".join(skipped), flush=True)
+        report = "跳過的段落：\n  " + "\n  ".join(skipped)
+        print(report, flush=True)
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as f:
+                f.write("### 示範影片跳過的段落\n\n" + "\n".join(f"- {x}" for x in skipped) + "\n")
     return 0
 
 
