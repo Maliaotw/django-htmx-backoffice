@@ -144,3 +144,14 @@ def test_api_search_by_full_phone_uses_the_hash(demo, shop):
     items = c.get("/api/v1/customers", {"q": customer.phone}).json()["items"]
     assert [r["number"] for r in items] == [customer.number]
     assert items[0]["phone"] != customer.phone  # 用手機查到，列表照樣遮罩
+
+
+def test_demo_wipe_does_not_need_the_old_key(demo, shop, settings):
+    """示範站換了 SECRET_KEY（或另一個容器用了不同的金鑰）時，重置要能清掉解不開的舊資料。"""
+    from backoffice.integration.demo import reset
+
+    settings.FIELD_ENCRYPTION_KEYS = ["a-different-key"]
+    with pytest.raises(crypto.FieldDecryptionError, match="FIELD_ENCRYPTION_KEYS"):
+        list(Customer.objects.exclude(phone=""))  # 解不開時錯誤訊息講清楚原因
+    reset.wipe()
+    assert not Customer.all_objects.exists() and not Order.objects.exists()
