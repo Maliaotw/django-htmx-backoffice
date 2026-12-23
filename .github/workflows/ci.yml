@@ -61,8 +61,27 @@ jobs:
         run: |
           uv run --frozen --group docs mkdocs build --strict
           echo "文件覆蓋率：$(cat site/coverage.json)"
-      - name: pytest
-        run: uv run pytest
+      - name: pytest（含覆蓋率；低於 pyproject.toml 的 fail_under 會失敗）
+        run: uv run pytest --cov --cov-report=term --cov-report=json:coverage.json
+      - name: 覆蓋率寫進這次執行的摘要
+        if: always()
+        run: |
+          test -f coverage.json || exit 0
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import collections, json
+          d = json.load(open("coverage.json"))
+          print(f"### 測試覆蓋率 {d['totals']['percent_covered_display']}%（含分支）\n")
+          print("| 範圍 | 敘述數 | 覆蓋率 |\n| --- | ---: | ---: |")
+          agg = collections.defaultdict(lambda: [0, 0])
+          for path, f in d["files"].items():
+              parts = path.split("/")
+              key = "/".join(parts[:2]) if parts[0] == "backoffice" else parts[0]
+              agg[key][0] += f["summary"]["covered_lines"]
+              agg[key][1] += f["summary"]["num_statements"]
+          for key, (covered, total) in sorted(agg.items()):
+              if total:
+                  print(f"| {key} | {total} | {100 * covered / total:.1f}% |")
+          PY
 
   image:
     runs-on: ubuntu-latest

@@ -276,10 +276,12 @@ uv run lint-imports                                  # 分層規則
 uv run python scripts/pyright_check.py               # 型別檢查：既有錯誤記在 pyright-baseline.json，只擋新增
 uv run python manage.py check                        # 權限宣告檢查
 uv run python manage.py permissions_lock --check     # 權限碼 → 頁面的快照是否最新
-uv run pytest                                        # 需要 PostgreSQL（DATABASE_URL）
+uv run pytest --cov                                  # 需要 PostgreSQL（DATABASE_URL）；--cov 印出覆蓋率
 uv run python manage.py docs_catalog --check         # 文件站的畫面目錄是最新的
 uv run --group docs mkdocs build                     # 文件站嚴格建置（壞連結、缺欄位會失敗）
 ```
+
+測試覆蓋率 **90%**（含分支，2026-12-23；`pyproject.toml` 的 `fail_under = 88`，CI 低於就失敗，每次執行的摘要列出各層的數字）。
 
 CI（GitHub Actions）跑以上全部，另外建一次 Docker 映像檔，再用 docker compose 起整套服務，
 以 Playwright 在真的瀏覽器裡走第 0、1、2 期的驗收流程（截圖存成 artifact）。
