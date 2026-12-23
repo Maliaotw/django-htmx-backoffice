@@ -32,7 +32,8 @@ def test_lookup_modal_by_email_and_by_name(demo):
     assert "查使用者" in admin.get("/superadmin/permissions/").content.decode()
     page = admin.get("/superadmin/permissions/lookup/?q=agent@demo.test", headers=HX).content.decode()
     assert "陳客服" in page and "aftersales.ticket.view" in page and "只看本部門" in page
-    many = admin.get("/superadmin/permissions/lookup/?q=demo.test", headers={headers=HX, "HX-Target": "lookup-result"})
+    only_result = {**HX, "HX-Target": "lookup-result"}
+    many = admin.get("/superadmin/permissions/lookup/?q=demo.test", headers=only_result)
     html = many.content.decode()
     assert "選一位" in html and "?user=" in html and 'id="modal-title"' not in html  # 只換結果區
     assert "找不到" in admin.get("/superadmin/permissions/lookup/?q=nobody", headers=HX).content.decode()
