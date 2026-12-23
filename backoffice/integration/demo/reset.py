@@ -101,10 +101,31 @@ def wipe() -> None:
         dept.delete()
 
 
+RESETTING_KEY = "bo:demo:resetting"
+RESET_GRACE = 90  # 重置交易提交後，舊網址還在途中的請求再撐一下
+
+
+def reset_in_progress() -> bool:
+    """示範資料正在重灌（或剛重灌完）：頁面讀到一半資料被換掉時，用這個判斷要回「正在重置」而不是 500。"""
+    from django.core.cache import cache
+
+    return bool(cache.get(RESETTING_KEY))
+
+
 def seed_all(
     *, customers: int = 2000, seed: int = 42, password: str = "demo-password-2026", log=print
 ) -> dict:
+    from django.core.cache import cache
+
     _check_env()
+    cache.set(RESETTING_KEY, 1, 15 * 60)
+    try:
+        return _seed_all(customers=customers, seed=seed, password=password, log=log)
+    finally:
+        cache.set(RESETTING_KEY, 1, RESET_GRACE)
+
+
+def _seed_all(*, customers: int, seed: int, password: str, log) -> dict:
     rng = random.Random(seed)
     with transaction.atomic():
         wipe()
