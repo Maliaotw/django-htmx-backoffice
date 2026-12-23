@@ -183,6 +183,7 @@ nav:
       - adr/0008-rabbitmq-broker.md
       - adr/0009-ai-svc-fastapi.md
       - adr/0010-task-log-tiers.md
+      - adr/0011-session-pat-not-jwt.md
   - 附錄:
       - appendix/glossary.md
       - appendix/errors.md
