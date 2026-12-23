@@ -83,7 +83,8 @@ def main() -> int:
         with lock:
             label = str(status) if status else "斷線"
             codes[label] = codes.get(label, 0) + 1
-            if not status or status >= 500:
+            # 503 是「示範資料正在重置」的說明頁（讀到一半資料被換掉），預期中會出現；其他 5xx 和斷線才算失敗
+            if not status or (status >= 500 and status != 503):
                 key = f"{label} {path}"
                 errors[key] = errors.get(key, 0) + 1
 
@@ -104,7 +105,7 @@ def main() -> int:
     print(f"回應狀態碼：{codes}", flush=True)
     for key, n in sorted(errors.items()):
         print(f"  失敗：{key} ×{n}", flush=True)
-    return 1 if any(c.startswith("5") or c == "斷線" for c in codes) else 0
+    return 1 if any((c.startswith("5") and c != "503") or c == "斷線" for c in codes) else 0
 
 
 if __name__ == "__main__":
