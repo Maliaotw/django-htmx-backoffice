@@ -1,5 +1,7 @@
 """報表、匯入、匯出。報表和匯入格式都從註冊表來，所以新增一張報表或一種格式，API 不用改。"""
 
+from typing import cast
+
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, serializers
@@ -14,7 +16,7 @@ from backoffice.platform.dataio.models import ImportJob, ReportQuery
 from backoffice.platform.dataio.reports import InvalidParams
 from backoffice.platform.tasks.models import TaskRun
 
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 from .platform import TaskOut
 
 
@@ -248,10 +250,10 @@ class ImportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
     def create(self, request):
         body = ImportIn(data=request.data)
         body.is_valid(raise_exception=True)
-        key = body.validated_data["format"]
+        key = cleaned(body)["format"]
         if key not in imports.all_formats():
             raise serializers.ValidationError({"format": ["沒有這種匯入格式"]})
-        upload = body.validated_data["file"]
+        upload = cleaned(body)["file"]
         job = dataio.create_import(request.user, key, upload.name, upload.read())
         response = Response(ImportOut(job).data, status=201)
         response["Location"] = f"/api/v1/imports/{job.number}"
@@ -313,24 +315,27 @@ class ReportQueryOut(serializers.Serializer):
 def _query_out(user, query) -> dict:
     info = asks.describe(user, query)
     definition = info["definition"]
-    return ReportQueryOut(
-        {
-            "number": query.number,
-            "question": query.question,
-            "status": query.status,
-            "report_key": query.report_key,
-            "report_title": definition.title if definition else "",
-            "params": query.params,
-            "chips": [{"label": k, "value": v} for k, v in info["chips"]],
-            "dropped": query.dropped,
-            "scope_note": info["scope_note"],
-            "rationale": query.rationale,
-            "alternatives": [{"key": d.key, "title": d.title} for d in info["alternatives"]],
-            "error": query.error,
-            "created_at": query.created_at,
-            "executed_at": query.executed_at,
-        }
-    ).data
+    return cast(
+        dict,
+        ReportQueryOut(
+            {
+                "number": query.number,
+                "question": query.question,
+                "status": query.status,
+                "report_key": query.report_key,
+                "report_title": definition.title if definition else "",
+                "params": query.params,
+                "chips": [{"label": k, "value": v} for k, v in info["chips"]],
+                "dropped": query.dropped,
+                "scope_note": info["scope_note"],
+                "rationale": query.rationale,
+                "alternatives": [{"key": d.key, "title": d.title} for d in info["alternatives"]],
+                "error": query.error,
+                "created_at": query.created_at,
+                "executed_at": query.executed_at,
+            }
+        ).data,
+    )
 
 
 class ReportQueryViewSet(BaseViewSet):
@@ -355,7 +360,7 @@ class ReportQueryViewSet(BaseViewSet):
         body = ReportQueryIn(data=request.data)
         body.is_valid(raise_exception=True)
         try:
-            query = asks.ask(request.user, body.validated_data["question"])
+            query = asks.ask(request.user, cleaned(body)["question"])
         except DomainError as exc:
             raise serializers.ValidationError({"question": [str(exc)]}) from exc
         response = Response(_query_out(request.user, query), status=201)
@@ -365,7 +370,7 @@ class ReportQueryViewSet(BaseViewSet):
     @extend_schema(
         summary="我的一筆提問（AI 選的報表與條件）", responses=ReportQueryOut, operation_id="getReportQuery"
     )
-    def retrieve(self, request, query_number=None):
+    def retrieve(self, request, query_number: str = ""):
         return Response(_query_out(request.user, asks.get(request.user, query_number)))
 
     @extend_schema(
@@ -375,7 +380,7 @@ class ReportQueryViewSet(BaseViewSet):
         operation_id="executeReportQuery",
     )
     @action(detail=True, methods=["post"])
-    def execute(self, request, query_number=None):
+    def execute(self, request, query_number: str = ""):
         query = asks.get(request.user, query_number)
         try:
             definition, params, result = asks.execute(request.user, query)

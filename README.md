@@ -273,6 +273,7 @@ Render Key Value（Redis）、Neon 免費 PostgreSQL。
 ```bash
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                                  # 分層規則
+uv run python scripts/pyright_check.py               # 型別檢查：既有錯誤記在 pyright-baseline.json，只擋新增
 uv run python manage.py check                        # 權限宣告檢查
 uv run python manage.py permissions_lock --check     # 權限碼 → 頁面的快照是否最新
 uv run pytest --cov                                  # 需要 PostgreSQL（DATABASE_URL）；--cov 印出覆蓋率

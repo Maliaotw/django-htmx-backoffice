@@ -16,7 +16,7 @@ from backoffice.domain.pricing.models import PriceRule
 
 from ..common import IDEMPOTENCY_KEY, expected_version, idempotent, with_etag
 from ..pagination import Cursor
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 
 IF_MATCH = OpenApiParameter(
     "If-Match", str, OpenApiParameter.HEADER, required=True, description="取自 GET 的 ETag"
@@ -86,7 +86,7 @@ class PriceRuleIn(serializers.Serializer):
     submit = serializers.BooleanField(default=True, help_text="false 只存草稿")
 
     def to_values(self) -> tuple[dict, bool]:
-        d = dict(self.validated_data)
+        d = dict(cleaned(self))
         submit = d.pop("submit", True)
         errors = {}
         for key, model, field in (
@@ -218,7 +218,7 @@ class PriceRuleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseVie
         body = RejectIn(data=request.data)
         body.is_valid(raise_exception=True)
         return self._respond(
-            services.reject_rule(request.user, self.get_object(), reason=body.validated_data["reason"])
+            services.reject_rule(request.user, self.get_object(), reason=cleaned(body)["reason"])
         )
 
 
@@ -273,7 +273,7 @@ class QuoteViewSet(BaseViewSet):
     def create(self, request):
         body = QuoteIn(data=request.data)
         body.is_valid(raise_exception=True)
-        d = body.validated_data
+        d = cleaned(body)
         customer = None
         if d["customer"]:
             customer = Customer.objects.filter(number=d["customer"].strip().upper()).first()

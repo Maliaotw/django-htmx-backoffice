@@ -9,7 +9,7 @@ from backoffice.domain.catalog.models import SKU
 from backoffice.foundation.core.exceptions import DomainError
 
 from ..common import IF_MATCH, MoneyField, expected_version, with_etag
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 
 
 class CategoryOut(serializers.Serializer):
@@ -132,7 +132,7 @@ class SkuViewSet(mixins.ListModelMixin, BaseViewSet):
         body = SkuPatchIn(data=request.data)
         body.is_valid(raise_exception=True)
         try:
-            sku = services.update_sku(request.user, sku, expected_version=version, **body.validated_data)
+            sku = services.update_sku(request.user, sku, expected_version=version, **cleaned(body))
         except ValueError as exc:
             if isinstance(exc, DomainError):  # StaleVersion 交給例外處理回 412
                 raise

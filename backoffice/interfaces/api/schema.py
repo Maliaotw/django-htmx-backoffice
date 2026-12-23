@@ -15,7 +15,9 @@ class BackofficeAutoSchema(AutoSchema):
         if operation is None:
             return None
         code = required_perm(self.view)
-        operation["x-permission"] = {LOGIN: "authenticated", PUBLIC: "public"}.get(code, code)
+        operation["x-permission"] = (
+            {LOGIN: "authenticated", PUBLIC: "public"}.get(code, code) if code else code
+        )
         action = getattr(self.view, "action", None) or self.method.lower()
         dep = deprecation.for_view(type(self.view), action)
         if dep is not None:

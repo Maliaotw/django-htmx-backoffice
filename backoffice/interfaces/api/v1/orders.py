@@ -1,3 +1,5 @@
+from typing import cast
+
 from django.db.models import Q
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -14,7 +16,7 @@ from backoffice.integration.flows import services as flows
 from backoffice.platform.sysconfig.services import feature_enabled
 
 from ..common import IDEMPOTENCY_KEY, idempotent
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 from .catalog import Money
 
 
@@ -73,7 +75,7 @@ class OrderOut(serializers.ModelSerializer):
 
     def get_shipment(self, order) -> dict | None:
         shipment = getattr(order, "shipment", None)
-        return ShipmentOut(shipment).data if shipment else None
+        return cast(dict, ShipmentOut(shipment).data) if shipment else None
 
 
 class OrderItemIn(serializers.Serializer):
@@ -156,7 +158,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet
         def compute():
             body = OrderIn(data=request.data)
             body.is_valid(raise_exception=True)
-            d = dict(body.validated_data)
+            d = dict(cleaned(body))
             customer = Customer.objects.filter(number=d.pop("customer").strip().upper()).first()
             if customer is None:
                 raise serializers.ValidationError({"customer": ["找不到這個客戶編號"]})
@@ -185,5 +187,5 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet
         order = self.get_object()
         body = ShipIn(data=request.data)
         body.is_valid(raise_exception=True)
-        flows.ship_order(request.user, order, carrier=body.validated_data["carrier"])
+        flows.ship_order(request.user, order, carrier=cleaned(body)["carrier"])
         return Response(OrderOut(selectors.order_detail().get(pk=order.pk)).data)
