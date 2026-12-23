@@ -3,7 +3,6 @@
 from datetime import UTC, datetime
 
 import pytest
-from django.core import checks
 from django.utils.http import http_date
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls("tests.deprecation_urls")]
@@ -43,10 +42,10 @@ def test_openapi_marks_the_operation_deprecated():
     from drf_spectacular.generators import SchemaGenerator
 
     schema = SchemaGenerator(urlconf="tests.deprecation_urls").get_schema(request=None, public=True)
-    op = schema["paths"]["/api/v1/old-thing"]["get"]
+    op = schema["paths"]["/old-thing"]["get"]
     assert op["deprecated"] is True and op["x-sunset"] == "2099-12-31"
-    assert "deprecated" not in schema["paths"]["/api/v1/mixed"]["get"]
-    assert schema["paths"]["/api/v1/mixed/{id}"]["get"]["deprecated"] is True
+    assert "deprecated" not in schema["paths"]["/mixed"]["get"]
+    assert schema["paths"]["/mixed/{id}"]["get"]["deprecated"] is True
 
 
 def test_system_check_requires_six_months_notice(settings):

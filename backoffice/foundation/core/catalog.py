@@ -45,6 +45,8 @@ def _walk(patterns, prefix="", namespaces=()):
             yield prefix + str(p.pattern), namespaces, p
 
 
+walk_urls = _walk  # 給 system check 用：走過所有網址（路徑、namespace、URLPattern）
+
 API_MODULE = "backoffice.interfaces.api"
 
 
