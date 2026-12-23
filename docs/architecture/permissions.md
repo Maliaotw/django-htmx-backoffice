@@ -228,6 +228,8 @@ uv run python manage.py permissions_lock --check  # 只比對，不同就失敗
 
 ## API 權杖與 scope
 
+為什麼對外用 session 加 PAT、不用 JWT，見[決策 0011](../adr/0011-session-pat-not-jwt.md)。
+
 API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 `PATAuthentication`（`Authorization: Bearer bo_pat_...`）與 DRF 的 `SessionAuthentication`。
 
 個人存取權杖（`foundation/accounts/services/tokens.py`）：
