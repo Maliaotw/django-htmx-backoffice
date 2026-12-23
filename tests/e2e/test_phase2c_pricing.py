@@ -87,7 +87,8 @@ def test_53_agent_places_order_with_reason(page, errors):
     page.get_by_role("button", name="建立訂單").click()
     page.wait_for_url(re.compile(r"/console/orders/O-\d{8}-\d{4}/$"))
     expect(page.get_by_text("已建立訂單")).to_be_visible()
-    expect(page.get_by_text("代客下單").first).to_be_visible()
+    # 頁首的示範角色選單也有這幾個字，所以只在主內容找
+    expect(page.locator("main").get_by_text("代客下單").first).to_be_visible()
     expect(page.locator("main s").first).to_be_visible()  # 原價刪除線
     page.get_by_text("為什麼是這個價").first.click()
     expect(page.locator("main")).to_contain_text(RULE)
