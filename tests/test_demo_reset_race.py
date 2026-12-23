@@ -19,9 +19,11 @@ def _handle(exc, **headers):
 def test_missing_row_during_reset_is_a_friendly_503():
     cache.set(reset.RESETTING_KEY, 1, 60)
     page = _handle(Ticket.DoesNotExist())
+    assert page is not None
     assert page.status_code == 503 and page["Retry-After"] == "30"
     assert "示範資料正在重置" in page.content.decode()
     htmx = _handle(Ticket.DoesNotExist(), HTTP_HX_REQUEST="true")
+    assert htmx is not None
     assert htmx.status_code == 503 and "toast" in htmx["HX-Trigger"]
 
 
