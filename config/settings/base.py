@@ -17,6 +17,8 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-key-change-me")
 DEBUG = env_bool("DEBUG", False)
 ENVIRONMENT = os.environ.get("ENVIRONMENT", "dev")  # dev / demo / prod
 DEMO_MODE = env_bool("DEMO_MODE", False)
+# 公開示範站唯讀：功能開關、系統設定、角色與人員只能看（預設跟著 DEMO_MODE；本機 compose 設 0 才能改）
+DEMO_READONLY = env_bool("DEMO_READONLY", DEMO_MODE)
 ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 

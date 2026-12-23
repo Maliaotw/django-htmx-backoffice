@@ -15,6 +15,8 @@ x-app: &app
     SECRET_KEY: ${SECRET_KEY:-local-demo-secret-change-me}
     ENVIRONMENT: ${ENVIRONMENT:-demo}
     DEMO_MODE: ${DEMO_MODE:-1}
+    # 本機可以改功能開關與設定；公開示範站（Render）沒設，跟著 DEMO_MODE 變成唯讀
+    DEMO_READONLY: ${DEMO_READONLY:-0}
     ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
     CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
     SECURE_COOKIES: ${SECURE_COOKIES:-0}

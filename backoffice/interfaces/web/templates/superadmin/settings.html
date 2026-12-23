@@ -2,6 +2,7 @@
 {% block title %}系統設定{% endblock %}
 {% block content %}
 <c-page-header title="系統設定" subtitle="每段各自儲存，改值會寫進稽核。設定鍵由各模組在 registry.py 宣告。" />
+{% if demo_readonly %}<c-demo-readonly-notice />{% endif %}
 <div class="grid gap-4 lg:grid-cols-2">
 {% for group, items in groups %}
   {% partialdef group inline %}

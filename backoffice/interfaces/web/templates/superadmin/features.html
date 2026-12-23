@@ -2,6 +2,7 @@
 {% block title %}功能開關{% endblock %}
 {% block content %}
 <c-page-header title="功能開關" subtitle="關掉的功能：選單不出現、網址回 404、API 回 404，資料不會被刪。適合還沒準備好給大家用的功能，或示範時只想展示一部分。每次切換都寫進稽核紀錄。" />
+{% if demo_readonly %}<c-demo-readonly-notice />{% endif %}
 <div class="grid gap-4 lg:grid-cols-2">
   {% for card in cards %}
   {% partialdef card inline %}
