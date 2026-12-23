@@ -62,7 +62,10 @@ audience: user
 | `superadmin@demo.test` | 系統管理者 | 超級管理員 | 無 | 無 | 超級管理員 |
 
 登入頁把示範帳號放在帳號密碼表單上面，「店長」單獨一排、標「推薦先看這個」，因為店長看得到最多畫面。一鍵登入的按鈕清單是 `backoffice/interfaces/web/shared/auth_views.py` 的 `DEMO_ACCOUNTS`（9 個），只在 `DEMO_MODE` 開著時顯示；
-`DemoLoginView` 在 `DEMO_MODE` 關掉時回 404。帳號密碼是 `seed_demo --password` 的預設值 `demo-password-2026`。
+`DemoLoginView` 在 `DEMO_MODE` 關掉時回 404。
+
+登入後，三個入口的頁首都有「示範：目前角色」按鈕（`cotton/demo_switcher.html`），列出同樣 9 個帳號，按一下就換角色，不用登出：表單送到同一個 `DemoLoginView`，換到別的入口時一樣走 60 秒、只能用一次的交接票。
+帳號密碼是 `seed_demo --password` 的預設值 `demo-password-2026`。
 
 ## 產生哪些資料
 
