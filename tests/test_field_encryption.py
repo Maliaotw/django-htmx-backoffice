@@ -136,3 +136,11 @@ def test_production_must_set_its_own_keys(settings):
     assert {e.id for e in check_field_encryption_keys()} == {"backoffice.E014", "backoffice.E015"}
     settings.FIELD_ENCRYPTION_KEYS, settings.FIELD_HASH_KEY = ["k-2027"], "h-2027"
     assert check_field_encryption_keys() == []
+
+
+def test_api_search_by_full_phone_uses_the_hash(demo, shop):
+    customer = Customer.objects.exclude(phone="").first()
+    c = login_as(Client(), demo["manager"])
+    items = c.get("/api/v1/customers", {"q": customer.phone}).json()["items"]
+    assert [r["number"] for r in items] == [customer.number]
+    assert items[0]["phone"] != customer.phone  # 用手機查到，列表照樣遮罩

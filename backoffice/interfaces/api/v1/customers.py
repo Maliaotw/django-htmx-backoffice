@@ -166,7 +166,10 @@ class CustomerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseView
         qs = selectors.customers()
         params = self.request.query_params
         if q := params.get("q", "").strip()[:100]:
-            qs = qs.filter(Q(name__icontains=q) | Q(number__iexact=q))
+            cond = Q(name__icontains=q) | Q(number__iexact=q)
+            if (phone := selectors.phone_match(q)) is not None:
+                cond |= phone  # 手機加密了：完整手機改用雜湊比對
+            qs = qs.filter(cond)
         if tiers := [t for t in params.getlist("tier") if t in Customer.Tier.values]:
             qs = qs.filter(tier__in=tiers)
         return qs.order_by("number")
@@ -175,7 +178,7 @@ class CustomerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseView
         summary="客戶列表（個資遮罩）",
         operation_id="listCustomers",
         parameters=[
-            OpenApiParameter("q", str),
+            OpenApiParameter("q", str, description="姓名（部分）、客戶編號或完整手機"),
             OpenApiParameter("tier", str, many=True, enum=Customer.Tier.values),
         ],
     )
