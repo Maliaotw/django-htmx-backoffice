@@ -72,6 +72,7 @@ def main() -> int:
     print(f"店長可瀏覽 {len(pages)} 頁", flush=True)
 
     codes: dict[str, int] = {}
+    errors: dict[str, int] = {}  # 5xx 或斷線的網址，CI 失敗時才知道要看哪一頁
     lock = threading.Lock()
 
     def hit(path: str) -> None:
@@ -82,6 +83,9 @@ def main() -> int:
         with lock:
             label = str(status) if status else "斷線"
             codes[label] = codes.get(label, 0) + 1
+            if not status or status >= 500:
+                key = f"{label} {path}"
+                errors[key] = errors.get(key, 0) + 1
 
     with ThreadPoolExecutor(args.threads) as pool:
         list(pool.map(hit, pages))
@@ -98,6 +102,8 @@ def main() -> int:
         while time.time() < end:
             list(pool.map(hit, pages))
     print(f"回應狀態碼：{codes}", flush=True)
+    for key, n in sorted(errors.items()):
+        print(f"  失敗：{key} ×{n}", flush=True)
     return 1 if any(c.startswith("5") or c == "斷線" for c in codes) else 0
 
 
