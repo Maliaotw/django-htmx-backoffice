@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from backoffice.foundation.core.fields import BlindIndexField, EncryptedCharField
 from backoffice.foundation.core.models import SoftDeleteModel, TimeStampedModel, UUIDModel
 
 from .segments import CHOICES as SEGMENT_CHOICES
@@ -27,9 +28,11 @@ class Customer(SoftDeleteModel):
     )
     name = models.CharField("姓名", max_length=100)
     email = models.EmailField("Email", blank=True)
-    phone = models.CharField("手機", max_length=20, blank=True)
+    phone = EncryptedCharField("手機", max_length=20, blank=True, hash_field="phone_hash")
+    # 手機的 HMAC 雜湊：加密後不能直接查，要用手機找人時查這個（foundation/core/crypto.py）
+    phone_hash = BlindIndexField("手機雜湊", source="phone")
     city = models.CharField("縣市", max_length=20, blank=True)
-    address = models.CharField("地址", max_length=200, blank=True)
+    address = EncryptedCharField("地址", max_length=200, blank=True)
     tier = models.CharField("等級", max_length=10, choices=Tier.choices, default=Tier.REGULAR, db_index=True)
     tags = models.JSONField("標籤", default=list, blank=True)
     source_ref = models.CharField(
@@ -48,6 +51,11 @@ class Customer(SoftDeleteModel):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, update_fields=None, **kwargs):
+        if update_fields is not None and "phone" in update_fields:
+            update_fields = {*update_fields, "phone_hash"}  # 手機改了，雜湊要一起存
+        super().save(*args, update_fields=update_fields, **kwargs)
 
 
 class Interaction(TimeStampedModel):

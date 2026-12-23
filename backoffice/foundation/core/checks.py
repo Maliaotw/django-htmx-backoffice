@@ -55,3 +55,29 @@ def check_demo_mode(app_configs=None, **kwargs):
             )
         ]
     return []
+
+
+@checks.register(checks.Tags.security, "backoffice", deploy=False)
+def check_field_encryption_keys(app_configs=None, **kwargs):
+    """正式環境不能用 SECRET_KEY 導出的預設欄位加密金鑰：換 SECRET_KEY 會讓所有個資讀不出來。"""
+    if getattr(settings, "ENVIRONMENT", "dev") != "prod":
+        return []
+    problems = []
+    keys = [k.strip() for k in getattr(settings, "FIELD_ENCRYPTION_KEYS", []) if k.strip()]
+    if not keys or keys[0] == "@secret_key":
+        problems.append(
+            checks.Error(
+                "正式環境沒有設 FIELD_ENCRYPTION_KEYS（個資欄位加密金鑰）",
+                hint="設一把長亂數字串；從預設金鑰搬過來時先設「新金鑰,@secret_key」再跑 rotate_field_keys。",
+                id="backoffice.E014",
+            )
+        )
+    if not getattr(settings, "FIELD_HASH_KEY", ""):
+        problems.append(
+            checks.Error(
+                "正式環境沒有設 FIELD_HASH_KEY（手機雜湊金鑰）",
+                hint="設一把和加密金鑰不同的長亂數字串，設好後跑 rotate_field_keys --rehash。",
+                id="backoffice.E015",
+            )
+        )
+    return problems

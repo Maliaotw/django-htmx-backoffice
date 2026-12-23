@@ -106,6 +106,28 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
 - 強制啟用：`TWO_FACTOR_REQUIRED` 列出的入口（例如 `superadmin`），沒啟用的人登入後只能進個人資料頁和登出。
   **示範站（`DEMO_MODE`）一律不強制**，一鍵登入也不走密碼和驗證碼，訪客不會被擋住；每日重置會清掉訪客幫示範帳號開的雙重驗證。
 - 為什麼不用簡訊：有 SIM 卡被盜轉的風險，也要花錢。
+## 個資欄位加密
+
+手機和地址在資料庫裡存密文（`Customer.phone`、`Customer.address`、`Order.recipient_phone`、`Order.shipping_address`）。
+資料庫備份外流、或有人直接連資料庫，看到的都是 `fe1:gAAAA…`。
+
+- **只加密指定的欄位**：在 model 上把欄位宣告成 `EncryptedCharField`（`foundation/core/fields.py`），就這樣標記。
+  寫入資料庫前加密（`get_prep_value`）、讀出時解密（`from_db_value`），view、service、序列化器拿到的都是明文，不用改。
+  `crypto.encrypted_fields()` 從所有 model 找出加密欄位，金鑰輪替和測試都依這份清單；新增加密欄位時 `test_field_encryption.py` 的清單要一起改。
+- **演算法**：Fernet（AES-128-CBC 加 HMAC-SHA256，每次加密有隨機 IV），同一支手機每次的密文都不同，看不出兩位客戶手機一樣。
+  `fe1:` 前綴分得出密文和加密上線前留下的明文：舊明文照樣讀得出來，遷移或輪替時補加密。
+- **不能直接查**：密文不能比對也不能模糊搜尋，對加密欄位下 `filter(phone=...)`、`phone__icontains` 會直接丟 `FieldError`，
+  只允許 `isnull` 和「等於空字串」（有沒有填）。要用手機找人時查 `phone_hash`：手機只留數字後的 HMAC-SHA256（blind index），
+  存檔時自動算（`bulk_create` 也會）。後台客戶列表輸入完整手機（至少 8 個數字）就用它比對，取代原本的模糊搜尋；手機末三碼這種部分搜尋做不到，這是加密的代價。
+- **金鑰**：`FIELD_ENCRYPTION_KEYS`（逗號分隔）第一把加密、每一把都能解密（`MultiFernet`）。雜湊金鑰 `FIELD_HASH_KEY` 另外一把：
+  拿到雜湊金鑰的人只能確認「某支手機在不在」，解不開地址。兩個都沒設時由 `SECRET_KEY` 導出（本機、示範站），
+  正式環境沒設會被 system check（`backoffice.E014`、`E015`）擋下。
+- **輪替**：新金鑰放第一位部署 → `manage.py rotate_field_keys` 分批（每批 500 列）重新加密 → `--check` 顯示 0 → 拿掉舊金鑰。
+  從預設金鑰搬到正式金鑰時設 `新金鑰,@secret_key`（`@secret_key` 代表 `SECRET_KEY` 導出的那把）。換雜湊金鑰後跑 `--rehash`。
+- **遷移**：`customers 0003`、`orders 0004` 先把欄位改成 text（密文比明文長），再用原始 SQL 分批加密既有資料、算好 `phone_hash`；
+  反向遷移會解密回明文。遮罩和「顯示全文要權限、寫稽核」的規則不變，加密管的是資料庫這一層，遮罩管的是畫面這一層。
+- **沒做的**：Email 不加密（登入、通知要用它查人），姓名不加密（列表要能搜尋、排序）；沒有接 KMS（金鑰放環境變數，正式環境可以換成 KMS 的資料金鑰）。
+
 ## 角色與部門範圍
 
 `Role` 有三種資料範圍（`Role.Scope`）：

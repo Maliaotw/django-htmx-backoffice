@@ -3,6 +3,7 @@
 from django.db import models
 from django.utils import timezone
 
+from backoffice.foundation.core.fields import EncryptedCharField
 from backoffice.foundation.core.models import TimeStampedModel
 
 
@@ -47,8 +48,8 @@ class Order(TimeStampedModel):
     shipping_fee = models.DecimalField("運費", max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField("總計", max_digits=12, decimal_places=2, default=0)
     recipient_name = models.CharField("收件人", max_length=100, blank=True)
-    recipient_phone = models.CharField("收件電話", max_length=20, blank=True)
-    shipping_address = models.CharField("收件地址", max_length=200, blank=True)
+    recipient_phone = EncryptedCharField("收件電話", max_length=20, blank=True)
+    shipping_address = EncryptedCharField("收件地址", max_length=200, blank=True)
     placed_at = models.DateTimeField("下單時間", default=timezone.now, db_index=True)
     paid_at = models.DateTimeField("付款時間", null=True, blank=True)
     shipped_at = models.DateTimeField("出貨時間", null=True, blank=True)

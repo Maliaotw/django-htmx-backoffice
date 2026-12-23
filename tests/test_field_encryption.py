@@ -73,8 +73,9 @@ def test_hash_follows_updates_and_bulk_create(customer):
 
 
 def test_order_recipient_fields_are_encrypted(demo, shop):
-    order = Order.objects.exclude(recipient_phone="").first()
-    assert order is not None
+    order = Order.objects.first()
+    order.recipient_phone, order.shipping_address = PHONE, ADDRESS
+    order.save(update_fields=["recipient_phone", "shipping_address"])
     assert _raw(Order, order.pk, "recipient_phone").startswith("fe1:")
     assert _raw(Order, order.pk, "shipping_address").startswith("fe1:")
     assert "fe1:" not in Order.objects.get(pk=order.pk).shipping_address
@@ -89,15 +90,13 @@ def test_rows_written_before_encryption_still_read_and_get_encrypted_on_rotation
 
 
 def test_key_rotation(customer, settings):
-    settings.FIELD_ENCRYPTION_KEYS = ["new-key-2027", *settings.FIELD_ENCRYPTION_KEYS]
-    crypto.reset()
+    settings.FIELD_ENCRYPTION_KEYS = ["new-key-2027", "@secret_key"]  # 新金鑰放第一位，舊的（預設）留著解密
     assert Customer.objects.get(pk=customer.pk).phone == PHONE  # 舊金鑰加密的還讀得出來
     out = call_command("rotate_field_keys", "--check", verbosity=0)
     assert out.startswith("2 ")  # 手機和地址兩個值還是舊金鑰
     call_command("rotate_field_keys", verbosity=0)
     assert call_command("rotate_field_keys", "--check", verbosity=0).startswith("0 ")
     settings.FIELD_ENCRYPTION_KEYS = ["new-key-2027"]  # 拿掉舊金鑰也讀得出來
-    crypto.reset()
     assert Customer.objects.get(pk=customer.pk).address == ADDRESS
 
 
@@ -127,3 +126,13 @@ def test_console_search_by_full_phone_uses_the_hash(demo, shop):
     r = c.get("/console/customers/", {"q": customer.phone.replace("-", "")})
     assert r.status_code == 200
     assert customer.number in r.content.decode()
+
+
+def test_production_must_set_its_own_keys(settings):
+    from backoffice.foundation.core.checks import check_field_encryption_keys
+
+    settings.ENVIRONMENT = "prod"
+    settings.FIELD_ENCRYPTION_KEYS, settings.FIELD_HASH_KEY = [], ""
+    assert {e.id for e in check_field_encryption_keys()} == {"backoffice.E014", "backoffice.E015"}
+    settings.FIELD_ENCRYPTION_KEYS, settings.FIELD_HASH_KEY = ["k-2027"], "h-2027"
+    assert check_field_encryption_keys() == []

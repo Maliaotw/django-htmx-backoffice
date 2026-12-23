@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from django.db.models import Avg, Count, QuerySet
+from django.db.models import Avg, Count, Q, QuerySet
 
 from backoffice.foundation.accounts.permissions import has_perm
+from backoffice.foundation.core import crypto
 
 from . import pii, segments
 from .models import Customer, Interaction, SegmentRun, SegmentSnapshot
@@ -12,6 +13,13 @@ from .models import Customer, Interaction, SegmentRun, SegmentSnapshot
 
 def customers() -> QuerySet[Customer]:
     return Customer.objects.all()
+
+
+def phone_match(q: str) -> Q | None:
+    """手機加密後只能用雜湊比對完整號碼：輸入看起來是手機（至少 8 個數字）才回條件。"""
+    if len(crypto.normalize_phone(q)) < 8:
+        return None
+    return Q(phone_hash=crypto.blind_index(q))
 
 
 def for_user_account(user) -> Customer | None:

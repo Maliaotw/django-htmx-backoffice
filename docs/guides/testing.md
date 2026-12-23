@@ -80,6 +80,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_aftersales.py` | 14 | 售後工單的 service：建立、AI 建議、審核、分派、核准、結案、範圍與版本 |
 | `test_api.py` | 17 | REST API：認證、權限、範圍、ETag、冪等、分頁、限流、個資稽核、死結回 409，以及 OpenAPI 與權限的對照 |
 | `test_api_deprecation.py` | 5 | API 棄用：Deprecation／Sunset／Link 標頭、只標一個動作、下線後 410、OpenAPI 標 deprecated、預告不到 180 天 system check 擋下 |
+| `test_field_encryption.py` | 11 | 個資欄位加密：資料庫存密文、讀出是明文、同值密文不同、加密欄位不能直接查改查雜湊、改手機和批次建立會更新雜湊、訂單收件資料加密、舊明文讀得出來、金鑰輪替、加密欄位清單、API 照樣遮罩、後台用完整手機搜尋、正式環境沒設金鑰被擋 |
 | `test_concurrency.py` | 3 | 並發控制（真的 Postgres、多條連線）：20 個請求搶最後一件庫存只成立 1 張、庫存層 20 個預留只成功 1 個、反向品項順序預留不死結；見[並發控制](../architecture/concurrency.md) |
 | `test_architecture.py` | 3 | import-linter 合約在真的程式上成立，而且一次違規 import 會被擋下 |
 | `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
