@@ -142,6 +142,11 @@ SESSION_COOKIE_SAMESITE = "Lax"
 TWO_FACTOR_REQUIRED = {x for x in os.environ.get("TWO_FACTOR_REQUIRED", "").split(",") if x.strip()}
 # 加密 TOTP 密鑰的 Fernet 金鑰；沒設就由 SECRET_KEY 導出（換 SECRET_KEY 會讓已啟用的雙重驗證失效）
 TWO_FACTOR_KEY = os.environ.get("TWO_FACTOR_KEY", "")
+# 個資欄位加密（foundation/core/crypto.py）：逗號分隔，第一把用來加密，每一把都能解密；輪替時新金鑰放第一位
+# 再跑 manage.py rotate_field_keys。沒設就由 SECRET_KEY 導出（正式環境會被 system check 擋下）。
+FIELD_ENCRYPTION_KEYS = [k for k in os.environ.get("FIELD_ENCRYPTION_KEYS", "").split(",") if k.strip()]
+# 手機雜湊（HMAC）的金鑰，和加密金鑰分開；換了要重算所有 phone_hash（rotate_field_keys --rehash）
+FIELD_HASH_KEY = os.environ.get("FIELD_HASH_KEY", "")
 # 閒置多久自動登出（秒），依入口；沒列的入口只看 SESSION_COOKIE_AGE（預設 2 週）
 SESSION_IDLE_TIMEOUT = {"console": 8 * 60 * 60, "superadmin": 60 * 60}
 
