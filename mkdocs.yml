@@ -169,7 +169,9 @@ nav:
       - 測試: guides/testing.md
       - 寫文件: guides/writing-docs.md
       - AI 代理工作流: guides/agent-workflow.md
-  - API: api/index.md
+  - API:
+      - api/index.md
+      - 版本與棄用規則: api/versioning.md
   - 部署: deployment/index.md
   - 決策紀錄:
       - adr/index.md

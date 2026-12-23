@@ -5,6 +5,7 @@ from drf_spectacular.openapi import AutoSchema
 
 from backoffice.foundation.core.registry import LOGIN, PUBLIC
 
+from . import deprecation
 from .permissions import required_perm
 
 
@@ -15,6 +16,13 @@ class BackofficeAutoSchema(AutoSchema):
             return None
         code = required_perm(self.view)
         operation["x-permission"] = {LOGIN: "authenticated", PUBLIC: "public"}.get(code, code)
+        action = getattr(self.view, "action", None) or self.method.lower()
+        dep = deprecation.for_view(type(self.view), action)
+        if dep is not None:
+            operation["deprecated"] = True
+            operation["x-sunset"] = dep.sunset.isoformat()
+            if dep.successor:
+                operation["x-successor"] = dep.successor
         return operation
 
     def get_tags(self):
