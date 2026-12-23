@@ -35,8 +35,10 @@ CAPTION_JS = """(text) => {
       'max-width:88%;padding:10px 18px;border-radius:12px;background:rgba(20,24,28,.86);color:#fff;' +
       'font:500 20px/1.5 system-ui,"Noto Sans TC",sans-serif;text-align:center;pointer-events:none;' +
       'box-shadow:0 6px 24px rgba(0,0,0,.25)';
-    document.body.appendChild(el);
   }
+  // 開著的 <dialog> 在最上層，字幕要放進去才不會被蓋住
+  const parent = document.querySelector('dialog[open]') || document.body;
+  if (el.parentElement !== parent) parent.appendChild(el);
   el.textContent = text;
 }"""
 

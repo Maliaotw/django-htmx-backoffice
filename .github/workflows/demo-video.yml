@@ -37,7 +37,7 @@ jobs:
       - name: 錄影
         env:
           E2E_BASE_URL: http://localhost:8000
-        run: uv run python scripts/demo_video.py --out docs/assets/demo
+        run: uv run python scripts/demo_video.py --out docs/assets/demo --pause 1.6
       - name: 留一份在 artifact（方便直接下載）
         uses: actions/upload-artifact@v4
         with:
