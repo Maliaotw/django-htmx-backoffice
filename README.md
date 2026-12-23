@@ -28,6 +28,10 @@ Django + htmx 的後台模板，示範情境是一家虛構的台灣網路商店
 
 ## 3 分鐘看重點
 
+[![3 分鐘操作影片（沒有旁白，有字幕）](docs/assets/demo/demo-poster.jpg)](docs/assets/demo/demo.mp4)
+
+點圖看影片（3 分鐘、有字幕）。影片由 [`scripts/demo_video.py`](scripts/demo_video.py) 照劇本自動錄製，改了劇本的 PR 會自動重錄。
+
 頁首的「示範：角色」按鈕可以隨時換成另一個示範角色，不用登出。
 
 1. **前台申請換貨**：用「顧客」一鍵登入 → 我的訂單 → 申請售後 → 選品項、說明、送出。

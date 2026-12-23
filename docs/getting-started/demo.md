@@ -204,3 +204,16 @@ curl -H "Authorization: Bearer $TOKEN" https://django-htmx-backoffice.onrender.c
 
 `aftersales.ticket.edit` 除了採納 AI 建議，也涵蓋修改分類、轉待顧客回覆與送主管核准（見 `backoffice/domain/aftersales/registry.py`
 的說明），所以這把權杖可以做這些動作。API 的規則見 [api.md](../api/index.md)。
+
+## 操作影片
+
+repo 裡有一支約 3 分鐘、沒有旁白、畫面下方有字幕的操作影片（`docs/assets/demo/demo.mp4`），README 首頁有連結。
+影片由 `scripts/demo_video.py` 照劇本自動錄：用 Playwright 開真的瀏覽器點過示範資料，再用 ffmpeg 轉成 mp4。
+改了劇本的 PR 會由「示範影片」workflow 自動重錄，並把新影片 commit 回那個分支；本機要錄的話：
+
+```bash
+docker compose up -d --wait
+E2E_BASE_URL=http://localhost:8000 uv run python scripts/demo_video.py --out docs/assets/demo
+```
+
+想配旁白，可以拿這支當底片另外錄音再合成；劇本每一段的字幕就是旁白稿。
