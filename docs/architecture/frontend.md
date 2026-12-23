@@ -118,9 +118,10 @@ class StaffEditView(ModalFormView):
         return get_object_or_404(_staff(self.request.user), pk=self.kwargs["pk"])
 ```
 
-觸發按鈕寫 `hx-get="..." hx-target="#modal-content"`。`app.js` 在 `htmx:afterSwap` 目標是 `modal-content` 時呼叫 `showModal()`，焦點移到第一個 `aria-invalid=true` 的欄位或第一個輸入框；Modal 關閉時把焦點還給觸發的元素。
+觸發按鈕寫 `hx-get="..." hx-target="#modal-content"`。`app.js` 在 `htmx:afterSwap` 目標是 `modal-content` 時呼叫 `showModal()`，有錯誤欄位就把焦點移到第一個 `aria-invalid=true` 的欄位，沒有才是第一個輸入框；Modal 關閉時把焦點還給觸發的元素。
 
-表單類別加上 `shared/forms.py` 的 `StyledFormMixin`，自動給 widget 加 DaisyUI 的 class（`input`、`select`、`textarea`、`checkbox`）、`aria-describedby`，驗證後在有錯的欄位加 `aria-invalid="true"`。
+表單類別加上 `shared/forms.py` 的 `StyledFormMixin`，自動給 widget 加 DaisyUI 的 class（`input`、`select`、`textarea`、`checkbox`）、`aria-describedby`，驗證後在有錯的欄位加 `aria-invalid="true"`。錯誤欄位的 `aria-describedby` 會加上錯誤訊息的 id（`id_<欄位>_error`，和 `cotton/field.html` 一致），聚焦時螢幕閱讀器連錯誤一起念。
+頁面上的表單送出失敗（htmx 回 422，或整頁重新顯示）時，`app.js` 的 `focusFirstError()` 把畫面捲到第一個錯誤欄位並給它焦點，Modal 裡和頁面上用同一個函式。
 
 ## 載入提示
 

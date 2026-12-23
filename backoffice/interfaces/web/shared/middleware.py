@@ -1,8 +1,11 @@
 """把權限不足與身分不符轉成 403 頁（寫出缺哪個碼）；htmx 請求改回 Toast，不整頁出錯。"""
 
+from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
+from django.http import HttpResponse
 from django.shortcuts import render
 
-from backoffice.foundation.accounts.exceptions import MissingPermission, WrongIdentity
+from backoffice.foundation.accounts.exceptions import DemoReadOnly, MissingPermission, WrongIdentity
 from backoffice.foundation.core.exceptions import DomainError
 
 from .htmx import is_htmx, no_content, toast, trigger
@@ -16,6 +19,23 @@ class HtmxErrorMiddleware:
         return self.get_response(request)
 
     def process_exception(self, request, exception):
+        if settings.DEMO_MODE and isinstance(exception, ObjectDoesNotExist):
+            # 示範資料重置時整批換掉：讀到一半的頁面會找不到剛剛還在的資料。這是預期中的，不是 500
+            from backoffice.integration.demo.reset import reset_in_progress
+
+            if reset_in_progress():
+                message = "示範資料正在重置，大約 1 分鐘後重新整理就好"
+                if is_htmx(request):
+                    response = trigger(HttpResponse(status=503), {"toast": toast(message, "warning")})
+                else:
+                    response = render(request, "errors/demo_resetting.html", {"message": message}, status=503)
+                response["Retry-After"] = "30"
+                return response
+        if isinstance(exception, DemoReadOnly):
+            # 示範站唯讀：不是權限不夠，所以 htmx 只跳說明 Toast、畫面不換；整頁請求用 403 頁寫原因
+            if is_htmx(request):
+                return trigger(no_content(), {"toast": toast(str(exception), "warning")})
+            return render(request, "errors/403.html", {"code": "", "message": str(exception)}, status=403)
         if isinstance(exception, MissingPermission | WrongIdentity):
             code = getattr(exception, "code", "")
             message = f"缺少權限碼 {code}" if code else str(exception)

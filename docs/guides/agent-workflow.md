@@ -72,8 +72,13 @@ audience: developer
 建議選 `medium — high reasoning` 或 `small — medium reasoning`；預設的審查小組會派一席 Fable，用量很大，可以在設定裡拿掉。
 
 **pyright。** `pyright-lsp` 需要 `pyright-langserver`，已經放在 dev 依賴（`uv sync` 就有），型別資訊來自 `django-types`。
-設定在 `pyrightconfig.json`（basic 模式，排除 migration）。目前還有不少 Django 動態屬性造成的錯誤，所以 CI 先不擋，
-只當寫碼時的即時提示；要看全部可以跑 `uv run pyright`。
+設定在 `pyrightconfig.json`（basic 模式，排除 migration）。既有的錯誤記在 `pyright-baseline.json`（「檔案 × 規則」的錯誤數），
+CI 的 `scripts/pyright_check.py` 只擋新增：任何檔案、任何規則的錯誤數比基準多就失敗，並列出新錯誤的位置。修掉一批後跑
+`uv run python scripts/pyright_check.py --update` 把基準調低。
+
+2026-12-23 從 484 個錯誤開始：API 層 155 個大多是 DRF 沒有型別、`validated_data` 被推成 `empty | None`，
+統一經過 `interfaces/api/v1/base.py` 的 `cleaned()` 後清到 0；目前剩 347 個，281 個在測試、66 個在產品程式
+（多半是 `django-types` 對 TextChoices 與 DecimalField 預設值的嚴格判斷）。
 
 常用指令：`/pstack:poteto-mode`（依任務挑流程）、`/pstack:architect`、`/pstack:interrogate`（審目前分支的 diff）、
 `/pstack:how`、`/pstack:why`、`/django-reviewer:django-reviewer`。先用唯讀問題試：`/pstack:poteto-mode 這個專案的測試指令怎麼跑？不要改任何檔案。`

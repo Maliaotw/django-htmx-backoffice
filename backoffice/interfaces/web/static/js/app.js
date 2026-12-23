@@ -35,6 +35,19 @@
   }
 
   var lastTrigger = null;
+  // 第一個標了 aria-invalid 的欄位：捲到畫面中間並給焦點；欄位的 aria-describedby 指向錯誤訊息，螢幕閱讀器會念出來
+  function focusFirstError(root) {
+    if (!root || !root.querySelectorAll) return false;
+    var fields = root.querySelectorAll('[aria-invalid="true"]');
+    for (var i = 0; i < fields.length; i++) {
+      var el = fields[i];
+      if (el.disabled || el.offsetParent === null) continue;
+      el.scrollIntoView({ block: "center" });
+      el.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
+  }
   document.addEventListener("DOMContentLoaded", function () {
     var body = document.body;
     body.addEventListener("toast", function (e) { toast(e.detail); });
@@ -55,10 +68,19 @@
       if (e.detail.target && e.detail.target.id === "modal-content") {
         var m = document.getElementById("modal");
         if (!m.open) m.showModal();
-        var first = m.querySelector("[aria-invalid=true], input, select, textarea");
-        if (first) first.focus();
+        // 有錯就跳到第一個錯誤欄位；沒有錯才是第一個欄位（querySelector 的逗號是「文件順序第一個」，不是優先序）
+        if (!focusFirstError(m)) {
+          var first = m.querySelector("input:not([type=hidden]), select, textarea");
+          if (first) first.focus();
+        }
+        return;
       }
+      // 頁面上的表單送出失敗（422）：焦點跳到第一個錯誤欄位。outerHTML 換掉的 target 已經不在頁面上，
+      // 所以從 main 找；頁面上只有剛送出的那個表單帶著錯誤
+      if (xhr && xhr.status === 422) focusFirstError(document.querySelector("main") || body);
     });
+    // 整頁送出失敗、帶著錯誤重新顯示時也一樣
+    focusFirstError(document.querySelector("main") || body);
     var modal = document.getElementById("modal");
     if (modal) modal.addEventListener("close", function () {
       // 關閉後把焦點還給觸發按鈕
@@ -137,6 +159,7 @@
   }
 
   window.bo = {
+    focusFirstError: focusFirstError,
     chart: function (el, option) {
       if (!window.echarts) return;
       var dark = document.documentElement.dataset.theme === "shop-dark";

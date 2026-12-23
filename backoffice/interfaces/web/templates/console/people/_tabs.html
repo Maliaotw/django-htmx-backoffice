@@ -3,3 +3,4 @@
   <a role="tab" class="tab {% if tab == 'departments' %}tab-active{% endif %}" href="{% url 'console:people:departments' %}" {% if tab == 'departments' %}aria-selected="true"{% endif %}>部門</a>
   <a role="tab" class="tab {% if tab == 'roles' %}tab-active{% endif %}" href="{% url 'console:people:roles' %}" {% if tab == 'roles' %}aria-selected="true"{% endif %}>角色</a>
 </div>
+{% if demo_readonly %}<c-demo-readonly-notice />{% endif %}

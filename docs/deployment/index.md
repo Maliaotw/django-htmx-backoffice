@@ -76,6 +76,7 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 | `SECRET_KEY` | `generateValue: true` | Render 產生 |
 | `ENVIRONMENT` | `demo` | 公開示範站；註冊每日重置排程 |
 | `DEMO_MODE` | `"1"` | 一鍵登入，開機時灌示範資料 |
+| `DEMO_READONLY` | 不設（跟著 `DEMO_MODE`） | 公開示範站唯讀：功能開關、系統設定、角色與人員只能看 |
 | `ALLOWED_HOSTS` | `.onrender.com` | |
 | `CSRF_TRUSTED_ORIGINS` | `https://*.onrender.com` | |
 | `DB_CONN_MAX_AGE` | `"0"` | 每個請求重新連線 |
@@ -125,6 +126,10 @@ worker 關掉 gossip、mingle、heartbeat（見[任務中心的佇列](../archit
 ### `DEMO_MODE` 與 `ENVIRONMENT`
 
 - `DEMO_MODE` 決定登入頁要不要顯示一鍵登入、`entrypoint.sh` 開機時要不要灌資料，以及 `/console/api/` 要不要顯示公開權杖。
+- `DEMO_READONLY`（預設跟著 `DEMO_MODE`）開著時，`authorize()` 對 `sysconfig.setting.edit`、`accounts.role.edit`、
+  `accounts.user.edit` 丟 `DemoReadOnly`：這三個碼改的是所有訪客共用的設定，一個訪客關掉功能，下一位看到的就是壞掉的站。
+  畫面跳說明 Toast（整頁請求回 403 頁），API 回 `demo_read_only`；業務操作與「重置示範資料」不受影響。
+  `docker-compose.yml` 設 `DEMO_READONLY=0`，本機與 CI 的 e2e 照樣能改設定。
 - `ENVIRONMENT=prod` 時：`seed_demo` 丟 `CommandError`，`backoffice/integration/demo/reset.py` 的 `_check_env` 丟 `NotAllowed`，
   system check `backoffice.E004` 擋下開著的 `DEMO_MODE`，API 文件頁改成要登入。
 - 只有 `ENVIRONMENT=demo` 時 `backoffice/integration/demo/tasks.py` 才把 `reset_demo` 註冊成週期任務。
@@ -156,6 +161,9 @@ worker 關掉 gossip、mingle、heartbeat（見[任務中心的佇列](../archit
 
 - 網站閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右（`README.md`）。
 - 網站休眠時背景任務也會停（`docker/entrypoint.sh` 的 `all-in-one` 註解），所以清晨 4 點的重置可能錯過。
+- 重置示範資料是一個大交易，提交的那一刻舊資料整批換掉：正在讀舊網址的頁面會找不到資料。重置期間與完成後 90 秒內，
+  `HtmxErrorMiddleware` 把這種 `ObjectDoesNotExist` 改回 503 說明頁「示範資料正在重置」（`Retry-After: 30`，頁面自己重新整理），
+  其他時候照常是 500 並進錯誤紀錄。旗標是快取的 `bo:demo:resetting`（`integration/demo/reset.py` 的 `reset_in_progress()`）。
   補救方式是開機時的 `seed_demo --if-stale 20`：資料超過 20 小時就重灌（系統設定 `demo.reset_hour` 的說明也寫了這點）。
 - 記憶體有限（免費網站服務 512 MB，超過會被 Render 整個重啟）：容器裡有 gunicorn、Celery worker（含 beat）與 ai-svc。
   一次匯入的列數上限 `dataio.import_max_rows` 預設 500（說明寫「免費主機的記憶體有限」）。見下方「記憶體預算」。

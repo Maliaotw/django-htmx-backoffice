@@ -6,7 +6,7 @@ from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.response import Response
 
-from backoffice.foundation.accounts.exceptions import MissingPermission, WrongIdentity
+from backoffice.foundation.accounts.exceptions import DemoReadOnly, MissingPermission, WrongIdentity
 from backoffice.foundation.core import context
 from backoffice.foundation.core.exceptions import DomainError, InvalidTransition, StaleVersion
 
@@ -79,6 +79,8 @@ def _flatten(errors, prefix="") -> list[dict]:
 def handler(exc, ctx):
     if isinstance(exc, exceptions.ValidationError):
         return problem(422, "validation_error", "欄位驗證失敗", errors=_flatten(exc.detail))
+    if isinstance(exc, DemoReadOnly):
+        return problem(403, "demo_read_only", "示範站唯讀", str(exc), permission=exc.code)
     if isinstance(exc, MissingPermission):
         return problem(403, "permission_denied", "缺少權限", str(exc), missing_permission=exc.code)
     if isinstance(exc, WrongIdentity):
@@ -110,7 +112,8 @@ def handler(exc, ctx):
         response["Retry-After"] = "1"
         return response
     if isinstance(exc, exceptions.APIException):
-        code = exc.get_codes() if isinstance(exc.get_codes(), str) else exc.default_code
+        codes = exc.get_codes()
+        code = codes if isinstance(codes, str) else exc.default_code
         return problem(exc.status_code, code, str(exc.default_detail), str(exc.detail))
     return None
 

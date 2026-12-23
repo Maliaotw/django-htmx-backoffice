@@ -47,13 +47,14 @@ Django／DRF／Celery／migration 的寫法參考 `django-expert`、`cdrf-expert
 ```sh
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                                   # 分層規則
+uv run python scripts/pyright_check.py                # 型別檢查只擋新增；修掉一批後加 --update 調低基準
 uv run python manage.py check --fail-level WARNING    # view 都宣告權限碼等
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py permissions_lock --check
 uv run python manage.py spectacular --format openapi-json --validate --fail-on-warn --file /tmp/openapi.json && diff -u docs/openapi.json /tmp/openapi.json
 uv run python manage.py docs_catalog --check
 uv run --group docs mkdocs build --strict             # 新畫面要有文件頁，覆蓋率不能掉
-uv run pytest                                         # 單元與整合測試（需要 Postgres）
+uv run pytest --cov                                   # 單元與整合測試（需要 Postgres），覆蓋率不能低於 fail_under
 uv run pytest tests/e2e                               # 真的瀏覽器，桌面與手機（需要 E2E_BASE_URL）
 ```
 
