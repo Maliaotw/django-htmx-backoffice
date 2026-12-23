@@ -41,6 +41,7 @@ dev = [
     "pytest-playwright>=0.10.0",
     "pyright>=1.1.400",
     "django-types>=0.25.0",
+    "pytest-cov>=6.0",
 ]
 docs = [
     "mkdocs-material>=9.6,<10",
@@ -54,6 +55,19 @@ DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+
+# 覆蓋率：CI 的 pytest 加 --cov 時才量（本機平常跑測試不受影響）
+[tool.coverage.run]
+source = ["backoffice", "ai_svc", "ai_contracts"]
+branch = true
+omit = ["*/migrations/*", "*/management/commands/*", "*/tests/*"]
+
+[tool.coverage.report]
+# 2026-12-23 量到 90%（含分支）；低於 88% CI 失敗，只升不降
+fail_under = 88
+skip_covered = true
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]
 
 [tool.ruff]
 line-length = 110

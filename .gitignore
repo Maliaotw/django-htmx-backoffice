@@ -14,3 +14,7 @@ celerybeat-schedule*
 .DS_Store
 site/
 var/
+
+.coverage
+coverage.xml
+htmlcov/

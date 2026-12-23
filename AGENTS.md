@@ -53,7 +53,7 @@ uv run python manage.py permissions_lock --check
 uv run python manage.py spectacular --format openapi-json --validate --fail-on-warn --file /tmp/openapi.json && diff -u docs/openapi.json /tmp/openapi.json
 uv run python manage.py docs_catalog --check
 uv run --group docs mkdocs build --strict             # 新畫面要有文件頁，覆蓋率不能掉
-uv run pytest                                         # 單元與整合測試（需要 Postgres）
+uv run pytest --cov                                   # 單元與整合測試（需要 Postgres），覆蓋率不能低於 fail_under
 uv run pytest tests/e2e                               # 真的瀏覽器，桌面與手機（需要 E2E_BASE_URL）
 ```
 
