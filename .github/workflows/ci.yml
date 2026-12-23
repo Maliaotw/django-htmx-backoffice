@@ -121,6 +121,8 @@ jobs:
           # 最吃記憶體的情境：店長一邊瀏覽，超管一邊手動重置示範資料（重置在 Celery 裡重灌全部資料）
           probe=0
           python3 scripts/memory_probe.py http://localhost:8001 --seconds 60 || probe=$?
+          # 有 500 時把容器裡的錯誤堆疊印出來，不然只看得到次數
+          if [ "$probe" != 0 ]; then docker logs all-in-one 2>&1 | grep -B3 -A40 -E "Internal Server Error|Traceback" | tail -200 || true; fi
           for i in $(seq 1 60); do docker logs all-in-one 2>&1 | grep -q "demo.reset.*succeeded" && break; sleep 3; done
           docker logs all-in-one 2>&1 | grep -E "demo.reset\[|SIGKILL|signal 9|WorkerLostError|Booting worker" | tail -20
           docker exec all-in-one python scripts/process_memory.py --fail-on-oom
