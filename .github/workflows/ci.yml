@@ -39,6 +39,8 @@ jobs:
       - run: uv sync --frozen
       - name: Ruff（風格與常見錯誤）
         run: uv run ruff check . && uv run ruff format --check .
+      - name: 型別檢查（pyright，既有錯誤記在 pyright-baseline.json，只擋新增）
+        run: uv run python scripts/pyright_check.py
       - name: import-linter（分層規則）
         run: uv run lint-imports
       - name: Django system checks（view 都宣告了權限碼、碼都存在、正式環境沒開示範登入）

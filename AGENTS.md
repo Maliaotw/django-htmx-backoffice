@@ -47,6 +47,7 @@ Django／DRF／Celery／migration 的寫法參考 `django-expert`、`cdrf-expert
 ```sh
 uv run ruff check . && uv run ruff format --check .
 uv run lint-imports                                   # 分層規則
+uv run python scripts/pyright_check.py                # 型別檢查只擋新增；修掉一批後加 --update 調低基準
 uv run python manage.py check --fail-level WARNING    # view 都宣告權限碼等
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py permissions_lock --check

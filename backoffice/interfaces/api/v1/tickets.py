@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import cast
 
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -26,7 +27,7 @@ from backoffice.foundation.accounts.models import User
 
 from ..common import IDEMPOTENCY_KEY, IF_MATCH, RefSerializer, expected_version, idempotent, with_etag
 from ..pagination import Cursor
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 
 SORTS = {
     "created_at": "created_at",
@@ -96,9 +97,8 @@ class TicketOut(serializers.ModelSerializer):
         ]
 
     def get_sla(self, t) -> dict:
-        return SlaOut(
-            {"first_response_due": t.first_response_due, "resolve_due": t.resolve_due, "overdue": t.overdue}
-        ).data
+        sla = {"first_response_due": t.first_response_due, "resolve_due": t.resolve_due, "overdue": t.overdue}
+        return cast(dict, SlaOut(sla).data)
 
     def get_ai_suggestion_status(self, t) -> str:
         ai = getattr(t, "ai", None)
@@ -309,7 +309,7 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         def compute():
             data = TicketCreateIn(data=request.data)
             data.is_valid(raise_exception=True)
-            d = data.validated_data
+            d = cleaned(data)
             order = get_object_or_404(Order.objects.select_related("customer", "shipment"), pk=d["order_id"])
             lines = []
             for line in d["lines"]:
@@ -346,7 +346,7 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         ticket = self.get_object()
         body = TicketPatchIn(data=request.data)
         body.is_valid(raise_exception=True)
-        values = dict(body.validated_data)
+        values = dict(cleaned(body))
         if "department_id" in values:
             values["department"] = str(values.pop("department_id"))
         services.update_classification(
@@ -366,14 +366,14 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         ticket = self.get_object()
         body = AssignIn(data=request.data)
         body.is_valid(raise_exception=True)
-        assignee = User.objects.filter(pk=body.validated_data["assignee_id"], kind=User.Kind.STAFF).first()
+        assignee = User.objects.filter(pk=cleaned(body)["assignee_id"], kind=User.Kind.STAFF).first()
         if assignee is None:
             raise serializers.ValidationError({"assignee_id": ["找不到這位後台人員"]})
         services.assign(
             request.user,
             ticket,
             assignee,
-            note=body.validated_data["note"],
+            note=cleaned(body)["note"],
             expected_version=expected_version(request),
         )
         return self._respond(ticket)
@@ -393,7 +393,7 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         services.request_info(
             request.user,
             ticket,
-            reason=body.validated_data["reason"],
+            reason=cleaned(body)["reason"],
             expected_version=expected_version(request),
         )
         return self._respond(ticket)
@@ -426,7 +426,7 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         services.reject(
             request.user,
             ticket,
-            reason=body.validated_data["reason"],
+            reason=cleaned(body)["reason"],
             expected_version=expected_version(request),
         )
         return self._respond(ticket)
@@ -446,7 +446,7 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         services.close(
             request.user,
             ticket,
-            note=body.validated_data["reason"],
+            note=cleaned(body)["reason"],
             expected_version=expected_version(request),
         )
         return self._respond(ticket)
@@ -475,7 +475,7 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         ticket = self.get_object()
         body = MessageIn(data=request.data)
         body.is_valid(raise_exception=True)
-        d = body.validated_data
+        d = cleaned(body)
         msg = services.add_message(
             request.user, ticket, body=d["body"], visibility=d["visibility"], attachments=d["attachment_ids"]
         )
@@ -533,13 +533,13 @@ class TicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSe
         ticket = self.get_object()
         body = ReviewIn(data=request.data)
         body.is_valid(raise_exception=True)
-        final = dict(body.validated_data.get("final") or {})
+        final = dict(cleaned(body).get("final") or {})
         if "department_id" in final:
             final["department"] = str(final.pop("department_id"))
         services.review_suggestion(
             request.user,
             ticket,
-            decision=body.validated_data["decision"],
+            decision=cleaned(body)["decision"],
             final=final,
             expected_version=expected_version(request, required=False),
         )

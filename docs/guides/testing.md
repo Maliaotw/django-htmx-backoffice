@@ -23,7 +23,7 @@ testpaths = ["tests"]
 addopts = "-q --strict-markers"
 ```
 
-dev 依賴（`[dependency-groups] dev`）有 `pytest`、`pytest-django`、`factory-boy`、`ruff`、`import-linter`、`pytest-playwright`，以及給編輯器與 Claude Code 即時型別檢查用的 `pyright`、`django-types`（CI 不擋）。
+dev 依賴（`[dependency-groups] dev`）有 `pytest`、`pytest-django`、`factory-boy`、`ruff`、`import-linter`、`pytest-playwright`，以及型別檢查用的 `pyright`、`django-types`（CI 只擋新增的錯誤，見「AI 代理工作流」的 pyright 一節）。
 目前的測試沒有用到 factory-boy，測試資料由 `tests/conftest.py` 的輔助函式和 `tests/shop.py` 建立。
 
 ### `config/settings/test.py`

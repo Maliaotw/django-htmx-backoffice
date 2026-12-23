@@ -1,0 +1,198 @@
+{
+  "total": 347,
+  "files": {
+    "backoffice/domain/aftersales/services/__init__.py": {
+      "reportArgumentType": 2
+    },
+    "backoffice/domain/aftersales/tasks.py": {
+      "reportCallIssue": 1
+    },
+    "backoffice/domain/customers/models.py": {
+      "reportCallIssue": 2
+    },
+    "backoffice/domain/customers/selectors.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/domain/customers/services/__init__.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/domain/inventory/models.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/domain/orders/models.py": {
+      "reportArgumentType": 4
+    },
+    "backoffice/domain/orders/services/__init__.py": {
+      "reportArgumentType": 2,
+      "reportCallIssue": 1
+    },
+    "backoffice/domain/pricing/models.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "backoffice/foundation/accounts/middleware.py": {
+      "reportCallIssue": 1
+    },
+    "backoffice/foundation/accounts/models.py": {
+      "reportArgumentType": 1,
+      "reportAssignmentType": 1
+    },
+    "backoffice/foundation/accounts/services/two_factor.py": {
+      "reportPrivateImportUsage": 2
+    },
+    "backoffice/foundation/accounts/services/users.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/integration/crm/overview.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/integration/crm/rfm.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/integration/demo/business.py": {
+      "reportOptionalOperand": 1
+    },
+    "backoffice/integration/flows/handlers.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/integration/reporting/reports.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/interfaces/web/console/pages/customers/views.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/interfaces/web/console/pages/people/views.py": {
+      "reportArgumentType": 2,
+      "reportCallIssue": 1
+    },
+    "backoffice/interfaces/web/console/pages/pricing/views.py": {
+      "reportArgumentType": 2,
+      "reportCallIssue": 1
+    },
+    "backoffice/interfaces/web/console/pages/purchases/views.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/interfaces/web/console/pages/returns/views.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "backoffice/interfaces/web/console/pages/stock/views.py": {
+      "reportArgumentType": 2
+    },
+    "backoffice/interfaces/web/console/pages/stocktakes/views.py": {
+      "reportArgumentType": 2
+    },
+    "backoffice/interfaces/web/console/pages/tickets/views.py": {
+      "reportArgumentType": 3,
+      "reportCallIssue": 3
+    },
+    "backoffice/interfaces/web/portal/views.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "backoffice/interfaces/web/shared/account_views.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "backoffice/interfaces/web/shared/auth_views.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/interfaces/web/shared/docs_views.py": {
+      "reportIndexIssue": 2
+    },
+    "backoffice/interfaces/web/shared/htmx.py": {
+      "reportArgumentType": 1,
+      "reportOptionalCall": 1
+    },
+    "backoffice/interfaces/web/shared/menu.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/interfaces/web/superadmin/views.py": {
+      "reportCallIssue": 1
+    },
+    "backoffice/platform/ai/models.py": {
+      "reportArgumentType": 1
+    },
+    "backoffice/platform/dataio/reports.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "backoffice/platform/tasks/logs/live.py": {
+      "reportAssignmentType": 1,
+      "reportReturnType": 1
+    },
+    "backoffice/platform/tasks/services.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "tests/test_aftersales.py": {
+      "reportOperatorIssue": 1,
+      "reportOptionalOperand": 1
+    },
+    "tests/test_ai_svc.py": {
+      "reportArgumentType": 14,
+      "reportOptionalSubscript": 1
+    },
+    "tests/test_api.py": {
+      "reportIndexIssue": 10,
+      "reportOptionalSubscript": 2
+    },
+    "tests/test_crm.py": {
+      "reportArgumentType": 20,
+      "reportCallIssue": 1
+    },
+    "tests/test_demo_readonly.py": {
+      "reportArgumentType": 16,
+      "reportOptionalSubscript": 2
+    },
+    "tests/test_devices.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "tests/test_docs.py": {
+      "reportArgumentType": 1
+    },
+    "tests/test_inventory.py": {
+      "reportArgumentType": 56,
+      "reportIndexIssue": 2
+    },
+    "tests/test_optimistic_lock.py": {
+      "reportArgumentType": 8,
+      "reportIndexIssue": 2
+    },
+    "tests/test_password_reset.py": {
+      "reportArgumentType": 1,
+      "reportCallIssue": 1
+    },
+    "tests/test_platform_2d.py": {
+      "reportArgumentType": 16,
+      "reportIndexIssue": 1
+    },
+    "tests/test_pricing.py": {
+      "reportArgumentType": 24,
+      "reportIndexIssue": 2
+    },
+    "tests/test_report_ask.py": {
+      "reportIndexIssue": 1
+    },
+    "tests/test_returns.py": {
+      "reportArgumentType": 33
+    },
+    "tests/test_seed.py": {
+      "reportCallIssue": 3,
+      "reportOperatorIssue": 1
+    },
+    "tests/test_task_logs.py": {
+      "reportCallIssue": 1
+    },
+    "tests/test_tasks.py": {
+      "reportCallIssue": 2
+    },
+    "tests/test_two_factor.py": {
+      "reportPrivateImportUsage": 4
+    },
+    "tests/test_web_phase1.py": {
+      "reportArgumentType": 52
+    }
+  }
+}
