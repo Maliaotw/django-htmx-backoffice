@@ -96,7 +96,7 @@ Render 的請求先經過 Cloudflare 再到 Render 的負載平衡，`X-Forwarde
 
 個資欄位加密：`FIELD_ENCRYPTION_KEYS`（逗號分隔，第一把加密、每一把都能解密）和 `FIELD_HASH_KEY`（手機雜湊）各設一把長亂數字串
 （`python -c "import secrets; print(secrets.token_urlsafe(48))"`），兩把不要一樣。正式環境（`ENVIRONMENT=prod`）沒設會被 system check 擋下；
-示範站沒設，由 `SECRET_KEY` 導出。換金鑰的步驟見「架構 → 權限設計 → 個資欄位加密」。
+示範站沒設，由 `SECRET_KEY` 導出。共用同一個資料庫的程序（web、worker、beat、另一個容器）金鑰必須一樣，否則讀到別人寫的資料會解不開。換金鑰的步驟見「架構 → 權限設計 → 個資欄位加密」。
 
 `EMAIL_BACKEND` 沒設，信件（通知、忘記密碼）只印在主控台。示範站刻意不接寄信服務：示範帳號的重設密碼連結直接顯示在畫面上。
 正式環境要真的寄信時，在 `config/settings` 的 `MAILERS["default"]` 換成 SMTP 或寄信服務的 backend 並加上帳號設定，
