@@ -88,6 +88,9 @@ class HtmxListView(RequiredPermMixin, TemplateView):
             cond = Q()
             for f in self.search_fields:
                 cond |= Q(**{f"{f}__icontains": q})
+            extra = self.search_extra(q)
+            if extra is not None:
+                cond |= extra
             qs = qs.filter(cond)
         for flt in self.filters:
             values = [v for v in self.request.GET.getlist(flt.name) if v != ""]
@@ -98,6 +101,10 @@ class HtmxListView(RequiredPermMixin, TemplateView):
             elif values:
                 qs = qs.filter(**{f"{flt.lookup}__in": [flt.coerce(v) for v in values]})
         return qs.order_by(*self.ordering())
+
+    def search_extra(self, q: str) -> Q | None:
+        """額外的搜尋條件（和 search_fields 用 OR 合併），例如加密欄位改查雜湊。"""
+        return None
 
     def ordering(self) -> list[str]:
         sort = self.request.GET.get("sort", self.default_sort)

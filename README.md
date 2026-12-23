@@ -3,7 +3,7 @@
 Django + htmx 的後台模板，示範情境是一家虛構的台灣網路商店「晴木選物」的電商售後。
 這是作品集：重點在分層、權限設計、可重複使用的 htmx 互動模式，以及把耗時工作安全地丟到背景。
 
-目前做到**第 2 期（庫存、退換貨、定價與代客下單、報表與匯入匯出）**。示範站：<https://django-htmx-backoffice.onrender.com/accounts/login/>
+目前做到**第 3 期（客戶關係、AI 服務拆分、手機版）**，之後又加了登入安全、欄位加密和任務執行日誌，細節見[更新紀錄](docs/appendix/changelog.md)。示範站：<https://django-htmx-backoffice.onrender.com/accounts/login/>
 （免費主機，閒置 15 分鐘會休眠，第一次打開要等 1 分鐘左右）。
 
 **說明文件**：示範站的 [/docs/](https://django-htmx-backoffice.onrender.com/docs/)（原稿在 [`docs/`](docs/index.md)）。

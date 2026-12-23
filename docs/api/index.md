@@ -25,6 +25,8 @@ API 寫在 `backoffice/interfaces/api/`，用 Django REST framework 與 drf-spec
 
 `docs/openapi.json` 目前有 75 個操作；`tests/test_api.py` 的 `test_schema_operations_all_have_permissions` 斷言這個數字。
 
+什麼改動可以直接上 v1、怎麼棄用一個端點，見[版本與棄用規則](versioning.md)。
+
 ## 認證
 
 `config/settings/base.py` 的 `REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"]` 依序是：

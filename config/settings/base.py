@@ -68,6 +68,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "backoffice.foundation.accounts.middleware.DeviceSessionMiddleware",
+    "backoffice.foundation.accounts.middleware.TwoFactorRequiredMiddleware",
+    "backoffice.interfaces.api.deprecation.ApiDeprecationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "backoffice.interfaces.web.shared.middleware.HtmxErrorMiddleware",
@@ -135,6 +138,17 @@ LOGIN_URL = "/accounts/login/"
 PASSWORD_RESET_TIMEOUT = 30 * 60  # 忘記密碼的連結 30 分鐘內有效
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+# 雙重驗證：哪些入口一定要啟用（逗號分隔，例如 "superadmin,console"）；示範站（DEMO_MODE）一律不強制
+TWO_FACTOR_REQUIRED = {x for x in os.environ.get("TWO_FACTOR_REQUIRED", "").split(",") if x.strip()}
+# 加密 TOTP 密鑰的 Fernet 金鑰；沒設就由 SECRET_KEY 導出（換 SECRET_KEY 會讓已啟用的雙重驗證失效）
+TWO_FACTOR_KEY = os.environ.get("TWO_FACTOR_KEY", "")
+# 個資欄位加密（foundation/core/crypto.py）：逗號分隔，第一把用來加密，每一把都能解密；輪替時新金鑰放第一位
+# 再跑 manage.py rotate_field_keys。沒設就由 SECRET_KEY 導出（正式環境會被 system check 擋下）。
+FIELD_ENCRYPTION_KEYS = [k for k in os.environ.get("FIELD_ENCRYPTION_KEYS", "").split(",") if k.strip()]
+# 手機雜湊（HMAC）的金鑰，和加密金鑰分開；換了要重算所有 phone_hash（rotate_field_keys --rehash）
+FIELD_HASH_KEY = os.environ.get("FIELD_HASH_KEY", "")
+# 閒置多久自動登出（秒），依入口；沒列的入口只看 SESSION_COOKIE_AGE（預設 2 週）
+SESSION_IDLE_TIMEOUT = {"console": 8 * 60 * 60, "superadmin": 60 * 60}
 
 LANGUAGE_CODE = "zh-hant"
 # ai-svc（FastAPI）的位址。沒設就在同一個程序裡跑假模型（測試與本機預設）。
@@ -212,8 +226,10 @@ LOGGING = {
     "loggers": {"httpx": {"level": "WARNING"}, "httpcore": {"level": "WARNING"}},
 }
 
-# 前面有幾層可信的反向代理（見 backoffice/foundation/core/net.py）。Render 會設 RENDER=true，前面一層。
-TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1" if os.environ.get("RENDER") else "0"))
+# 前面有幾層可信的反向代理（見 backoffice/foundation/core/net.py）。
+# Render（會設 RENDER=true）前面是 Cloudflare 再到 Render 的負載平衡，X-Forwarded-For 是
+# 「用戶端, Cloudflare 節點, 10.x 內網」。client_ip() 先拿掉最右邊的內網位址，再從右數第 2 段。
+TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "2" if os.environ.get("RENDER") else "0"))
 
 REST_FRAMEWORK = {
     "NUM_PROXIES": TRUSTED_PROXY_COUNT or None,

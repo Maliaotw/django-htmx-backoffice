@@ -2,6 +2,7 @@
 
 from rest_framework.throttling import SimpleRateThrottle
 
+from backoffice.foundation.core.net import client_ip
 from backoffice.platform.sysconfig.services import get as setting
 
 SAFE = ("GET", "HEAD", "OPTIONS")
@@ -13,6 +14,10 @@ class _SettingThrottle(SimpleRateThrottle):
 
     def get_rate(self):
         return f"{int(setting(self.setting_key))}/{self.period}"
+
+    def get_ident(self, request):
+        """和登入防護同一套取法（跳過平台內網位址），不用 DRF 的 NUM_PROXIES。"""
+        return client_ip(request) or super().get_ident(request)
 
     def __init__(self):  # 每次請求重讀設定（設定本身有快取）
         self.rate = self.get_rate()

@@ -79,15 +79,18 @@ uv run pytest -k etag              # 依名稱篩選
 | --- | --- | --- |
 | `test_aftersales.py` | 14 | 售後工單的 service：建立、AI 建議、審核、分派、核准、結案、範圍與版本 |
 | `test_api.py` | 17 | REST API：認證、權限、範圍、ETag、冪等、分頁、限流、個資稽核、死結回 409，以及 OpenAPI 與權限的對照 |
+| `test_api_deprecation.py` | 5 | API 棄用：Deprecation／Sunset／Link 標頭、只標一個動作、下線後 410、OpenAPI 標 deprecated、預告不到 180 天 system check 擋下 |
+| `test_field_encryption.py` | 13 | 個資欄位加密：資料庫存密文、讀出是明文、同值密文不同、加密欄位不能直接查改查雜湊、改手機和批次建立會更新雜湊、訂單收件資料加密、舊明文讀得出來、金鑰輪替、加密欄位清單、API 照樣遮罩、後台與 API 用完整手機搜尋、正式環境沒設金鑰被擋、金鑰對不上時錯誤講清楚且示範重置仍清得掉 |
 | `test_concurrency.py` | 3 | 並發控制（真的 Postgres、多條連線）：20 個請求搶最後一件庫存只成立 1 張、庫存層 20 個預留只成功 1 個、反向品項順序預留不死結；見[並發控制](../architecture/concurrency.md) |
 | `test_architecture.py` | 3 | import-linter 合約在真的程式上成立，而且一次違規 import 會被擋下 |
 | `test_crm.py` | 15 | RFM 打分與分群規則、重算（略過取消與換貨、保留快照、清空不再消費的客戶）、互動紀錄權限與稽核、分群頁、客戶列表篩選與匯出、客戶 360 頁籤權限、儀表板、分群活動價格規則、API |
 | `test_core.py` | 6 | uuid7 有序、軟刪除與還原、稽核 diff、事件在提交後派送且單一 handler 失敗不影響其他、request id |
+| `test_devices.py` | 12 | 登入裝置：登入記一台、個人資料頁列出、登出單一裝置與其他所有裝置、不能登出別人的裝置、Redis 清掉撤銷仍有效、登出結束裝置、後台閒置 8 小時登出、有活動就延長、前台不限、上線前的 session 補建、改密碼結束其他裝置、重設密碼結束所有裝置 |
 | `test_docs.py` | 3 | `/docs/` 提供文件站、路徑不能跑出目錄、沒建置時的提示、頁首「說明」依 `manual_map.json` 連到對應文件 |
 | `test_htmx_patterns.py` | 13 | 列表與片段同一支 view、OOB 分頁、Modal 表單 422／200（HX-Reswap: none）、HX-Trigger、批次動作 |
 | `test_idempotency.py` | 2 | Idempotency-Key 同時重送 10 次只建 1 張單（真的 Postgres、多條連線）、失敗不佔住 key |
 | `test_inventory.py` | 17 | 流水帳與結存一致、進貨分批入庫、調整與調撥、倉庫範圍、盤點、低庫存通知、畫面 |
-| `test_login_guard.py` | 7 | 登入防暴力破解：帳號鎖不分 IP、IP 撞庫鎖、鎖定逐次加長、成功歸零、同時猜 10 次只比對 5 次、登入稽核、`X-Forwarded-For` 只信代理那段 |
+| `test_login_guard.py` | 10 | 登入防暴力破解：帳號鎖不分 IP、IP 撞庫鎖、鎖定逐次加長、成功歸零、同時猜 10 次只比對 5 次、登入稽核、`X-Forwarded-For` 只信代理那段、跳過平台的內網位址、Render 加 Cloudflare 的實際鏈、API 限流用同一個 IP |
 | `test_matrix_and_settings.py` | 11 | 權限矩陣兩段式儲存與 412、身分不合、影響頁面、建角色；系統設定的型別驗證、快取、稽核；每個碼只屬於一種身分 |
 | `test_notifications.py` | 6 | 鈴鐺未讀數與標為已讀、不能讀別人的通知、Email 依偏好、未知類型、未讀分頁、前台共用通知 |
 | `test_optimistic_lock.py` | 5 | 商品編輯的純樂觀鎖：後存的舊版本被擋、SQL 沒有 FOR UPDATE、批次上下架會加版本、編輯頁 422、API 的 ETag／If-Match／412／428 |
@@ -101,6 +104,7 @@ uv run pytest -k etag              # 依名稱篩選
 | `test_seed.py` | 3 | 示範資料灌得起來、數量合理、`--if-stale` 不重灌新資料、正式環境拒絕、每日重置只在示範站跑 |
 | `test_smoke.py` | 4 | 後台、超管、前台與公開頁面都能打開 |
 | `test_tasks.py` | 9 | 任務中心：執行紀錄、進度、失敗、取消、重試、non_reentrant 鎖、完成通知、結果下載 |
+| `test_two_factor.py` | 9 | 雙重驗證：啟用要先驗一次碼、密鑰加密存、密碼後要驗證碼、同一個碼不能用兩次、備援碼只能用一次、錯 5 次要重打密碼、示範一鍵登入不受影響、停用要密碼與稽核、指定入口強制啟用、示範站不強制 |
 | `test_web_phase1.py` | 12 | 前台申請退換貨、後台收件匣與處理頁的 htmx 動作（含 AI 建議依勾選採用）、個資顯示、儀表板 |
 
 `test_seed.py` 用 `seed_demo --customers 60` 縮小資料量，並逐列確認庫存流水帳的累計等於結存。

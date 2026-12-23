@@ -24,8 +24,9 @@ from django.views import View
 from backoffice.foundation.accounts.access import LOGIN, PUBLIC, RequiredPermMixin
 from backoffice.foundation.accounts.models import User
 from backoffice.foundation.accounts.realms import REALMS, realm_for_user
-from backoffice.foundation.accounts.services import login_guard, password_reset
+from backoffice.foundation.accounts.services import login_guard, password_reset, two_factor
 from backoffice.foundation.accounts.services.users import touch_login
+from backoffice.foundation.core import audit
 from backoffice.foundation.core.net import client_ip
 from backoffice.platform.sysconfig.services import get as setting
 
@@ -94,7 +95,7 @@ class LoginView(RequiredPermMixin, View):
     required_perm = PUBLIC
     template_name = "auth/login.html"
 
-    def render(self, form, status=200, wait=0):
+    def render(self, form, status=200, wait=0, challenge="", code_error="", notice=""):
         template = self.template_name + ("#form" if is_htmx(self.request) else "")
         return render(
             self.request,
@@ -102,8 +103,11 @@ class LoginView(RequiredPermMixin, View):
             {
                 "form": form,
                 "wait": wait,
+                "challenge": challenge,
+                "code_error": code_error,
+                "notice": notice,
                 "demo_accounts": DEMO_ACCOUNTS if settings.DEMO_MODE else [],
-                "next": self.request.GET.get("next", ""),
+                "next": self.request.POST.get("next") or self.request.GET.get("next", ""),
                 "just_reset": self.request.GET.get("reset") == "1",
             },
             status=status,
@@ -116,6 +120,8 @@ class LoginView(RequiredPermMixin, View):
         return self.render(LoginForm())
 
     def post(self, request):
+        if "challenge" in request.POST:
+            return self.second_step(request)
         form = LoginForm(request.POST)
         if not form.is_valid():
             return self.render(form, 422)
@@ -130,8 +136,26 @@ class LoginView(RequiredPermMixin, View):
             login_guard.failed(email, ip)
             form.add_error(None, "Email 或密碼不正確")
             return self.render(form, 422)
+        if two_factor.is_enabled(user):  # 密碼對了，還要手機上的驗證碼
+            return self.render(None, challenge=two_factor.start_challenge(user))
         login_guard.succeeded(user)
         return _complete_login(request, user)
+
+    def second_step(self, request):
+        """雙重驗證：輸入驗證器 App 的 6 位數，或一組備援碼。"""
+        token = request.POST.get("challenge", "")
+        user = two_factor.challenge_user(token)
+        if user is None:
+            return self.render(LoginForm(), 400, notice="驗證時間已過，請重新輸入密碼")
+        if two_factor.verify(user, request.POST.get("code", "")):
+            two_factor.end_challenge(token)
+            login_guard.succeeded(user)
+            return _complete_login(request, user)
+        audit.record(None, "登入.雙重驗證失敗", user, category="login")
+        if two_factor.challenge_failed(token):
+            form = LoginForm(initial={"email": user.email})
+            return self.render(form, 422, notice="驗證碼錯太多次，請重新輸入密碼")
+        return self.render(None, 422, challenge=token, code_error="驗證碼不對，或已經用過")
 
 
 class DemoLoginView(RequiredPermMixin, View):

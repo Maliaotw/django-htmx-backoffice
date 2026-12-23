@@ -25,6 +25,6 @@
 </div>
 {% if tickets %}
 <section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4"><h2 class="font-semibold">這張訂單的售後</h2>
-  <ul class="mt-2 text-sm">{% for t in tickets %}<li><a class="link" href="{% url 'portal:ticket-detail' t.number %}">{{ t.number }}</a> {{ t.get_type_display }} · {{ t.get_status_display }}</li>{% endfor %}</ul></section>
+  <ul class="mt-2 text-sm">{% for t in tickets %}<li><a class="link" href="{% url 'portal:ticket-detail' t.number %}">{{ t.number }}</a> {{ t.get_type_display }} · {{ t|portal_ticket_status }}{% if t.status == "awaiting_customer" %} <a class="btn btn-primary btn-xs" href="{% url 'portal:ticket-detail' t.number %}#reply">回覆客服</a>{% endif %}</li>{% endfor %}</ul></section>
 {% endif %}
 {% endblock %}

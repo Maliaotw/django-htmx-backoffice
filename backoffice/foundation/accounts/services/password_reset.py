@@ -22,7 +22,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from backoffice.foundation.accounts.models import PersonalAccessToken, User
-from backoffice.foundation.accounts.services import login_guard
+from backoffice.foundation.accounts.services import devices, login_guard
 from backoffice.foundation.core import audit
 
 EMAIL_LIMIT = 3
@@ -81,6 +81,7 @@ def complete_reset(user: User, new_password: str, *, revoke_tokens: bool) -> int
         revoked = PersonalAccessToken.objects.filter(user=user, revoked_at__isnull=True).update(
             revoked_at=timezone.now()
         )
+    devices.end_all(user)  # session 本來就會因為密碼雜湊改變而失效；這裡讓裝置清單也跟著結束
     login_guard.clear_account_lock(user.email)
     audit.record(
         user,

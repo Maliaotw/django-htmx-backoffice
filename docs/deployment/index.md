@@ -84,9 +84,19 @@ Render Blueprint 定義兩個服務，都在 `singapore`、`plan: free`：
 
 `render.yaml` 沒有設定 `SECURE_COOKIES`，所以 `prod.py` 用預設的 `True`。
 
-`TRUSTED_PROXY_COUNT`（前面有幾層可信的反向代理）不用設：Render 會自動帶 `RENDER=true`，設定檔就當成 1 層，
-從 `X-Forwarded-For` 最右邊那段取用戶端 IP（登入防護、API 限流、稽核的 IP 都用它，見 `foundation/core/net.py`）。
+`TRUSTED_PROXY_COUNT`（前面有幾層可信的反向代理）不用設：Render 會自動帶 `RENDER=true`，設定檔就當成 2 層。
+Render 的請求先經過 Cloudflare 再到 Render 的負載平衡，`X-Forwarded-For` 是「用戶端, Cloudflare 節點, 10.x 內網位址」：
+`client_ip()`（`foundation/core/net.py`）先跳過最右邊連續的內網位址，再從右邊數第 2 段，就是用戶端 IP。
+登入防護、API 限流、稽核、登入裝置的 IP 都用它。只設 1 層的話，大家會被當成同一個 Cloudflare 節點（2026-12-23 示範站實測發現）。
 自己架在別的代理後面時，依實際層數設這個環境變數；直接對外（沒有代理）設 0。
+
+雙重驗證：`TWO_FACTOR_REQUIRED` 設成要強制啟用的入口（例如 `superadmin` 或 `superadmin,console`），示範站不設也不會生效；
+`TWO_FACTOR_KEY` 是加密 TOTP 密鑰的 Fernet 金鑰（`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`），
+沒設就由 `SECRET_KEY` 導出。
+
+個資欄位加密：`FIELD_ENCRYPTION_KEYS`（逗號分隔，第一把加密、每一把都能解密）和 `FIELD_HASH_KEY`（手機雜湊）各設一把長亂數字串
+（`python -c "import secrets; print(secrets.token_urlsafe(48))"`），兩把不要一樣。正式環境（`ENVIRONMENT=prod`）沒設會被 system check 擋下；
+示範站沒設，由 `SECRET_KEY` 導出。共用同一個資料庫的程序（web、worker、beat、另一個容器）金鑰必須一樣，否則讀到別人寫的資料會解不開。換金鑰的步驟見「架構 → 權限設計 → 個資欄位加密」。
 
 `EMAIL_BACKEND` 沒設，信件（通知、忘記密碼）只印在主控台。示範站刻意不接寄信服務：示範帳號的重設密碼連結直接顯示在畫面上。
 正式環境要真的寄信時，在 `config/settings` 的 `MAILERS["default"]` 換成 SMTP 或寄信服務的 backend 並加上帳號設定，

@@ -115,3 +115,39 @@ def test_client_ip_trusts_only_the_proxy_added_hop(rf, settings):
     settings.TRUSTED_PROXY_COUNT = 1
     assert client_ip(req) == "203.0.113.7"  # 偽造的 1.2.3.4 不算
     assert client_ip(rf.get("/", REMOTE_ADDR="10.0.0.5")) == "10.0.0.5"
+
+
+def test_client_ip_skips_internal_hops_added_by_the_platform(rf, settings):
+    """Render 在最右邊多加一段內網位址（10.x）。只看最右邊會讓所有人共用同一個 IP，
+    IP 層的鎖一觸發就鎖住所有人；要先跳過最右邊連續的內網位址，再數可信代理。"""
+    from backoffice.foundation.core.net import client_ip
+
+    settings.TRUSTED_PROXY_COUNT = 1
+    req = rf.get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="1.2.3.4, 34.31.25.14, 10.24.196.205")
+    assert client_ip(req) == "34.31.25.14"
+    # 用戶端自己在左邊填內網位址也沒用
+    req = rf.get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="10.9.9.9, 34.31.25.14, 172.16.0.3")
+    assert client_ip(req) == "34.31.25.14"
+    # 全部都是內網（例如內部服務互打）就照原本的規則
+    req = rf.get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="192.168.1.2, 10.0.0.7")
+    assert client_ip(req) == "10.0.0.7"
+
+
+def test_api_throttle_uses_the_same_client_ip(rf, settings):
+    from backoffice.foundation.core.net import client_ip
+    from backoffice.interfaces.api.throttling import AnonThrottle
+
+    settings.TRUSTED_PROXY_COUNT = 1
+    req = rf.get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="34.31.25.14, 10.24.196.205")
+    assert AnonThrottle().get_ident(req) == client_ip(req) == "34.31.25.14"
+
+
+def test_render_chain_with_cloudflare_gives_the_real_client(rf, settings):
+    """示範站實測的 X-Forwarded-For：用戶端, Cloudflare 節點, Render 內網。Render 上設 2 層。"""
+    from backoffice.foundation.core.net import client_ip
+
+    settings.TRUSTED_PROXY_COUNT = 2
+    chain = "34.31.25.14, 172.70.142.128, 10.24.196.205"
+    assert client_ip(rf.get("/", HTTP_X_FORWARDED_FOR=chain)) == "34.31.25.14"
+    # 用戶端自己在左邊加的段落不算
+    assert client_ip(rf.get("/", HTTP_X_FORWARDED_FOR="6.6.6.6, " + chain)) == "34.31.25.14"

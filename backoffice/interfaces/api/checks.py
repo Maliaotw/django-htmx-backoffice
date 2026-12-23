@@ -1,4 +1,4 @@
-"""system check 延伸：API 端點沒宣告權限碼、宣告了不存在的碼、用了前台或超管的碼。"""
+"""system check 延伸：API 端點沒宣告權限碼、宣告了不存在的碼、用了前台或超管的碼；棄用預告太短。"""
 
 from django.core import checks
 
@@ -36,4 +36,34 @@ def check_api_permissions(app_configs=None, **kwargs):
                     id="backoffice.E012",
                 )
             )
+    return errors
+
+
+@checks.register(checks.Tags.compatibility, "backoffice")
+def check_api_deprecations(app_configs=None, **kwargs):
+    """宣告棄用到下線至少 180 天（docs/api/versioning.md）。"""
+    from django.urls import get_resolver
+
+    from .deprecation import MIN_NOTICE_DAYS, for_view
+
+    errors = []
+    for route, _ns, pattern in catalog.walk_urls(get_resolver().url_patterns):
+        callback = pattern.callback
+        view = getattr(callback, "cls", None) or getattr(callback, "view_class", None)
+        if view is None:
+            continue
+        actions = getattr(callback, "actions", None) or {
+            m: m for m in ("get", "post", "patch", "put", "delete")
+        }
+        for method, action in actions.items():
+            dep = for_view(view, action) if hasattr(view, action) else None
+            if dep is not None and (dep.sunset - dep.since).days < MIN_NOTICE_DAYS:
+                errors.append(
+                    checks.Error(
+                        f"棄用預告太短：{method.upper()} /{route} 從 {dep.since} 到 {dep.sunset} "
+                        f"不到 {MIN_NOTICE_DAYS} 天",
+                        hint="把 sunset 往後延，讓 API 用戶有時間改用替代端點。",
+                        id="backoffice.E013",
+                    )
+                )
     return errors

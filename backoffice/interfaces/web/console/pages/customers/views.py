@@ -58,6 +58,10 @@ class CustomerListView(HtmxListView):
     sort_fields = {"name": "name", "spent": "spent", "orders": "order_count", "last": "last_order"}
     default_sort = "-spent"
 
+    def search_extra(self, q):
+        # 手機加密了不能模糊搜尋；輸入完整手機時改用雜湊欄位比對
+        return selectors.phone_match(q)
+
     @property
     def can_segment(self) -> bool:
         return has_perm(self.request.user, "customers.segment.view")

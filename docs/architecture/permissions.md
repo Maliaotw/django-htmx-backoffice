@@ -58,7 +58,7 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
   10 個都會拿去比對（`test_concurrent_guesses_cannot_slip_past_the_limit` 重現過）；先遞增就只有 5 個。
 - 帳號層用短鎖、逐次加長，不用一鎖半天：攻擊者故意輸錯就能讓真正的使用者整天進不來。
 - IP 層只算失敗，公司共用同一個出口 IP 的正常登入不會被算進去。IP 取法見 `foundation/core/net.py` 的 `client_ip()`：
-  只相信自己的代理加上的那段 `X-Forwarded-For`，用戶端偽造的不算。
+  只相信自己的代理加上的那段 `X-Forwarded-For`，用戶端偽造的不算；平台加在最右邊的內網位址（Render 的 10.x）會先跳過。
 - 被鎖時回 429，訊息一律是「嘗試太多次，請稍後再試」，不透露帳號存不存在。
 - 登入成功、失敗、鎖定都寫稽核（分類 `login`，超管稽核頁可以篩「登入」），不記密碼。示範站的一鍵登入不走這裡。
 
@@ -70,11 +70,63 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
   **不存資料庫**。密碼一改（包括用這條連結改）或之後登入過，舊連結就失效；有效期 `PASSWORD_RESET_TIMEOUT` 是 30 分鐘。
 - 申請時不論 Email 有沒有註冊都回同一句話，不能拿來查帳號。
 - 限流：同一個 Email 一小時最多寄 3 封，超過就不寄但回應一樣；同一個 IP 一小時 10 次，超過回 429。計數同樣用 `cache.incr()`。
-- 設定新密碼要過 `AUTH_PASSWORD_VALIDATORS`。成功後：密碼雜湊改變，其他裝置的 session 自動失效；
+- 設定新密碼要過 `AUTH_PASSWORD_VALIDATORS`。成功後：密碼雜湊改變，其他裝置的 session 自動失效，裝置清單也全部結束；
   後台人員可以勾「同時撤銷這個帳號所有 API 權杖」（預設勾）；清掉登入鎖定；稽核記「密碼.申請重設」「密碼.重設」（分類 `login`）。
 - 信用 `MAILERS["default"]`（環境變數 `EMAIL_BACKEND`）寄出。示範站不接寄信服務：**示範帳號**申請時，連結直接顯示在畫面上，
   不寄信；其他帳號照常交給 backend（示範站是印在主控台）。正式環境 `DEMO_MODE` 關掉，畫面上永遠不會出現連結。
 - 取捨：帳號存在時多了寄信的時間，回應時間可能透露帳號存不存在；要更嚴可以改成丟給 Celery 背景寄。
+
+## 登入裝置與閒置逾時
+
+`foundation/accounts/services/devices.py` 和 `DeviceSessionMiddleware`（放在 `AuthenticationMiddleware` 後面）。
+
+- 每次登入（`user_logged_in` 訊號）建一列 `LoginSession`：入口、瀏覽器、IP、登入與最後活動時間。session 裡只放這一列的 id；
+  session key 本身才是秘密，不存進資料庫。
+- 個人資料頁的「登入中的裝置」列出還在用的裝置，可以登出單一裝置或「登出其他所有裝置」，都寫稽核（分類 `login`）。
+- 中介層每個請求檢查自己這台裝置還在不在：先看 Redis 的 `bo:dev:<id>`（5 分鐘），沒有才查資料庫；被結束就當場登出。
+  撤銷以資料庫為準，Redis 清掉也不會讓被踢掉的裝置復活。
+- 閒置逾時 `SESSION_IDLE_TIMEOUT`：後台 8 小時、超管 1 小時，前台不限（只看 session 本身的 2 週有效期）。
+  最後活動時間每 5 分鐘才寫一次 session 和資料庫，不讓每個請求都寫。
+- 修改密碼時，Django 會讓其他 session 失效（密碼雜湊變了）；這裡同時把其他裝置標成「密碼變更」結束，清單才不會留著假的裝置。
+- 這個功能上線前就登入的 session 沒有裝置 id，第一次經過中介層時補建一列。
+- 取捨：每個已登入的請求多一次 Redis 讀取。不用「存 session key、直接刪 session」的做法，是因為那等於在資料庫多存一份可以直接登入的憑證。
+
+## 雙重驗證（TOTP）
+
+`foundation/accounts/services/two_factor.py`，用 `pyotp` 算碼、`segno` 畫 QR code、`cryptography` 的 Fernet 加密密鑰。
+
+- 啟用（個人資料頁「雙重驗證」）：產生密鑰並顯示 QR code → 輸入一次正確的 6 位數才算啟用 → 顯示 10 組備援碼，只顯示這一次。
+- 密鑰要能還原（伺服器自己要算碼），所以不能只存雜湊：用 Fernet 加密存，金鑰是環境變數 `TWO_FACTOR_KEY`，
+  沒設就由 `SECRET_KEY` 導出（換 `SECRET_KEY` 會讓已啟用的雙重驗證失效，正式環境建議另外設）。備援碼只存 SHA-256。
+- 登入：密碼對了先發一張 5 分鐘的挑戰（Redis），再輸入驗證碼或備援碼才建立 session。同一張挑戰錯 5 次作廢，要重打密碼；
+  帳號層的登入嘗試計數也照算，所以不能無限換挑戰猜碼。
+- 擋重放：容許前後各一個 30 秒時間窗的誤差，用過的時間窗記在 `last_used_step`，同一個碼不能用第二次。
+  比對和寫入在 `select_for_update` 鎖住的交易裡，兩個請求同時拿同一個碼也只成功一個。備援碼用一組少一組。
+- 停用要輸入密碼。啟用、停用、使用備援碼、驗證碼錯誤都寫稽核（分類 `login`）。
+- 強制啟用：`TWO_FACTOR_REQUIRED` 列出的入口（例如 `superadmin`），沒啟用的人登入後只能進個人資料頁和登出。
+  **示範站（`DEMO_MODE`）一律不強制**，一鍵登入也不走密碼和驗證碼，訪客不會被擋住；每日重置會清掉訪客幫示範帳號開的雙重驗證。
+- 為什麼不用簡訊：有 SIM 卡被盜轉的風險，也要花錢。
+## 個資欄位加密
+
+手機和地址在資料庫裡存密文（`Customer.phone`、`Customer.address`、`Order.recipient_phone`、`Order.shipping_address`）。
+資料庫備份外流、或有人直接連資料庫，看到的都是 `fe1:gAAAA…`。
+
+- **只加密指定的欄位**：在 model 上把欄位宣告成 `EncryptedCharField`（`foundation/core/fields.py`），就這樣標記。
+  寫入資料庫前加密（`get_prep_value`）、讀出時解密（`from_db_value`），view、service、序列化器拿到的都是明文，不用改。
+  `crypto.encrypted_fields()` 從所有 model 找出加密欄位，金鑰輪替和測試都依這份清單；新增加密欄位時 `test_field_encryption.py` 的清單要一起改。
+- **演算法**：Fernet（AES-128-CBC 加 HMAC-SHA256，每次加密有隨機 IV），同一支手機每次的密文都不同，看不出兩位客戶手機一樣。
+  `fe1:` 前綴分得出密文和加密上線前留下的明文：舊明文照樣讀得出來，遷移或輪替時補加密。
+- **不能直接查**：密文不能比對也不能模糊搜尋，對加密欄位下 `filter(phone=...)`、`phone__icontains` 會直接丟 `FieldError`，
+  只允許 `isnull` 和「等於空字串」（有沒有填）。要用手機找人時查 `phone_hash`：手機只留數字後的 HMAC-SHA256（blind index），
+  存檔時自動算（`bulk_create` 也會）。後台客戶列表輸入完整手機（至少 8 個數字）就用它比對，取代原本的模糊搜尋；手機末三碼這種部分搜尋做不到，這是加密的代價。
+- **金鑰**：`FIELD_ENCRYPTION_KEYS`（逗號分隔）第一把加密、每一把都能解密（`MultiFernet`）。雜湊金鑰 `FIELD_HASH_KEY` 另外一把：
+  拿到雜湊金鑰的人只能確認「某支手機在不在」，解不開地址。兩個都沒設時由 `SECRET_KEY` 導出（本機、示範站），
+  正式環境沒設會被 system check（`backoffice.E014`、`E015`）擋下。
+- **輪替**：新金鑰放第一位部署 → `manage.py rotate_field_keys` 分批（每批 500 列）重新加密 → `--check` 顯示 0 → 拿掉舊金鑰。
+  從預設金鑰搬到正式金鑰時設 `新金鑰,@secret_key`（`@secret_key` 代表 `SECRET_KEY` 導出的那把）。換雜湊金鑰後跑 `--rehash`。
+- **遷移**：`customers 0003`、`orders 0004` 先把欄位改成 text（密文比明文長），再用原始 SQL 分批加密既有資料、算好 `phone_hash`；
+  反向遷移會解密回明文。遮罩和「顯示全文要權限、寫稽核」的規則不變，加密管的是資料庫這一層，遮罩管的是畫面這一層。
+- **沒做的**：Email 不加密（登入、通知要用它查人），姓名不加密（列表要能搜尋、排序）；沒有接 KMS（金鑰放環境變數，正式環境可以換成 KMS 的資料金鑰）。
 
 ## 角色與部門範圍
 
@@ -197,6 +249,8 @@ uv run python manage.py permissions_lock --check  # 只比對，不同就失敗
 後台的 `/console/settings/people/roles/`（`RolesView`）只唯讀顯示後台角色有哪些碼。
 
 ## API 權杖與 scope
+
+為什麼對外用 session 加 PAT、不用 JWT，見[決策 0011](../adr/0011-session-pat-not-jwt.md)。
 
 API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 `PATAuthentication`（`Authorization: Bearer bo_pat_...`）與 DRF 的 `SessionAuthentication`。
 
