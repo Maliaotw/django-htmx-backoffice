@@ -1,0 +1,59 @@
+name: 示範影片
+
+# 用 Playwright 照 scripts/demo_video.py 的劇本操作示範資料，錄一支約 3 分鐘、有字幕、沒有旁白的影片。
+# 改了劇本的 PR 會自動重錄並把影片 commit 回那個分支；也可以在 Actions 頁手動跑。
+# 用 GITHUB_TOKEN 推的 commit 不會再觸發 workflow，所以不會無限重錄。
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/demo_video.py
+      - .github/workflows/demo-video.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demo-video-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: 安裝 Playwright 的 Chromium 與 ffmpeg
+        run: |
+          uv run playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+      - name: docker compose 起整套服務（含示範資料）
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: 錄影
+        env:
+          E2E_BASE_URL: http://localhost:8000
+        run: uv run python scripts/demo_video.py --out docs/assets/demo
+      - name: 留一份在 artifact（方便直接下載）
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-video
+          path: docs/assets/demo/
+      - name: 把影片存回分支
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/assets/demo
+          if git diff --cached --quiet; then echo "影片沒有變化"; exit 0; fi
+          git commit -q -m "docs: 重新錄製示範影片"
+          if [ "$REF" = "main" ]; then
+            echo "在 main 上手動跑：影片只留在 artifact，不直接推 main"
+            exit 0
+          fi
+          git push -q origin "HEAD:$REF"
