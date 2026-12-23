@@ -12,6 +12,7 @@
         {% endwith %}
       </nav>
       <span class="ml-auto">{% if help_url %}<a class="btn btn-ghost btn-sm gap-1" href="{{ help_url }}" target="_blank" rel="noopener" title="這個畫面的說明">{% icon "help" %}<span class="hidden sm:inline">說明</span></a>{% endif %}</span>
+      {% if demo_accounts %}<c-demo-switcher />{% endif %}
       <form hx-post="{% url 'portal:logout' %}"><button class="btn btn-ghost btn-sm">{% icon "logout" %}登出</button></form>
     {% else %}
       <a class="btn btn-primary btn-sm ml-auto" href="{% url 'portal:login' %}">登入</a>

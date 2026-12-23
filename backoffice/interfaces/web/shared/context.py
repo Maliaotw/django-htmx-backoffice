@@ -34,4 +34,9 @@ def shell(request):
         ctx["menu_groups"] = menu.build(request, realm.key)
         ctx["breadcrumb"] = menu.breadcrumb(realm.label, ctx["menu_groups"])
         ctx["user_theme"] = user.theme
+    if settings.DEMO_MODE and user is not None and user.is_authenticated:
+        from .auth_views import DEMO_ACCOUNTS
+
+        ctx["demo_accounts"] = [(key, label, desc) for key, label, desc, _ in DEMO_ACCOUNTS]
+        ctx["demo_current"] = next((label for _, label, _, email in DEMO_ACCOUNTS if email == user.email), "")
     return ctx

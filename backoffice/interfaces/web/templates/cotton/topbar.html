@@ -1,6 +1,7 @@
 <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-base-300 bg-base-100/95 px-4 backdrop-blur">
   <button type="button" class="btn btn-ghost btn-sm btn-square lg:hidden" @click="nav = true" aria-label="開啟選單">{% icon "menu" %}</button>
   <nav class="min-w-0 flex-1 truncate text-sm text-base-content/70" aria-label="目前位置">{% for part in breadcrumb %}{% if not forloop.first %}<span class="mx-1.5 text-muted" aria-hidden="true">›</span>{% endif %}{% if forloop.last %}<span class="text-base-content" aria-current="page">{{ part }}</span>{% else %}{{ part }}{% endif %}{% endfor %}</nav>
+  {% if demo_accounts %}<c-demo-switcher />{% endif %}
   {% if help_url %}<a class="btn btn-ghost btn-sm gap-1" href="{{ help_url }}" target="_blank" rel="noopener" title="這個畫面的說明">{% icon "help" %}<span class="hidden sm:inline">說明</span></a>{% endif %}
   {% with ns=realm.key %}
   <div hx-get="{% url ns|add:':notifications-bell' %}" hx-trigger="load, every 30s, notifications:changed from:body" hx-swap="innerHTML">

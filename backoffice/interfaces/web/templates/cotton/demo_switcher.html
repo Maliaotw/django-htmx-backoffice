@@ -1,0 +1,21 @@
+{# 示範模式：寫出目前是哪個示範角色，不用登出就能換成另一個（走一鍵登入，同一套入口與交接票） #}
+<div class="dropdown dropdown-end">
+  <button type="button" class="btn btn-sm btn-outline btn-primary gap-1" aria-haspopup="menu" aria-label="示範角色：{{ demo_current|default:"未知" }}，切換角色" title="示範模式：切換角色">
+    {% icon "users" %}<span class="hidden sm:inline">示範：</span><span>{{ demo_current|default:"切換角色" }}</span>
+  </button>
+  <div class="dropdown-content z-30 mt-2 w-72 rounded-box border border-base-300 bg-base-100 p-2 shadow" role="menu" aria-label="切換示範角色">
+    <p class="px-2 pb-1 text-xs text-muted">換成另一個示範角色，看同一個系統在不同權限下的樣子</p>
+    <ul class="menu w-full p-0">
+      {% for key, label, desc in demo_accounts %}
+      <li>
+        <form method="post" action="{% url 'portal:demo-login' key %}" class="p-0">{% csrf_token %}
+          <button type="submit" role="menuitem" class="flex w-full flex-col items-start gap-0 px-2 py-1.5 text-left {% if label == demo_current %}bg-base-200 font-semibold{% endif %}" {% if label == demo_current %}aria-current="true"{% endif %}>
+            <span>{{ label }}{% if label == demo_current %}<span class="ml-1 text-xs font-normal text-muted">（目前）</span>{% endif %}</span>
+            <span class="text-xs font-normal text-muted">{{ desc }}</span>
+          </button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
