@@ -1,3 +1,5 @@
+from typing import cast
+
 from django import forms
 
 
@@ -30,7 +32,7 @@ class StyledFormMixin:
                 attrs = self.fields[name].widget.attrs
                 attrs["aria-invalid"] = "true"
                 # 錯誤訊息的 id 跟 cotton/field.html 一致，聚焦時螢幕閱讀器會連說明和錯誤一起念
-                error_id = f"{self[name].auto_id}_error"
+                error_id = f"{cast(forms.BaseForm, self)[name].auto_id}_error"
                 described = attrs.get("aria-describedby", "").split()
                 if error_id not in described:
                     attrs["aria-describedby"] = " ".join([*described, error_id])
