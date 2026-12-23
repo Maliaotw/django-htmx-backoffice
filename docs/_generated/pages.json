@@ -1450,6 +1450,16 @@
     "feature": ""
   },
   {
+    "url_name": "superadmin:permission-lookup",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/permissions/lookup/",
+    "required_perm": "accounts.role.edit",
+    "perm_name": "編輯角色與權限碼",
+    "menu": "",
+    "feature": ""
+  },
+  {
     "url_name": "superadmin:permissions",
     "realm": "superadmin",
     "realm_label": "超級管理員",
