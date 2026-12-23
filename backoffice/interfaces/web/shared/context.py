@@ -25,6 +25,7 @@ def shell(request):
         "realm_shell": f"shell/{realm.key}.html" if realm else "base.html",
         "shop_name": setting("general.shop_name"),
         "demo_mode": settings.DEMO_MODE,
+        "demo_readonly": getattr(settings, "DEMO_READONLY", False),
         "default_theme": setting("appearance.default_theme"),
         "features": {name: feature_enabled(name) for name, _, _ in FEATURES},
         "help_url": help_url(request),

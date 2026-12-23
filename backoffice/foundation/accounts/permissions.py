@@ -13,11 +13,14 @@ from django.http import Http404
 
 from backoffice.foundation.core import registry
 
-from .exceptions import MissingPermission
+from .exceptions import DemoReadOnly, MissingPermission
 
 CACHE_PREFIX = "bo:perms:"
 CACHE_TTL = 60 * 60
 SCOPE_RANK = {"own_dept": 0, "dept_tree": 1, "all": 2}
+
+# 公開示範站唯讀的碼：改了會影響每一位訪客的全站設定（settings.DEMO_READONLY 開著才擋）
+DEMO_READONLY_CODES = frozenset({"sysconfig.setting.edit", "accounts.role.edit", "accounts.user.edit"})
 
 
 def _cache_key(user_id) -> str:
@@ -84,10 +87,19 @@ def scope_for(user, code: str) -> str | None:
     return grants(user).get(code)
 
 
+def demo_readonly() -> bool:
+    from django.conf import settings
+
+    return bool(getattr(settings, "DEMO_READONLY", False))
+
+
 def authorize(user, code: str, obj=None) -> None:
-    """沒碼 → 403（MissingPermission）；有碼但物件不在範圍內 → 404，不讓人猜出它存在。"""
+    """沒碼 → 403（MissingPermission）；示範站唯讀的碼 → 403（DemoReadOnly）；
+    有碼但物件不在範圍內 → 404，不讓人猜出它存在。"""
     if not has_perm(user, code):
         raise MissingPermission(code)
+    if code in DEMO_READONLY_CODES and demo_readonly():
+        raise DemoReadOnly(code)
     if obj is not None:
         from .scoping import scoped
 

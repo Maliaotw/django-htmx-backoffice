@@ -162,9 +162,12 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
 
 ```python
 def authorize(user, code: str, obj=None) -> None:
-    """沒碼 → 403（MissingPermission）；有碼但物件不在範圍內 → 404，不讓人猜出它存在。"""
+    """沒碼 → 403（MissingPermission）；示範站唯讀的碼 → 403（DemoReadOnly）；
+    有碼但物件不在範圍內 → 404，不讓人猜出它存在。"""
     if not has_perm(user, code):
         raise MissingPermission(code)
+    if code in DEMO_READONLY_CODES and demo_readonly():
+        raise DemoReadOnly(code)
     if obj is not None:
         from .scoping import scoped
 
@@ -176,6 +179,8 @@ def authorize(user, code: str, obj=None) -> None:
 所以：
 
 - **沒有碼 → 403**。`MissingPermission` 帶 `code`，畫面的 403 頁（`HtmxErrorMiddleware`）與 API 的 problem+json（`missing_permission` 欄位）都會寫出缺哪個碼。
+- **示範站唯讀 → 403**。`DEMO_READONLY` 開著時，改全站設定的三個碼（`DEMO_READONLY_CODES`）一律擋下，
+  有碼也一樣；畫面跳說明 Toast，API 回 `demo_read_only`。擋在 `authorize()` 而不是各個 view，所以畫面、API、批次動作一次擋住。
 - **有碼但不在範圍 → 404**。讀取也一樣：selectors 經過 `scoped()`，範圍外的資料查不到，view 用 `get_object_or_404` 或 `.get()` 就是 404。
 
 一個動作可以連續呼叫多次 `authorize()`。例如 `integration/flows/services.py` 的 `ship_order()` 先檢查 `orders.order.ship`，再用 `authorize(actor, "inventory.stock.view", warehouse)` 確認出貨倉在自己的範圍內。

@@ -5,6 +5,7 @@ from .base import BACKOFFICE_VIEW_MODULES, CONSOLE_PAGE_PACKAGES, INSTALLED_APPS
 
 DEBUG = False
 DEMO_MODE = True
+DEMO_READONLY = False  # 測試要改設定；唯讀行為另外用 override_settings 測
 ENVIRONMENT = "test"
 SECRET_KEY = "test-secret"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

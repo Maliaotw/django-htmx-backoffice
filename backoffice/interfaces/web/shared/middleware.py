@@ -2,7 +2,7 @@
 
 from django.shortcuts import render
 
-from backoffice.foundation.accounts.exceptions import MissingPermission, WrongIdentity
+from backoffice.foundation.accounts.exceptions import DemoReadOnly, MissingPermission, WrongIdentity
 from backoffice.foundation.core.exceptions import DomainError
 
 from .htmx import is_htmx, no_content, toast, trigger
@@ -16,6 +16,11 @@ class HtmxErrorMiddleware:
         return self.get_response(request)
 
     def process_exception(self, request, exception):
+        if isinstance(exception, DemoReadOnly):
+            # 示範站唯讀：不是權限不夠，所以 htmx 只跳說明 Toast、畫面不換；整頁請求用 403 頁寫原因
+            if is_htmx(request):
+                return trigger(no_content(), {"toast": toast(str(exception), "warning")})
+            return render(request, "errors/403.html", {"code": "", "message": str(exception)}, status=403)
         if isinstance(exception, MissingPermission | WrongIdentity):
             code = getattr(exception, "code", "")
             message = f"缺少權限碼 {code}" if code else str(exception)
