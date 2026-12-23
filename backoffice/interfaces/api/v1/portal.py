@@ -3,6 +3,8 @@
 和後台 API 分開：只收顧客帳號（staff 帳號呼叫會 403），權限碼是 portal.order.view、portal.ticket.create。
 """
 
+from typing import cast
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
@@ -19,7 +21,7 @@ from backoffice.domain.orders import selectors as orders
 from backoffice.domain.orders.models import Order
 
 from ..pagination import Cursor
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 
 
 def _customer(request):
@@ -58,7 +60,7 @@ class PortalOrderOut(serializers.ModelSerializer):
 
     def get_shipment(self, obj) -> dict | None:
         shipment = getattr(obj, "shipment", None)
-        return PortalShipmentOut(shipment).data if shipment else None
+        return cast(dict, PortalShipmentOut(shipment).data) if shipment else None
 
 
 class PortalOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, BaseViewSet):
@@ -105,7 +107,9 @@ class PortalTicketOut(serializers.ModelSerializer):
         fields = ["number", "type", "status", "status_label", "subject", "order", "created_at", "messages"]
 
     def get_messages(self, obj) -> list[dict]:
-        return PortalMessageOut(tickets.public_timeline(obj).order_by("created_at"), many=True).data
+        return cast(
+            list[dict], PortalMessageOut(tickets.public_timeline(obj).order_by("created_at"), many=True).data
+        )
 
 
 class PortalLineIn(serializers.Serializer):
@@ -170,7 +174,7 @@ class PortalTicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Base
     def create(self, request):
         body = PortalTicketIn(data=request.data)
         body.is_valid(raise_exception=True)
-        d = body.validated_data
+        d = cleaned(body)
         customer = _customer(request)
         order = None
         lines = []
@@ -220,6 +224,6 @@ class PortalTicketViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Base
         ticket = get_object_or_404(self.get_queryset(), number=ticket_number)
         body = PortalReplyIn(data=request.data)
         body.is_valid(raise_exception=True)
-        aftersales.customer_reply(request.user, ticket, body=body.validated_data["body"])
+        aftersales.customer_reply(request.user, ticket, body=cleaned(body)["body"])
         ticket.refresh_from_db()
         return Response(PortalTicketOut(ticket).data, status=201)

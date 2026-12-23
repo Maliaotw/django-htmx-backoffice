@@ -21,7 +21,7 @@ from backoffice.domain.inventory.models import (
 
 from ..common import IDEMPOTENCY_KEY, expected_version, idempotent, with_etag
 from ..pagination import Cursor
-from .base import BaseViewSet
+from .base import BaseViewSet, cleaned
 
 
 class NewestFirst(Cursor):
@@ -185,7 +185,7 @@ class StockAdjustmentViewSet(BaseViewSet):
         def compute():
             body = AdjustmentIn(data=request.data)
             body.is_valid(raise_exception=True)
-            d = body.validated_data
+            d = cleaned(body)
             level = get_object_or_404(selectors.levels(request.user), pk=d["stock_level_id"])
             movement = services.adjust(
                 request.user, level, quantity=d["quantity"], reason=d["reason"], note=d["note"]
@@ -295,7 +295,7 @@ class PurchaseOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Bas
         def compute():
             body = PurchaseOrderIn(data=request.data)
             body.is_valid(raise_exception=True)
-            d = body.validated_data
+            d = cleaned(body)
             supplier = get_object_or_404(catalog.suppliers(), code=d["supplier"])
             warehouse = get_object_or_404(
                 selectors.warehouses(request.user, "inventory.po.edit"), code=d["warehouse"]
@@ -336,7 +336,7 @@ class PurchaseOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Bas
         po = self.get_object()
         body = ReceiveIn(data=request.data)
         body.is_valid(raise_exception=True)
-        d = body.validated_data
+        d = cleaned(body)
         services.receive(
             request.user,
             po,
@@ -432,7 +432,7 @@ class ReturnReceiptViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Bas
         receipt = self.get_object()
         body = InspectIn(data=request.data)
         body.is_valid(raise_exception=True)
-        d = body.validated_data
+        d = cleaned(body)
         services.inspect_return(
             request.user,
             receipt,
