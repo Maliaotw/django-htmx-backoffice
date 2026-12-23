@@ -108,6 +108,34 @@ def authorize(user, code: str, obj=None) -> None:
             raise Http404
 
 
+def explain(user) -> list[dict]:
+    """這個人的每個有效權限碼，各自從哪些角色來、範圍多大。權限矩陣的「查使用者」用。
+
+    跟 grants() 用同一套規則（角色身分要跟帳號一致、停用的碼不算），所以畫面寫的就是實際生效的。
+    """
+    from .models import Permission, Role
+
+    if not user.is_active:
+        return []
+    if user.is_superadmin:
+        codes = Permission.objects.filter(identity=registry.SUPERADMIN, deprecated=False)
+        return [
+            {"perm": p, "scope": "all", "sources": [("超級管理員身分", "all")]}
+            for p in codes.order_by("code")
+        ]
+    rows: dict[str, dict] = {}
+    roles = Role.objects.filter(users=user, identity=user.identity).prefetch_related("permissions")
+    for role in roles:
+        for perm in role.permissions.all():
+            if perm.identity != user.identity or perm.deprecated:
+                continue
+            row = rows.setdefault(perm.code, {"perm": perm, "scope": role.scope, "sources": []})
+            row["sources"].append((role.name, role.scope))
+            if SCOPE_RANK[role.scope] > SCOPE_RANK[row["scope"]]:
+                row["scope"] = role.scope
+    return [rows[c] for c in sorted(rows)]
+
+
 def invalidate(user_ids: Iterable) -> None:
     keys = [_cache_key(uid) for uid in user_ids]
     if keys:

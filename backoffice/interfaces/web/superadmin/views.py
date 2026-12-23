@@ -10,6 +10,7 @@ from collections import OrderedDict
 
 from django import forms
 from django.core import checks
+from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -175,6 +176,51 @@ class PermissionImpactView(RequiredPermMixin, View):
                 "roles": roles,
             },
         )
+
+
+class PermissionLookupView(RequiredPermMixin, View):
+    """查使用者：輸入 Email 或姓名，列出這個人每個有效權限碼來自哪個角色、範圍多大。只讀。"""
+
+    required_perm = "accounts.role.edit"
+    template_name = "superadmin/permission_lookup.html"
+
+    def get(self, request):
+        from django.db.models import Q
+
+        from backoffice.foundation.accounts.permissions import explain
+
+        q = request.GET.get("q", "").strip()
+        picked = None
+        if user_id := request.GET.get("user"):
+            try:
+                picked = User.objects.filter(pk=user_id).first()
+            except (ValueError, ValidationError):
+                picked = None
+        matches = []
+        if q and picked is None:
+            matches = list(
+                User.objects.filter(Q(email__icontains=q) | Q(name__icontains=q)).select_related(
+                    "department"
+                )[:10]
+            )
+            if len(matches) == 1:
+                picked = matches[0]
+        context = {"q": q, "matches": matches, "picked": picked}
+        if picked is not None:
+            rows = explain(picked)
+            groups: OrderedDict[str, list] = OrderedDict()
+            for row in rows:
+                groups.setdefault(row["perm"].category, []).append(row)
+            context |= {
+                "groups": groups,
+                "count": len(rows),
+                "roles": list(picked.roles.all()),
+                "scope_labels": dict(Role.Scope.choices),
+            }
+        template = self.template_name
+        if request.headers.get("HX-Target") == "lookup-result":
+            template += "#result"
+        return render(request, template, context)
 
 
 class RoleForm(StyledFormMixin, forms.Form):

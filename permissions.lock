@@ -15,6 +15,7 @@
     "pages": [
       "superadmin /superadmin/permissions/ [選單 設定/權限矩陣]",
       "superadmin /superadmin/permissions/<str:code>/",
+      "superadmin /superadmin/permissions/lookup/",
       "superadmin /superadmin/permissions/roles/new/",
       "superadmin /superadmin/permissions/save/"
     ],
