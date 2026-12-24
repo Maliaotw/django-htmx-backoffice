@@ -124,7 +124,7 @@ flowchart TB
 | `platform/dataio/registry.py` | 3 | `dataio.import_max_rows` | | `dataio.importjob`（擁有者 `uploaded_by`） |
 | `platform/ai/registry.py` | 2 | `ai.enabled`、`ai.provider`、`ai.daily_cost_cap_usd`、`ai.min_confidence` | `ai.budget_exceeded` | |
 | `domain/catalog/registry.py` | 5 | | | |
-| `domain/customers/registry.py` | 6 | `customers.rfm_hour`、`customers.rfm_window_days`、`customers.rfm_keep_runs` | | |
+| `domain/customers/registry.py` | 7 | `customers.rfm_hour`、`customers.rfm_window_days`、`customers.rfm_keep_runs`、`customers.tier_upgrade_hour` | `customers.tier_upgraded` | |
 | `domain/orders/registry.py` | 5 | | | |
 | `domain/inventory/registry.py` | 10 | `inventory.low_stock_hour`、`inventory.reorder_cover_days`、`inventory.adjust_limit` | 4 種 | `inventory.stocklevel` 等 5 個走 `warehouse__department`，`inventory.warehouse` 走 `department` |
 | `domain/pricing/registry.py` | 4 | `pricing.approval_percent`、`pricing.shipping_fee`、`pricing.free_shipping_over` | `pricing.rule_approval`、`pricing.rule_decided` | |

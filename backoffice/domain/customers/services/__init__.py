@@ -7,12 +7,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from backoffice.foundation.accounts.permissions import authorize
-from backoffice.foundation.core import audit
+from backoffice.foundation.core import audit, events
 from backoffice.foundation.core.exceptions import DomainError
+from backoffice.platform.notifications.services import notify
 from backoffice.platform.sysconfig.services import get as setting
 
-from .. import segments
-from ..models import Customer, Interaction, SegmentRun, SegmentSnapshot
+from .. import segments, tiers
+from ..models import Customer, Interaction, SegmentRun, SegmentSnapshot, TierChange
 from ..selectors import Contact
 
 
@@ -149,3 +150,61 @@ def save_segments(rows: list[segments.Metrics], *, window_days: int, at=None, ta
     if old:
         SegmentRun.objects.filter(pk__in=old).delete()
     return run
+
+
+# ── 會員等級自動升級 ──────────────────────────────────
+
+
+@transaction.atomic
+def apply_tier_upgrades(spends: dict, *, at=None, task_run_id=None) -> list[TierChange]:
+    """依近一年消費替客戶升級（只升不降），每位升級的客戶寫一筆等級變動、一筆稽核，並通知顧客。
+
+    spends 是 {客戶 id: 近一年已付款消費}，由 integration 層從訂單算好再交進來（客戶 app 不認得訂單）。
+    同一天重跑不會重複升級：已經升上去的客戶，門檻判斷就不成立了。
+    """
+    at = at or timezone.now()
+    labels: dict[str, str] = {str(k): str(v) for k, v in Customer.Tier.choices}
+    candidates = (
+        Customer.objects.select_for_update(of=("self",))
+        .filter(pk__in=list(spends), tier__in=tiers.LADDER)
+        .select_related("user")
+        .order_by("pk")  # 固定鎖的順序，避免和其他交易互相等待
+    )
+    changes: list[TierChange] = []
+    for customer in candidates:
+        spend = spends[customer.pk]
+        target = tiers.upgrade_target(customer.tier, spend)
+        if target is None:
+            continue
+        before = customer.tier
+        customer.tier = target
+        customer.save(update_fields=["tier", "updated_at"])
+        change = TierChange.objects.create(
+            customer=customer,
+            from_tier=before,
+            to_tier=target,
+            spend=spend,
+            changed_at=at,
+            task_run_id=task_run_id,
+        )
+        changes.append(change)
+        audit.record(
+            None,
+            "客戶.等級自動升級",
+            customer,
+            changes={"tier": [before, target]},
+            reason=f"近一年消費 NT${spend:,.0f}",
+        )
+        if customer.user_id:
+            notify(
+                [customer.user],
+                "customers.tier_upgraded",
+                f"恭喜升級為{labels[target]}會員",
+                f"你近一年的消費滿 NT${spend:,.0f}，從{labels[before]}升為{labels[target]}，"
+                "之後下單自動套用會員折扣。",
+                url="/me/",
+            )
+        events.publish(
+            "customer.tier_upgraded", customer_id=str(customer.pk), from_tier=before, to_tier=target
+        )
+    return changes

@@ -14,4 +14,5 @@ urlpatterns = [
     path("rules/<str:number>/reject/", views.RejectView.as_view(), name="reject"),
     path("rules/<str:number>/disable/", views.DisableView.as_view(), name="disable"),
     path("tiers/", views.TierView.as_view(), name="tiers"),
+    path("tiers/upgrade/", views.TierUpgradeView.as_view(), name="tiers-upgrade"),
 ]

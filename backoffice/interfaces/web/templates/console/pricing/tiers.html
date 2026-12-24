@@ -1,7 +1,11 @@
 {% extends "shell/console.html" %}
 {% block title %}會員等級{% endblock %}
 {% block content %}
-<c-page-header title="會員等級" subtitle="每個等級目前生效的等級折扣與人數。等級折扣是一種價格規則，要改折扣請到價格與折扣規則。" />
+<c-page-header title="會員等級" subtitle="每個等級目前生效的等級折扣與人數。等級折扣是一種價格規則，要改折扣請到價格與折扣規則。">
+  <c-slot name="actions">
+    {% if can_upgrade %}<button class="btn btn-sm" hx-post="{% url 'console:pricing:tiers-upgrade' %}" hx-swap="none">立即檢查升級</button>{% endif %}
+  </c-slot>
+</c-page-header>
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
   {% for row in rows %}
   <section class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="tier-{{ row.value }}">
@@ -17,6 +21,21 @@
 <section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="up-h">
   <h2 id="up-h" class="font-semibold">升級條件</h2>
   <ul class="mt-2 text-sm">{% for name, rule in upgrade %}<li>{{ name }}：{{ rule }}</li>{% endfor %}</ul>
-  <p class="mt-2 text-xs text-muted">企業客戶由業務另外設定，通常搭配客戶專屬價。示範資料的等級是固定的，還沒有自動升級的排程；想針對消費行為給優惠，可以用「分群活動」規則。</p>
+  <p class="mt-2 text-xs text-muted">每天 {{ upgrade_hour }}:00 自動依近一年已付款的消費檢查一次，只升不降，可以一次跳兩級；升級的顧客會收到站內通知。企業客戶由業務另外設定，通常搭配客戶專屬價。</p>
+</section>
+<section class="mt-4 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="chg-h">
+  <h2 id="chg-h" class="font-semibold">最近升級</h2>
+  {% if changes %}
+  <ul class="mt-2 divide-y divide-base-300 text-sm">
+    {% for c in changes %}
+    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+      <span>{% if can_view_customer %}<a class="link link-hover" href="{% url 'console:customers:detail' c.customer.number %}">{{ c.customer.name }}</a>{% else %}{{ c.customer.name }}{% endif %} {{ c.get_from_tier_display }} → <strong>{{ c.get_to_tier_display }}</strong></span>
+      <span class="text-xs text-muted tabular-nums">近一年 {{ c.spend|money }} · {{ c.changed_at|date:"Y/m/d H:i" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mt-2 text-sm text-muted">還沒有客戶自動升級{% if can_upgrade %}，可以按右上角「立即檢查升級」{% endif %}。</p>
+  {% endif %}
 </section>
 {% endblock %}
