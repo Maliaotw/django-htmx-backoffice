@@ -29,7 +29,28 @@
   {% endif %}
   <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
     {% if rows %}
-    <table class="table table-zebra">
+    {% comment %}手機（640 px 以下）每位客戶一張卡片：姓名、等級、累計消費先看到，其他欄位縮成一行。{% endcomment %}
+    <ul class="divide-y divide-base-300 sm:hidden" aria-label="客戶列表，共 {{ page_obj.paginator.count }} 筆">
+      {% for c in rows %}{% with contact=contacts|get_item:c.pk %}
+      <li class="space-y-1 px-4 py-3" data-card-row>
+        <div class="flex flex-wrap items-center gap-2">
+          <a class="link link-hover font-medium" href="{% url 'console:customers:detail' c.number %}">{{ c.name }}</a>
+          <c-badge tone="{% if c.tier == 'gold' or c.tier == 'business' %}primary{% endif %}">{{ c.get_tier_display }}</c-badge>
+          {% if can_segment and c.segment %}<c-badge tone="{{ c.segment|segment_tone }}">{{ c.get_segment_display }}</c-badge>{% endif %}
+          <span class="ml-auto font-medium tabular-nums">{{ c.spent|money|default:"—" }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <span class="tabular-nums">{{ c.number }}</span>
+          {% if c.city %}<span>{{ c.city }}</span>{% endif %}
+          {% if contact.phone %}<span class="font-mono text-xs">{{ contact.phone }}</span>{% endif %}
+          <span>{{ c.order_count }} 筆訂單</span>
+          {% if c.last_order %}<span class="tabular-nums">最近 {{ c.last_order|date:"Y/m/d" }}</span>{% endif %}
+          {% if c.open_tickets %}<span>未結工單 {{ c.open_tickets }}</span>{% endif %}
+        </div>
+      </li>{% endwith %}
+      {% endfor %}
+    </ul>
+    <table class="table table-zebra hidden sm:table">
       <caption class="sr-only">客戶列表，共 {{ page_obj.paginator.count }} 筆</caption>
       <thead><tr><c-th key="name" label="姓名" /><th scope="col">等級</th>{% if can_segment %}<th scope="col">分群</th>{% endif %}<th scope="col">縣市</th><th scope="col">手機</th>
         <c-th key="orders" label="訂單數" /><c-th key="spent" label="累計消費" /><c-th key="last" label="最近下單" /><th scope="col" class="text-right">未結工單</th></tr></thead>

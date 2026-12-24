@@ -40,5 +40,5 @@ r.setting(
     module=M,
 )
 
-r.notification_type("pricing.rule_approval", "價格規則待核准", module=M)
-r.notification_type("pricing.rule_decided", "價格規則核准結果", module=M)
+r.notification_type("pricing.rule_approval", "價格規則待核准", requires=("pricing.rule.approve",), module=M)
+r.notification_type("pricing.rule_decided", "價格規則核准結果", requires=("pricing.rule.edit",), module=M)

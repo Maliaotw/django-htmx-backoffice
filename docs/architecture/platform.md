@@ -131,6 +131,7 @@ def flag_overdue(self):
 ## 通知中心（`platform/notifications`）
 
 - 通知類型要先在 `registry.py` 用 `notification_type()` 宣告；`notify()` 碰到沒宣告的類型丟 `KeyError`。
+- `requires=("inventory.stock.view",)` 寫「有其中任一個碼才可能收到」：個人資料的通知偏好（`account_views.notification_types_for()`）只列身分對、又有對應碼的類型，倉管不會看到「價格規則待核准」。沒寫 `requires` 的（任務完成、系統公告、權限變更）每個人都列。
 - `services.notify(recipients, type_key, title, body="", url="")`：每位收件人建一列 `Notification`。收件人的偏好（`NotificationPreference`）沒設定時用類型的 `default_channels`。偏好裡有 `email` 且系統設定 `notifications.email_enabled` 開著，就在交易提交後用 `EmailChannel().send()` 寄信，寄信失敗只寫 log。
 - `set_preferences()` 一定會保留 `site`，站內通知不能關。
 - 讀取都走 `for_user(user)`，也就是 `scoped()` 加上範圍規則 `notifications.notification`（`owner_field="recipient"`），只看得到自己的。`unread_count()`、`mark_read()` 也一樣。

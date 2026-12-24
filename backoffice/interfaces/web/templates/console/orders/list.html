@@ -24,7 +24,25 @@
      hx-get="{{ request.get_full_path }}" hx-trigger="{{ changed_event }} from:body" hx-target="this" hx-swap="outerHTML">
   <div class="overflow-x-auto" hx-target="#list-region" hx-swap="outerHTML" hx-push-url="true">
     {% if rows %}
-    <table class="table table-zebra">
+    {% comment %}手機（640 px 以下）每張訂單一張卡片：編號、狀態、金額先看到，表格要左右滑才看得到金額。{% endcomment %}
+    <ul class="divide-y divide-base-300 sm:hidden" aria-label="訂單列表，共 {{ page_obj.paginator.count }} 筆">
+      {% for o in rows %}
+      <li class="space-y-1 px-4 py-3" data-card-row>
+        <div class="flex flex-wrap items-center gap-2">
+          <a class="link link-hover font-medium tabular-nums" href="{% url 'console:orders:detail' o.number %}" hx-boost="false">{{ o.number }}</a>
+          <c-badge tone="{{ o.status|order_tone }}">{{ o.get_status_display }}</c-badge>
+          <span class="ml-auto font-medium tabular-nums">{{ o.total|money }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <span>{{ o.customer.name }}</span>{% if o.customer.tier != "regular" %}<c-badge>{{ o.customer.get_tier_display }}</c-badge>{% endif %}
+          <span class="tabular-nums">{{ o.placed_at|date:"m/d H:i" }}</span>
+          <span>{{ o.line_count }} 項</span>
+          {% if o.payment_status == "refunded" or o.status == "cancelled" or o.status == "pending_payment" and o.payment_status != "unpaid" or o.status != "pending_payment" and o.status != "cancelled" and o.payment_status != "paid" %}<span>{{ o.get_payment_status_display }}</span>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <table class="table table-zebra hidden sm:table">
       <caption class="sr-only">訂單列表，共 {{ page_obj.paginator.count }} 筆</caption>
       <thead><tr>
         <c-th key="number" label="訂單編號" /><c-th key="placed_at" label="下單時間" /><th scope="col">客戶</th>

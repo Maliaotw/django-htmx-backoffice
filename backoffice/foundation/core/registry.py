@@ -69,6 +69,7 @@ class NotificationTypeDef:
     default_channels: tuple[str, ...] = ("site",)
     app_label: str = ""
     audiences: tuple[str, ...] = (CONSOLE,)  # 哪些身分會收到；個人偏好頁只列自己會收到的
+    requires: tuple[str, ...] = ()  # 有其中任一個權限碼才可能收到；偏好頁不列沒機會收到的
 
 
 @dataclass(frozen=True)
@@ -174,12 +175,13 @@ def notification_type(
     *,
     default_channels: tuple[str, ...] = ("site",),
     audiences: tuple[str, ...] = (CONSOLE,),
+    requires: tuple[str, ...] = (),
     module: str | None = None,
 ) -> NotificationTypeDef:
     if any(a not in IDENTITIES for a in audiences):
         raise RegistryError(f"未知的身分：{audiences!r}")
     definition = NotificationTypeDef(
-        key, label, tuple(default_channels), _app_label_of(module), tuple(audiences)
+        key, label, tuple(default_channels), _app_label_of(module), tuple(audiences), tuple(requires)
     )
     _registry.notification_types[key] = definition
     return definition
