@@ -59,3 +59,21 @@ r.permission(
     module=__name__,
     description="平常每晚自動重算；手動重算交給任務中心",
 )
+r.permission(
+    "customers.tier.recompute",
+    "手動執行會員等級升級",
+    module=__name__,
+    description="平常每晚自動依近一年消費升級；手動執行交給任務中心",
+)
+r.setting(
+    "customers.tier_upgrade_hour",
+    "每天幾點檢查會員等級升級（0–23）",
+    type="int",
+    default=5,
+    group=G,
+    min_value=0,
+    max_value=23,
+    module=__name__,
+    help="beat 啟動時讀取。依近一年已付款的消費替客戶升級，只升不降；企業客戶不參與。",
+)
+r.notification_type("customers.tier_upgraded", "會員等級升級", audiences=(r.PORTAL,), module=__name__)

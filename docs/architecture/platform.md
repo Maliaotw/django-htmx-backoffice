@@ -113,6 +113,7 @@ def flag_overdue(self):
 | `aftersales.flag_overdue` | `aftersales.sla_check_minutes` |
 | `inventory.check_low_stock`（`domain/inventory/tasks.py`） | `inventory.low_stock_hour` |
 | `customers.compute_segments`（`integration/crm/tasks.py`，重算客戶分群） | `customers.rfm_hour` |
+| `customers.upgrade_tiers`（`integration/crm/tasks.py`，會員等級自動升級） | `customers.tier_upgrade_hour` |
 | `integration/demo/tasks.py` 的 `reset_demo` | `demo.reset_hour` |
 
 ### 佇列（broker）

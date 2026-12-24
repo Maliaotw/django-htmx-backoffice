@@ -84,7 +84,11 @@ selectors：`latest_run`、`segment_overview`（分群頁卡片）、`rf_heatmap
 `customers.interaction.view`、`customers.interaction.create`。
 
 系統設定（群組「客戶」）：`customers.rfm_hour`（每天幾點重算，預設 3）、`customers.rfm_window_days`（看幾天內的訂單，預設 365）、
-`customers.rfm_keep_runs`（保留幾次計算，預設 14）。
+`customers.rfm_keep_runs`（保留幾次計算，預設 14）、`customers.tier_upgrade_hour`（每天幾點檢查會員等級升級，預設 5）。
+
+會員等級：`tiers.py` 的 `upgrade_target(tier, spend)` 是純函式，依近一年消費決定升到哪一級（可以一次跳兩級，企業客戶與金卡回 `None`）；
+`services.apply_tier_upgrades(spends)` 在一個交易裡鎖住候選客戶、只升不降，每位升級的客戶寫一筆 `TierChange`、一筆稽核「客戶.等級自動升級」、
+通知有前台帳號的顧客（`customers.tier_upgraded`），並發 `customer.tier_upgraded` 事件。同一天重跑不會重複升級。
 
 使用者：後台 `/console/customers/`、`/console/customers/<number>/`、`<number>/reveal/`、`<number>/interactions/new/`、
 `/console/segments/` 與 `segments/recompute/`；前台 `/me/profile/`；API `GET /customers`（遮罩）、`GET /customers/{customer_id}`
@@ -331,6 +335,8 @@ stateDiagram-v2
   `recompute()` 交給 `customers.services.save_segments`。
 - `tasks.py`：`customers.compute_segments`（顯示名稱「重算客戶分群（RFM）」），`@periodic(hour_setting="customers.rfm_hour")`、
   `non_reentrant=True`。分群頁的「重算分群」用 `submit()` 送同一個任務並寫一筆稽核。
+  `customers.upgrade_tiers`（「會員等級自動升級」），`@periodic(hour_setting="customers.tier_upgrade_hour")`，會員等級頁的「立即檢查升級」送同一個任務。
+- `tiers.py`：`yearly_spend()` 一次 GROUP BY 算出一般、銀卡客戶近一年已付款的消費（和前台升級進度條同一個算法：`paid_at` 在一年內），交給 `customers.services.apply_tier_upgrades`。
 - `overview.py`：`build(user, customer)` 組客戶 360 頁要的資料：統計、最近訂單、你範圍內的工單（`aftersales.ticket.view`）、
   互動紀錄（`customers.interaction.view`）、分群說明（`customers.segment.view`）、適用價格（`pricing.rule.view`）與時間軸。
   沒有權限的部分是 `None`。後台客戶頁和 `GET /customers/{customer_id}/overview` 共用。

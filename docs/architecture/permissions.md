@@ -322,6 +322,7 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 | `customers.pii.view` | 看客戶個資全文 | 後台 | 是 |
 | `customers.segment.view` | 看客戶分群 | 後台 | 否 |
 | `customers.segment.recompute` | 手動重算客戶分群 | 後台 | 否 |
+| `customers.tier.recompute` | 手動執行會員等級升級 | 後台 | 否 |
 | `customers.interaction.view` | 看客戶互動紀錄 | 後台 | 否 |
 | `customers.interaction.create` | 新增客戶互動紀錄 | 後台 | 否 |
 

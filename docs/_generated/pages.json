@@ -410,6 +410,16 @@
     "feature": "pricing"
   },
   {
+    "url_name": "console:pricing:tiers-upgrade",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/pricing/tiers/upgrade/",
+    "required_perm": "customers.tier.recompute",
+    "perm_name": "手動執行會員等級升級",
+    "menu": "",
+    "feature": "pricing"
+  },
+  {
     "url_name": "console:products:batch",
     "realm": "console",
     "realm_label": "後台",

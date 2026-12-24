@@ -8,7 +8,7 @@ from backoffice.foundation.accounts.permissions import has_perm
 from backoffice.foundation.core import crypto
 
 from . import pii, segments
-from .models import Customer, Interaction, SegmentRun, SegmentSnapshot
+from .models import Customer, Interaction, SegmentRun, SegmentSnapshot, TierChange
 
 
 def customers() -> QuerySet[Customer]:
@@ -114,4 +114,13 @@ def segment_members(run: SegmentRun | None, key: str) -> QuerySet[SegmentSnapsho
         SegmentSnapshot.objects.filter(run=run, segment=key, customer__deleted_at__isnull=True)
         .select_related("customer")
         .order_by("-m_score", "-monetary", "customer__number")
+    )
+
+
+def recent_tier_changes(limit: int = 10) -> list[TierChange]:
+    """最近的會員等級變動（已刪除的客戶不列）。"""
+    return list(
+        TierChange.objects.filter(customer__deleted_at__isnull=True)
+        .select_related("customer")
+        .order_by("-changed_at")[:limit]
     )

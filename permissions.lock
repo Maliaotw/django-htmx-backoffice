@@ -287,6 +287,15 @@
       "GET /api/v1/segments/{key}/customers"
     ]
   },
+  "customers.tier.recompute": {
+    "name": "手動執行會員等級升級",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/pricing/tiers/upgrade/"
+    ],
+    "api": []
+  },
   "dataio.export.run": {
     "name": "匯出報表",
     "identity": "console",

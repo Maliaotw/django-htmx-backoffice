@@ -10,6 +10,7 @@ from django.views.generic import TemplateView
 
 from backoffice.domain.catalog import selectors as catalog
 from backoffice.domain.catalog.models import SKU
+from backoffice.domain.customers import selectors as customer_selectors
 from backoffice.domain.customers import tiers as tier_rules
 from backoffice.domain.customers.models import Customer
 from backoffice.domain.pricing import selectors, services
@@ -17,9 +18,21 @@ from backoffice.domain.pricing.models import PriceRule
 from backoffice.foundation.accounts.access import RequiredPermMixin
 from backoffice.foundation.accounts.exceptions import MissingPermission
 from backoffice.foundation.accounts.permissions import has_perm
+from backoffice.foundation.core import audit
 from backoffice.foundation.core.exceptions import DomainError, StaleVersion
 from backoffice.foundation.core.registry import MenuItem
-from backoffice.interfaces.web.shared.htmx import Filter, HtmxListView, ModalFormView, done, toast, trigger
+from backoffice.integration.crm.tasks import upgrade_tiers
+from backoffice.interfaces.web.shared.htmx import (
+    Filter,
+    HtmxListView,
+    ModalFormView,
+    done,
+    no_content,
+    toast,
+    trigger,
+)
+from backoffice.platform.sysconfig.services import get as setting
+from backoffice.platform.tasks.services import submit
 
 from .forms import PriceRuleForm, ReasonForm
 
@@ -280,5 +293,24 @@ class TierView(RequiredPermMixin, TemplateView):
         ctx.update(
             rows=rows,
             upgrade=tier_rules.rules_text(),
+            changes=customer_selectors.recent_tier_changes(10),
+            upgrade_hour=setting("customers.tier_upgrade_hour"),
+            can_upgrade=has_perm(self.request.user, "customers.tier.recompute"),
+            can_view_customer=has_perm(self.request.user, "customers.customer.view"),
         )
         return ctx
+
+
+class TierUpgradeView(RequiredPermMixin, View):
+    """手動檢查會員等級升級：交給任務中心（同一時間只跑一份），結果和每晚的排程一樣。"""
+
+    required_perm = "customers.tier.recompute"
+    feature = "pricing"
+
+    def post(self, request):
+        run = submit(request.user, upgrade_tiers, _display_name="會員等級自動升級")
+        audit.record(request.user, "會員等級.手動升級", run, category="task", target_repr="手動執行")
+        return trigger(
+            no_content(),
+            {"toast": toast("已開始檢查會員等級，完成會通知你"), "tasks:changed": True},
+        )

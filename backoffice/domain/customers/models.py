@@ -129,3 +129,21 @@ class SegmentSnapshot(UUIDModel):
 
     def __str__(self):
         return f"{self.customer_id} {self.segment}"
+
+
+class TierChange(UUIDModel):
+    """一次會員等級變動：每晚自動升級時寫一筆，客戶頁和會員等級頁用來顯示「什麼時候、為什麼升級」。"""
+
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="tier_changes")
+    from_tier = models.CharField("原等級", max_length=10, choices=Customer.Tier.choices)
+    to_tier = models.CharField("新等級", max_length=10, choices=Customer.Tier.choices)
+    spend = models.DecimalField("近一年消費", max_digits=12, decimal_places=2)
+    changed_at = models.DateTimeField("變動時間", default=timezone.now, db_index=True)
+    task_run_id = models.UUIDField("任務", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-changed_at"]
+        verbose_name = "會員等級變動"
+
+    def __str__(self):
+        return f"{self.customer}：{self.get_from_tier_display()} → {self.get_to_tier_display()}"
