@@ -21,8 +21,8 @@ from backoffice.foundation.core.pii import scrub_text
 from backoffice.platform.notifications.services import notify
 from backoffice.platform.sysconfig.services import get as setting
 
-from . import remote
-from .clients import get_client
+from . import byo, remote
+from .clients import get_client, is_byo
 from .models import AICall
 from .schemas import (
     ReplyDone,
@@ -80,11 +80,32 @@ def _check_budget(purpose: str, target_type: str, target_id: str, task_run_id) -
 
 
 def _invoke(purpose, method: str, data, schema, *, target_type="", target_id="", task_run_id=None):
-    """共用的呼叫流程：額度、斷路器、呼叫、schema 驗證、紀錄。回傳 (結果或 None, AICall)。"""
+    """共用的呼叫流程：額度、斷路器、呼叫、schema 驗證、紀錄。回傳 (結果或 None, AICall)。
+
+    用訪客自備金鑰的真模型失敗（金鑰錯、額度用完、輸出不合格式）時，記下那一筆，再用假模型跑一次，
+    畫面一樣有建議可看；兩筆 AICall 都留著，看得出是哪一家出錯。
+    """
     _check_budget(purpose, target_type, target_id, task_run_id)
     client = get_client(setting("ai.provider"))
+    parsed, call = _attempt(client, purpose, method, data, schema, target_type, target_id, task_run_id)
+    if is_byo(client) and call.status != AICall.Status.OK:
+        parsed, call = _attempt(
+            get_client(setting("ai.provider"), use_byo=False),
+            purpose,
+            method,
+            data,
+            schema,
+            target_type,
+            target_id,
+            task_run_id,
+        )
+    return parsed, call
+
+
+def _attempt(client, purpose, method, data, schema, target_type, target_id, task_run_id):
     remote_client = isinstance(client, remote.RemoteLLMClient)
-    if remote_client and remote.breaker_open():
+    own_key = is_byo(client)
+    if remote_client and not own_key and remote.breaker_open():
         AICall.objects.create(
             purpose=purpose,
             provider=client.provider,
@@ -123,12 +144,14 @@ def _invoke(purpose, method: str, data, schema, *, target_type="", target_id="",
         exc_seen = exc
         call.status = AICall.Status.ERROR
         call.error = f"{type(exc).__name__}: {exc}"[:2000]
-    if remote_client:
+    if remote_client and not own_key:
         # 只有連線層的失敗算進斷路器；模型回了不合格式的內容，服務本身是好的
+        # 自備金鑰的錯通常是那一家供應商或那把金鑰的問題，不讓它暫停所有人的 AI
         if call.status == AICall.Status.ERROR and getattr(exc_seen, "retryable", True):
             remote.record_failure()
         else:
             remote.record_success()
+    call.error = byo.redact(call.error, byo.active())
     call.duration_ms = int((time.monotonic() - started) * 1000)
     call.save()
     return parsed, call
@@ -190,7 +213,7 @@ def open_reply_draft(
     _check_budget("reply_draft", target_type, target_id, None)
     client = get_client(setting("ai.provider"))
     remote_client = isinstance(client, remote.RemoteLLMClient)
-    if remote_client and remote.breaker_open():
+    if remote_client and not is_byo(client) and remote.breaker_open():
         raise AIUnavailable("AI 服務暫時無法使用")
     limit = int(setting("ai.reply_draft_timeout_seconds"))
     if not cache.add(_stream_lock_key(user), 1, timeout=limit + 15):
@@ -203,28 +226,60 @@ def open_reply_draft(
             "conversation": [t.model_copy(update={"text": scrub_text(t.text)}) for t in data.conversation],
         }
     )
-    call = AICall(
+    meta = {
+        "target_type": target_type,
+        "target_id": target_id,
+        "request_id": context.current().request_id,  # 串流跑在 view 回傳之後，先記下來
+        "key": byo.active(),  # 同上：middleware 的脈絡在串流時已經還原了
+    }
+    return _reply_events(client, scrubbed, user=user, limit=limit, meta=meta)
+
+
+def _new_call(client, meta) -> AICall:
+    return AICall(
         purpose="reply_draft",
         provider=client.provider,
         model=client.model,
-        target_type=target_type,
-        target_id=target_id,
-        request_id=context.current().request_id,  # 串流跑在 view 回傳之後，先記下來
+        target_type=meta["target_type"],
+        target_id=meta["target_id"],
+        request_id=meta["request_id"],
         status=AICall.Status.ERROR,
         error="使用者中途離開",
     )
-    return _reply_events(client, scrubbed, call, user=user, limit=limit, remote_client=remote_client)
 
 
-def _reply_events(client, data, call: AICall, *, user, limit: int, remote_client: bool) -> Iterator[dict]:
+def _reply_events(client, data, *, user, limit: int, meta: dict) -> Iterator[dict]:
+    try:
+        own_key = is_byo(client)
+        failed_early = yield from _one_stream(
+            client, data, limit=limit, meta=meta, quiet_early_failure=own_key
+        )
+        if failed_early:
+            # 自備金鑰的模型一個字都還沒回就失敗：改用假模型，客服一樣拿得到草稿
+            fallback = get_client(setting("ai.provider"), use_byo=False)
+            yield {"type": "notice", "message": "你的模型沒有回應，這份草稿改用示範的假模型產生"}
+            yield from _one_stream(fallback, data, limit=limit, meta=meta, quiet_early_failure=False)
+    finally:
+        cache.delete(_stream_lock_key(user))
+
+
+def _one_stream(client, data, *, limit: int, meta: dict, quiet_early_failure: bool):
+    """跑一次串流、寫一筆 AICall。
+
+    回傳 True 表示一個字都沒出來就失敗，而且沒有對畫面送錯誤（交給呼叫端改用別的模型）。
+    """
+    call = _new_call(client, meta)
+    remote_client = isinstance(client, remote.RemoteLLMClient)
+    own_key = is_byo(client)
     started = time.monotonic()
     pieces: list[str] = []
+    failed_early = False
     try:
         for item in client.stream_reply_draft(data):
             if time.monotonic() - started > limit:
                 call.error = f"超過 {limit} 秒，停止產生"
                 yield {"type": "error", "message": f"產生超過 {limit} 秒，已停止；已經出來的文字保留在輸入框"}
-                return
+                return False
             if isinstance(item, ReplyDone):
                 call.model = item.model
                 call.input_tokens, call.output_tokens = item.input_tokens, item.output_tokens
@@ -240,17 +295,43 @@ def _reply_events(client, data, call: AICall, *, user, limit: int, remote_client
     except Exception as exc:  # 供應商錯誤：記下來，畫面顯示訊息，客服照常自己打
         call.status = AICall.Status.ERROR
         call.error = f"{type(exc).__name__}: {exc}"[:2000]
-        if remote_client and getattr(exc, "retryable", True):
+        if remote_client and not own_key and getattr(exc, "retryable", True):
             remote.record_failure()
-        yield {"type": "error", "message": "AI 暫時無法產生草稿，請自己回覆或稍後再試"}
+        if quiet_early_failure and not pieces:
+            failed_early = True
+        else:
+            yield {"type": "error", "message": "AI 暫時無法產生草稿，請自己回覆或稍後再試"}
     finally:
-        if remote_client and call.status == AICall.Status.OK:
+        if remote_client and not own_key and call.status == AICall.Status.OK:
             remote.record_success()
         if call.status != AICall.Status.OK and pieces and not call.output_tokens:
             call.output_tokens = max(1, len("".join(pieces)) // 2)
+        call.error = byo.redact(call.error, meta.get("key"))
         call.duration_ms = int((time.monotonic() - started) * 1000)
         call.save()
-        cache.delete(_stream_lock_key(user))
+    return failed_early
+
+
+def test_own_key(cfg: byo.ByoConfig) -> tuple[bool, str]:
+    """貼上金鑰後試打一次（用一句固定的工單分類），回 (成功嗎, 給畫面看的訊息)。
+
+    不退回假模型，會寫一筆 AICall（purpose=byo_test）。
+    """
+    sample = TicketClassificationInput(subject="杯子破了", body="收到的馬克杯破了，外盒也壓壞，想退貨")
+    token = byo.activate(cfg)
+    try:
+        client = get_client(setting("ai.provider"))
+        parsed, call = _attempt(
+            client, "byo_test", "classify_ticket", sample, TicketClassification, "", "", None
+        )
+    finally:
+        byo.deactivate(token)
+    if parsed is not None:
+        return True, f"連線成功：{cfg.label} 把測試工單判成「{parsed.sub_reason}」"
+    reason = call.error.split(": ", 1)[-1] if call.error else "沒有回應"
+    if call.status == AICall.Status.INVALID:
+        reason = "模型有回應，但格式不合（換一個模型試試）"
+    return False, f"連線失敗：{reason[:200]}"
 
 
 def usage_summary(days: int = 30) -> dict:

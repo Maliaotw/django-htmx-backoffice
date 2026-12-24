@@ -351,7 +351,19 @@ AI 呼叫的獨立服務，FastAPI。它不連資料庫、不 import Django（im
    使用者中途離開記成 `error`「使用者中途離開」。
 
 草稿只進輸入框，不送出、不改工單；送不送、改成什麼由客服決定。不改成 ASGI：512 MB 的示範站放不下另一個程序，同步執行緒加上一人一條、最多 30 秒就夠用。
-換真模型要在 `ai_svc/providers/` 加一個符合 `Provider` 的類別、登記到 `PROVIDERS`，並在系統設定 `ai.provider` 加上選項。
+真模型在 `ai_svc/providers/openai_compat.py`（`provider = "byo"`）：OpenAI 相容的 Chat Completions，供應商只能是 `PRESETS`（Gemini、Groq、OpenRouter、OpenAI）。
+分類與報表問答用 `response_format: json_object`，回覆草稿用 `stream: true`；401/403/404/429 轉成不重試的 `ProviderError`（ai-svc 回 424），5xx 回 502。
+金鑰從 `X-BYO-Preset`、`X-BYO-Model`、`X-BYO-Key` 三個標頭進來，不存、不寫 log，也不做 Idempotency 快取。為什麼這樣做見[決策 0012](../adr/0012-byo-ai-key.md)。
+
+### 自備金鑰（BYO key）
+
+- 後台人員在「個人資料與權限 → AI 模型」貼供應商、模型和金鑰，按「儲存並測試連線」：`platform/ai/byo.py` 檢查格式，加密後放 Redis（`bo:ai:byo:<user>:<session>`，2 小時），
+  再用 `gateway.test_own_key()` 打一次固定的測試分類；失敗就刪掉並顯示原因。登出時 `user_logged_out` 訊號立刻刪掉。
+- `AIKeyMiddleware`（`interfaces/web/shared/middleware.py`）把這次登入的設定放進 contextvar；`get_client()` 讀到就回 `RemoteLLMClient(…, byo=cfg)`（或沒有 ai-svc 時直接用 `OpenAICompatClient`）。
+  背景任務沒有請求，照舊用假模型。
+- `gateway._invoke()`：自備金鑰的呼叫失敗（錯誤或輸出不合格式）時，先存那一筆 `AICall`，再用 `get_client(..., use_byo=False)` 跑一次假模型。
+  回覆草稿在第一個字之前失敗，送一個 `notice` 事件後改用假模型串流。自備金鑰的失敗不呼叫 `record_failure()`，不會觸發 ai-svc 的斷路器。
+- `AICall.provider` 是 `byo:gemini` 這類值（經過 ai-svc 時是 `ai-svc`，`model` 記 `gemini/gemini-2.5-flash`），`error` 存檔前用 `byo.redact()` 遮掉金鑰。
 
 **驗證：** Django 每次呼叫簽一張 HS256 的 JWT，`iss=backoffice`、`aud=ai-svc`、`sub` 是用途（例如 `ticket_classification`），60 秒後過期；
 重送時重新簽。密鑰是 `AI_SVC_JWT_SECRET`，沒設就兩邊各自用 `HMAC-SHA256(SECRET_KEY, "ai-svc-jwt-v1")` 推出來（`ai_svc/secrets.py`），

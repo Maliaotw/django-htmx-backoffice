@@ -99,14 +99,33 @@ def prometheus(request: Request):
     return metrics.render(idempotency)
 
 
-def _run(purpose: str, method: str, data, claims: dict, idempotency_key: str):
-    if claims.get("sub") != purpose:
-        raise HTTPException(403, f"這個權杖不能用在{PURPOSES[purpose]}")
+class Byo:
+    """自備金鑰的三個標頭；只有 provider 是 byo 時才看。金鑰不進 log、不存。"""
+
+    def __init__(
+        self,
+        x_byo_preset: str = Header(default=""),
+        x_byo_model: str = Header(default=""),
+        x_byo_key: str = Header(default=""),
+    ):
+        self.preset, self.model, self.key = x_byo_preset, x_byo_model, x_byo_key
+
+
+def _provider(name: str, byo: Byo):
     try:
-        provider = providers.get(data.provider)
+        return providers.get(name, byo=(byo.preset, byo.model, byo.key))
     except providers.UnknownProvider as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+def _run(purpose: str, method: str, data, claims: dict, idempotency_key: str, byo: Byo):
+    if claims.get("sub") != purpose:
+        raise HTTPException(403, f"這個權杖不能用在{PURPOSES[purpose]}")
+    provider = _provider(data.provider, byo)
     call = getattr(provider, method)
+    if data.provider == "byo":
+        # 自備金鑰不做 Idempotency 快取：快取的鍵不含金鑰，換了金鑰卻拿到舊結果會很難懂
+        return _call_byo(call, data)
     if not idempotency_key:
         return call(data).model_dump()
     fingerprint = hashlib.sha256(data.model_dump_json().encode()).hexdigest()
@@ -122,6 +141,15 @@ def _run(purpose: str, method: str, data, claims: dict, idempotency_key: str):
     return body
 
 
+def _call_byo(call, data):
+    from .providers.openai_compat import ProviderError
+
+    try:
+        return call(data).model_dump()
+    except ProviderError as exc:
+        raise HTTPException(502 if exc.retryable else 424, str(exc)) from None
+
+
 PURPOSES = {"ticket_classification": "工單分類", "report_query": "報表問答", "reply_draft": "回覆草稿"}
 
 
@@ -129,19 +157,21 @@ PURPOSES = {"ticket_classification": "工單分類", "report_query": "報表問�
 def classify_ticket(
     data: TicketClassificationInput,
     claims: Annotated[dict, Depends(authenticate)],
+    byo: Annotated[Byo, Depends()],
     idempotency_key: str = Header(default="", alias="Idempotency-Key"),
 ):
-    return _run("ticket_classification", "classify_ticket", data, claims, idempotency_key)
+    return _run("ticket_classification", "classify_ticket", data, claims, idempotency_key, byo)
 
 
 @app.post("/v1/report-query/plan", response_model=Completion)
 def plan_report_query(
     data: ReportQueryInput,
     claims: Annotated[dict, Depends(authenticate)],
+    byo: Annotated[Byo, Depends()],
     idempotency_key: str = Header(default="", alias="Idempotency-Key"),
 ):
     """只回「選哪份報表、參數是什麼」，不碰資料；Django 會再驗一次報表與參數。"""
-    return _run("report_query", "plan_report_query", data, claims, idempotency_key)
+    return _run("report_query", "plan_report_query", data, claims, idempotency_key, byo)
 
 
 def sse(event: str, payload: dict) -> bytes:
@@ -149,14 +179,13 @@ def sse(event: str, payload: dict) -> bytes:
 
 
 @app.post("/v1/tickets/reply-draft/stream")
-def stream_reply_draft(data: ReplyDraftInput, claims: Annotated[dict, Depends(authenticate)]):
+def stream_reply_draft(
+    data: ReplyDraftInput, claims: Annotated[dict, Depends(authenticate)], byo: Annotated[Byo, Depends()]
+):
     """回覆草稿用 SSE 串流。沒有 Idempotency-Key：草稿每次重產都可以不一樣，Django 那邊一人一次只能開一條。"""
     if claims.get("sub") != "reply_draft":
         raise HTTPException(403, f"這個權杖不能用在{PURPOSES['reply_draft']}")
-    try:
-        provider = providers.get(data.provider)
-    except providers.UnknownProvider as exc:
-        raise HTTPException(422, str(exc)) from None
+    provider = _provider(data.provider, byo)
 
     def events():
         try:

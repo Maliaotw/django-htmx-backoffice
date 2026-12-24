@@ -23,3 +23,4 @@ audience: developer
 | [0009](0009-ai-svc-fastapi.md) | AI 呼叫拆成 FastAPI 服務，示範站放在同一個容器 | 採用 |
 | [0010](0010-task-log-tiers.md) | 任務執行日誌分三層存：資料庫摘要、Redis 即時尾段、gzip 分段檔 | 採用 |
 | [0011](0011-session-pat-not-jwt.md) | 對外用 session 加 PAT，JWT 只用在服務之間 | 採用 |
+| [0012](0012-byo-ai-key.md) | 真的 AI 模型用訪客自備的金鑰 | 採用 |

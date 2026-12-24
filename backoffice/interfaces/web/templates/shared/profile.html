@@ -138,6 +138,47 @@
   </section>
 </div>
 
+{% if ai_form %}
+<div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" {% if tab != "ai" %}hidden{% endif %} :hidden="tab !== 'ai'">
+  {% partialdef aikey inline %}
+  <section id="aikey-card" class="rounded-box border border-base-300 bg-base-100 p-4">
+    <h2 class="font-semibold">用自己的金鑰試真的 AI 模型</h2>
+    <p class="mt-1 text-sm text-base-content/70">示範站預設用規則寫成的假模型，不花錢。貼上你自己申請的免費金鑰，這次登入期間的 AI 草稿、重跑 AI 分類和用中文問報表就改用真模型；背景的自動分類照舊用假模型。</p>
+    <ul class="mt-2 list-disc pl-5 text-xs text-muted">
+      <li>金鑰加密後只放在伺服器的快取裡，{{ ai_ttl_hours }} 小時後或登出就失效；不存進資料庫、不寫進紀錄。</li>
+      <li>只會送到下面清單裡的供應商，不能填其他網址。花的是你自己的額度。</li>
+      <li>你的模型出錯時，會自動改用假模型，畫面一樣有結果。</li>
+    </ul>
+    {% if ai_key %}
+    <div class="mt-3 rounded-box bg-secondary/10 p-3 text-sm" role="status">
+      <p>使用中：<strong>{{ ai_key.label }}</strong>（金鑰 {{ ai_key.key_hint }}），約 {{ ai_key.minutes_left }} 分鐘後失效。</p>
+      <form class="mt-2" hx-post="{{ request.path }}" hx-target="#aikey-card" hx-swap="outerHTML">{% csrf_token %}
+        <input type="hidden" name="section" value="ai_key_clear">
+        <button class="btn btn-sm">清除金鑰，改回假模型</button>
+      </form>
+    </div>
+    {% else %}
+    <form class="mt-3 grid gap-3 sm:max-w-md" hx-post="{{ request.path }}" hx-target="#aikey-card" hx-swap="outerHTML" hx-disabled-elt="find button">{% csrf_token %}
+      <input type="hidden" name="section" value="ai_key_save">
+      {% if ai_form.non_field_errors or ai_error %}<div class="alert alert-error text-sm" role="alert">{{ ai_form.non_field_errors|join:" " }}{{ ai_error }}</div>{% endif %}
+      <c-field :field="ai_form.preset" />
+      <div>
+        <c-field :field="ai_form.model" />
+        <datalist id="ai-models">{% for p in ai_presets %}{% for m in p.models %}<option value="{{ m }}">{{ p.label }}</option>{% endfor %}{% endfor %}</datalist>
+        <p class="mt-1 text-xs text-muted">輸入框會列出建議的模型；供應商常改名，也可以自己填供應商文件上的名稱。</p>
+      </div>
+      <div>
+        <c-field :field="ai_form.key" />
+        <p class="mt-1 text-xs text-muted">去哪裡申請：{% for p in ai_presets %}<a class="link" href="{{ p.signup }}" target="_blank" rel="noopener noreferrer">{{ p.key|title }}</a>{% if not forloop.last %}、{% endif %}{% endfor %}</p>
+      </div>
+      <div><button class="btn btn-primary btn-sm">儲存並測試連線</button></div>
+    </form>
+    {% endif %}
+  </section>
+  {% endpartialdef %}
+</div>
+{% endif %}
+
 <div role="tabpanel" id="panel-permissions" aria-labelledby="tab-permissions" {% if tab != "permissions" %}hidden{% endif %} :hidden="tab !== 'permissions'">
   <section class="rounded-box border border-base-300 bg-base-100 p-4">
     <h2 class="font-semibold">我的權限</h2>
