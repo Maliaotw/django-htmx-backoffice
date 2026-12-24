@@ -15,6 +15,7 @@ from ai_contracts import (
 )
 
 from .fake import FakeLLMClient
+from .openai_compat import OpenAICompatClient
 
 
 class Provider(Protocol):
@@ -30,14 +31,22 @@ class Provider(Protocol):
         ...
 
 
-PROVIDERS: dict[str, type] = {"fake": FakeLLMClient}
+PROVIDERS: dict[str, type] = {"fake": FakeLLMClient, "byo": OpenAICompatClient}
 
 
 class UnknownProvider(ValueError):
     pass
 
 
-def get(name: str) -> Provider:
+def get(name: str, *, byo: tuple[str, str, str] | None = None) -> Provider:
+    """byo 是 (供應商預設, 模型, 金鑰)，只有 name 是 "byo" 時用到。"""
+    if name == "byo":
+        if not byo or not all(byo):
+            raise UnknownProvider("自備金鑰缺少供應商、模型或金鑰")
+        try:
+            return OpenAICompatClient(*byo)
+        except ValueError as exc:
+            raise UnknownProvider(str(exc)) from None
     try:
         return PROVIDERS[name]()
     except KeyError:

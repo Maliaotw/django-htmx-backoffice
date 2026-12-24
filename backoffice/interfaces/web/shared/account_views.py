@@ -5,7 +5,7 @@ from __future__ import annotations
 from django import forms
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views import View
 
@@ -111,6 +111,39 @@ PROFILE_TABS = [
     ("permissions", "我的權限"),
     ("security", "登入與安全"),
 ]
+# 後台人員多一個分頁：貼自己的免費金鑰，試用真的 AI 模型（只存在這次登入）
+STAFF_TABS = [*PROFILE_TABS, ("ai", "AI 模型")]
+
+
+class AIKeyForm(StyledFormMixin, forms.Form):
+    preset = forms.ChoiceField(label="供應商")
+    model = forms.CharField(
+        label="模型",
+        max_length=80,
+        widget=forms.TextInput(attrs={"list": "ai-models", "autocomplete": "off"}),
+    )
+    key = forms.CharField(
+        label="金鑰",
+        max_length=300,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from backoffice.platform.ai import byo
+
+        self.fields["preset"].choices = [(p.key, p.label) for p in byo.PRESETS.values()]
+
+    def clean(self):
+        from ai_svc.providers.openai_compat import validate
+
+        data = super().clean()
+        if not self.errors:
+            try:
+                validate(data["preset"], data["model"].strip(), data["key"].strip())
+            except ValueError as exc:
+                self.add_error(None, str(exc))
+        return data
 
 
 class ProfileView(RequiredPermMixin, View):
@@ -145,6 +178,7 @@ class ProfileView(RequiredPermMixin, View):
         # 依左側選單分組：一眼看得出每個碼管的是哪個選單
         my_perm_sections = catalog.group_by_menu(my_perms, code=lambda row: row[0].code)
         tab = self.request.GET.get("tab", "")
+        tabs = PROFILE_TABS if user.identity == registry.PORTAL else STAFF_TABS
         customer = _customer_of(user)
         shipping_form = extra.pop("shipping_form", None)
         if customer is not None and shipping_form is None:
@@ -160,8 +194,9 @@ class ProfileView(RequiredPermMixin, View):
             "channels": CHANNELS,
             "my_perms": my_perms,
             "my_perm_sections": my_perm_sections,
-            "profile_tabs": PROFILE_TABS,
-            "tab": tab if tab in dict(PROFILE_TABS) else "profile",
+            "profile_tabs": tabs,
+            "tab": tab if tab in dict(tabs) else "profile",
+            **self.ai_context(extra.pop("ai_form", None)),
             "roles": user.roles.all(),
             "tf_enabled": two_factor.is_enabled(user),
             "tf_backup_left": two_factor.backup_codes_left(user),
@@ -171,6 +206,50 @@ class ProfileView(RequiredPermMixin, View):
             ],
             **extra,
         }
+
+    def ai_context(self, form=None) -> dict:
+        from backoffice.platform.ai import byo
+
+        user = self.request.user
+        if user.identity == registry.PORTAL:
+            return {}
+        return {
+            "ai_key": byo.load(user, self.request.session.session_key),
+            "ai_form": form or AIKeyForm(initial={"preset": "gemini", "model": "gemini-2.5-flash"}),
+            "ai_presets": list(byo.PRESETS.values()),
+            "ai_ttl_hours": byo.TTL_SECONDS // 3600,
+        }
+
+    def ai_key(self, request, section):
+        from backoffice.platform.ai import byo, gateway
+
+        user = request.user
+        if user.identity == registry.PORTAL:
+            raise Http404
+        if not request.session.session_key:
+            request.session.save()
+        if section == "ai_key_clear":
+            byo.clear(user, request.session.session_key)
+            response = render(request, self.template_name + "#aikey", self.context())
+            return trigger(response, {"toast": toast("已清除金鑰，AI 改回示範的假模型")})
+        form = AIKeyForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name + "#aikey", self.context(ai_form=form), status=422)
+        cfg = byo.save(
+            user,
+            request.session.session_key,
+            preset=form.cleaned_data["preset"],
+            model=form.cleaned_data["model"],
+            key=form.cleaned_data["key"],
+        )
+        ok, message = gateway.test_own_key(cfg)
+        if not ok:
+            byo.clear(user, request.session.session_key)
+            form = AIKeyForm(initial={"preset": cfg.preset, "model": cfg.model})
+            ctx = self.context(ai_form=form, ai_error=message)
+            return render(request, self.template_name + "#aikey", ctx, status=422)
+        response = render(request, self.template_name + "#aikey", self.context())
+        return trigger(response, {"toast": toast(message)})
 
     def get(self, request):
         return render(request, self.template_name, self.context())
@@ -215,6 +294,8 @@ class ProfileView(RequiredPermMixin, View):
             return render(
                 request, self.template_name + "#shipping", self.context(shipping_form=form), status=422
             )
+        if section in ("ai_key_save", "ai_key_clear"):
+            return self.ai_key(request, section)
         if section and section.startswith("2fa_"):
             return self.two_factor(request, section)
         if section == "device_revoke":

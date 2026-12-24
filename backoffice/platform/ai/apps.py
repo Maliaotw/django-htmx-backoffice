@@ -6,3 +6,9 @@ class AIConfig(RegistryAppConfig):
     name = "backoffice.platform.ai"
     label = "ai"
     verbose_name = "AI 閘道"
+
+    def ready(self):
+        super().ready()
+        from .byo import connect_signals
+
+        connect_signals()

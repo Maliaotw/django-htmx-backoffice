@@ -21,13 +21,16 @@ def build_input(ticket: Ticket) -> TicketClassificationInput:
     if ticket.order_id:
         lines = ", ".join(f"{line.product_name}×{line.quantity}" for line in ticket.order.lines.all()[:5])
         summary = f"訂單 {ticket.order.number}（{ticket.order.get_status_display()}）：{lines}"
-    return TicketClassificationInput(
-        subject=ticket.subject,
-        body=ticket.description,
-        customer_type=ticket.type,
-        customer_tier=ticket.customer.get_tier_display(),
-        order_summary=summary,
-        departments=selectors.suggestion_departments(),
+    # model_validate：工單類型是一般字串，交給 pydantic 檢查是不是合法的 TicketType
+    return TicketClassificationInput.model_validate(
+        {
+            "subject": ticket.subject,
+            "body": ticket.description,
+            "customer_type": ticket.type or None,
+            "customer_tier": ticket.customer.get_tier_display(),
+            "order_summary": summary,
+            "departments": selectors.suggestion_departments(),
+        }
     )
 
 

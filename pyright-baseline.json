@@ -1,11 +1,8 @@
 {
-  "total": 347,
+  "total": 346,
   "files": {
     "backoffice/domain/aftersales/services/__init__.py": {
       "reportArgumentType": 2
-    },
-    "backoffice/domain/aftersales/tasks.py": {
-      "reportCallIssue": 1
     },
     "backoffice/domain/customers/models.py": {
       "reportCallIssue": 2

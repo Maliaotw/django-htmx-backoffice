@@ -75,3 +75,27 @@ class FeatureGateMiddleware:
         if not feature_enabled(getattr(view, "feature", None)):
             raise Http404("這個功能目前關閉")
         return None
+
+
+class AIKeyMiddleware:
+    """這次登入貼過自備金鑰的後台人員：這個請求裡的 AI 呼叫改用他的真模型（platform/ai/byo.py）。
+
+    前台顧客不適用。背景任務沒有請求，自然不會用到別人的金鑰。
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from backoffice.foundation.core.registry import PORTAL
+        from backoffice.platform.ai import byo
+
+        user = getattr(request, "user", None)
+        cfg = None
+        if user is not None and user.is_authenticated and user.identity != PORTAL:
+            cfg = byo.load(user, request.session.session_key)
+        token = byo.activate(cfg)
+        try:
+            return self.get_response(request)
+        finally:
+            byo.deactivate(token)

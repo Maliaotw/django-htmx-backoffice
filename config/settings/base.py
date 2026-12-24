@@ -72,6 +72,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "backoffice.foundation.accounts.middleware.DeviceSessionMiddleware",
     "backoffice.foundation.accounts.middleware.TwoFactorRequiredMiddleware",
+    "backoffice.interfaces.web.shared.middleware.AIKeyMiddleware",
     "backoffice.interfaces.api.deprecation.ApiDeprecationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

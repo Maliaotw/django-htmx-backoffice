@@ -23,10 +23,10 @@ SubReason = Literal[
 
 
 class TicketClassificationInput(BaseModel):
-    provider: str = Field("fake", description="要用哪個模型供應商；示範站只有 fake")
+    provider: str = Field(default="fake", description="要用哪個模型供應商；示範站只有 fake")
     subject: str = ""
     body: str
-    customer_type: TicketType | None = Field(None, description="顧客自己選的類型")
+    customer_type: TicketType | None = Field(default=None, description="顧客自己選的類型")
     customer_tier: str = ""
     order_summary: str = ""
     departments: dict[str, str] = Field(default_factory=dict, description="可以建議的部門：代碼 → 名稱")

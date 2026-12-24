@@ -82,10 +82,13 @@ def record_failure() -> None:
 class RemoteLLMClient:
     provider = "ai-svc"
 
-    def __init__(self, base_url: str, model_provider: str, *, transport: httpx.BaseTransport | None = None):
+    def __init__(
+        self, base_url: str, model_provider: str, *, transport: httpx.BaseTransport | None = None, byo=None
+    ):
         self.base_url = base_url.rstrip("/")
         self.model_provider = model_provider
-        self.model = f"ai-svc/{model_provider}"
+        self.byo = byo  # 自備金鑰：每次請求用標頭帶給 ai-svc（只走容器內部的 127.0.0.1）
+        self.model = f"ai-svc/{model_provider}" if byo is None else f"{byo.preset}/{byo.model}"
         self._transport = transport or DEFAULT_TRANSPORT
         self.last_attempts = 0
 
@@ -99,7 +102,11 @@ class RemoteLLMClient:
                     time.sleep(RETRY_BACKOFF[attempt - 1])
                 try:
                     # 每次重送都重新簽：第一次逾時後，舊權杖可能剩不到幾秒
-                    headers = {"Authorization": f"Bearer {sign(purpose)}", "Idempotency-Key": key}
+                    headers = {
+                        "Authorization": f"Bearer {sign(purpose)}",
+                        "Idempotency-Key": key,
+                        **self._byo_headers(),
+                    }
                     resp = http.post(path, json=payload, headers=headers)
                 except httpx.TransportError as exc:
                     last = RemoteError(f"連不上 ai-svc：{type(exc).__name__}")
@@ -116,6 +123,11 @@ class RemoteLLMClient:
         assert last is not None
         raise last
 
+    def _byo_headers(self) -> dict:
+        if self.byo is None:
+            return {}
+        return {"X-BYO-Preset": self.byo.preset, "X-BYO-Model": self.byo.model, "X-BYO-Key": self.byo.key}
+
     def classify_ticket(self, data: TicketClassificationInput) -> Completion:
         payload = data.model_copy(update={"provider": self.model_provider}).model_dump(mode="json")
         completion = self._post("/v1/tickets/classify", "ticket_classification", payload)
@@ -131,7 +143,11 @@ class RemoteLLMClient:
     def stream_reply_draft(self, data: ReplyDraftInput) -> Iterator[ReplyDelta | ReplyDone]:
         """讀 ai-svc 的 SSE。串流開始後不重送（已經送出的字收不回來），連線失敗直接丟 RemoteError。"""
         payload = data.model_copy(update={"provider": self.model_provider}).model_dump(mode="json")
-        headers = {"Authorization": f"Bearer {sign('reply_draft')}", "Accept": "text/event-stream"}
+        headers = {
+            "Authorization": f"Bearer {sign('reply_draft')}",
+            "Accept": "text/event-stream",
+            **self._byo_headers(),
+        }
         try:
             with (
                 httpx.Client(
