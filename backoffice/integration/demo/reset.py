@@ -25,7 +25,7 @@ from . import business, org
 from .models import DemoState
 
 # 示範資料的形狀改了（新模組、新欄位）就加 1：部署後開機時會發現版本不同而重灌，不用等隔天清晨
-SEED_VERSION = 8
+SEED_VERSION = 9
 
 
 class NotAllowed(RuntimeError):
@@ -136,6 +136,10 @@ def _seed_all(*, customers: int, seed: int, password: str, log) -> dict:
             rng, skus, customers=customers, demo_user=o["users"]["customer"]
         )
         log(f"客戶 {stats['customers']}、訂單 {stats['orders']}（購買行為來源：{stats['source']}）")
+        from .crm_seed import align_tiers
+
+        tiers = align_tiers()
+        log(f"會員等級依消費設定：{tiers}")
         stats.update(business.seed_tickets(rng, staff=o["users"]))
         business.seed_demo_customer_ticket(o["users"])
         log(f"工單 {stats['tickets'] + 1}")
