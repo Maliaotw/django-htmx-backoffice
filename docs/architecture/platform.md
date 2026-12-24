@@ -428,7 +428,7 @@ ok = abs(time.time() - int(timestamp)) <= 300 and hmac.compare_digest(expected, 
 ```
 
 **內建收件匣**：`/hooks/inbox/<端點編號>/`（`interfaces/web/shared/hooks_views.py` → `receiver.receive()`），公開、不檢查 CSRF、靠簽章認人：簽章錯回 401，`fail_next` 大於 0 回 503（示範重試），同一事件編號只存一次。
-worker 用 `WEBHOOK_SELF_URL` 把事件送回自己：單一容器預設 `http://127.0.0.1:$PORT`，compose 設成 `http://web:8000`；這個主機會自動加進 `ALLOWED_HOSTS`。
+worker 用 `WEBHOOK_SELF_URL` 把事件送回自己：單一容器由 `docker/entrypoint.sh` 在啟動 honcho 前設成 `http://127.0.0.1:$PORT`（honcho 會替每個程序改 `PORT`，worker 拿到的不是網站的埠），compose 設成 `http://web:8000`；這個主機會自動加進 `ALLOWED_HOSTS`。
 
 **網址安全**（`urlsafety.py`）：只收 https（本機測試可設 `WEBHOOK_ALLOW_INSECURE=1` 放行 http），不能帶帳號密碼，主機解析出來的每個位址都要是公網位址；每次送出前重新檢查。
 

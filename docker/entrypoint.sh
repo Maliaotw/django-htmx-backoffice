@@ -22,6 +22,9 @@ case "${1:-web}" in
     # 免費方案只有一個網站服務：web、worker、beat、ai-svc 跑在同一個容器（網站休眠時背景任務也會停）
     # ai-svc 只綁 127.0.0.1，外面連不到；AI_SVC_URL 沒設就指向它
     export AI_SVC_URL="${AI_SVC_URL-http://127.0.0.1:${AI_SVC_PORT:-8100}}"
+    # 內建 Webhook 收件匣：worker 把事件送回同一個容器的 gunicorn。要在 honcho 之前算好，
+    # 因為 honcho 會替每個程序改 PORT（web 用原本的 PORT，worker 拿到 PORT+100）
+    export WEBHOOK_SELF_URL="${WEBHOOK_SELF_URL-http://127.0.0.1:${PORT:-8000}}"
     prepare
     exec honcho -f Procfile.all-in-one start
     ;;
