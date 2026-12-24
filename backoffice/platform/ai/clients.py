@@ -7,11 +7,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Protocol
 
 from django.conf import settings
 
-from ai_contracts import Completion, ReportQueryInput, TicketClassificationInput
+from ai_contracts import (
+    Completion,
+    ReplyDelta,
+    ReplyDone,
+    ReplyDraftInput,
+    ReportQueryInput,
+    TicketClassificationInput,
+)
 from ai_svc.providers.fake import SUB_REASON_LABELS, FakeLLMClient
 
 __all__ = ["SUB_REASON_LABELS", "Completion", "FakeLLMClient", "LLMClient", "get_client"]
@@ -24,6 +32,8 @@ class LLMClient(Protocol):
     def classify_ticket(self, data: TicketClassificationInput) -> Completion: ...
 
     def plan_report_query(self, data: ReportQueryInput) -> Completion: ...
+
+    def stream_reply_draft(self, data: ReplyDraftInput) -> Iterator[ReplyDelta | ReplyDone]: ...
 
 
 def get_client(provider: str) -> LLMClient:

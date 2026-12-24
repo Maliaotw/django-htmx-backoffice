@@ -6,14 +6,16 @@ view 只呼叫 aftersales 的 selectors 和 services；權限、部門範圍、�
 
 from __future__ import annotations
 
+import json
+
 from django.db import transaction
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views import View
 from django.views.generic import TemplateView
 
 from backoffice.domain.aftersales import selectors, services
-from backoffice.domain.aftersales.models import AISuggestion, Ticket, TicketAttachment
+from backoffice.domain.aftersales.models import AISuggestion, Ticket, TicketAttachment, TicketMessage
 from backoffice.domain.catalog.models import SKU
 from backoffice.domain.customers.selectors import masked_contact
 from backoffice.domain.inventory import selectors as inventory_selectors
@@ -36,6 +38,8 @@ from backoffice.interfaces.web.shared.htmx import (
     toast,
     trigger,
 )
+from backoffice.platform.ai import gateway
+from backoffice.platform.ai.schemas import ConversationTurn, ReplyDraftInput
 from backoffice.platform.sysconfig.services import get as setting
 
 from .forms import ReasonForm, TicketCreateForm
@@ -167,6 +171,7 @@ def workbench_context(request, ticket: Ticket) -> dict:
         )
     }
     can["rerun"] = can.pop("run")
+    can["ai_draft"] = can["reply"] and has_perm(user, "ai.reply_draft.run") and bool(setting("ai.enabled"))
     S = Ticket.Status
     return {
         "ticket": ticket,
@@ -657,3 +662,63 @@ class AttachmentView(RequiredPermMixin, View):
 
 
 __all__ = ["done", "toast"]
+
+
+# ── AI 回覆草稿（SSE 串流）────────────────────────────
+
+
+def reply_draft_input(ticket: Ticket, user) -> ReplyDraftInput:
+    """送給模型的內容：顧客的描述與最近的公開對話（內部備註不送，草稿才不會把內部討論寫給顧客）。
+
+    不送顧客姓名；電話、Email 由 gateway 再遮罩一次。
+    """
+    public = ticket.messages.filter(visibility=TicketMessage.Visibility.PUBLIC).order_by("-created_at")[:8]
+    turns = [
+        ConversationTurn(role="customer" if m.author_kind == "customer" else "staff", text=m.body[:2000])
+        for m in reversed(list(public))
+        if m.author_kind in ("customer", "staff")
+    ]
+    return ReplyDraftInput.model_validate(
+        {
+            "subject": ticket.subject,
+            "body": ticket.description,
+            "ticket_type": ticket.type or None,
+            "sub_reason": ticket.sub_reason or None,
+            "order_summary": f"訂單 {ticket.order.number}" if ticket.order_id else "",
+            "conversation": turns,
+            "staff_name": (user.name or "")[:40],
+        }
+    )
+
+
+def _sse(events):
+    for event in events:
+        yield f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+class ReplyDraftView(RequiredPermMixin, View):
+    """按「AI 草稿」：用 SSE 一段一段把草稿送到輸入框。只產生文字，不送出、不改工單。"""
+
+    required_perm = "ai.reply_draft.run"
+
+    def post(self, request, number):
+        ticket = _ticket_or_404(request.user, number)
+        if not has_perm(request.user, "aftersales.ticket.reply"):
+            return JsonResponse({"message": "你沒有回覆這張工單的權限"}, status=403)
+        if ticket.status == Ticket.Status.CLOSED:
+            return JsonResponse({"message": "工單已結案，不能再回覆"}, status=409)
+        try:
+            events = gateway.open_reply_draft(
+                reply_draft_input(ticket, request.user),
+                user=request.user,
+                target_type="aftersales.ticket",
+                target_id=str(ticket.pk),
+            )
+        except gateway.AIBusy as exc:
+            return JsonResponse({"message": str(exc)}, status=429)
+        except gateway.AIUnavailable as exc:
+            return JsonResponse({"message": f"{exc}，請自己回覆"}, status=503)
+        response = StreamingHttpResponse(_sse(events), content_type="text/event-stream; charset=utf-8")
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"  # 叫前面的反向代理不要先收齊再送
+        return response
