@@ -1,5 +1,7 @@
 """任務中心：執行紀錄、進度、失敗、取消、重試、non_reentrant 鎖、完成通知、結果下載。"""
 
+from typing import Any, cast
+
 import pytest
 from django.core.cache import cache
 
@@ -142,3 +144,23 @@ def test_beat_schedule_comes_from_settings(demo):
     set_many(demo["superadmin"], {"tasks.purge_hour": "5"})
     schedule = build_schedule()["tasks.purge_results"]["schedule"]
     assert schedule.hour == {5}
+
+
+def test_cancel_right_after_worker_picks_it_up_stays_cancelled(
+    demo, django_capture_on_commit_callbacks, monkeypatch
+):
+    """worker 讀到「排隊中」之後、改成「執行中」之前按了取消：不能被蓋回執行中再跑完。"""
+    from backoffice.platform.tasks import base
+
+    real_add = base.cache.add
+
+    def add_then_cancel(key, value, timeout=None):
+        TaskRun.objects.filter(pk=value).update(status=TaskRun.Status.CANCELLED)  # 使用者剛好按了取消
+        return real_add(key, value, timeout)
+
+    monkeypatch.setattr(base.cache, "add", add_then_cancel)
+    r = run(demo["agent"], django_capture_on_commit_callbacks, owner=str(demo["agent"].pk))
+    assert r.status == "cancelled" and r.started_at is None and r.result == {}
+    assert not r.result_file
+    lock = cast(Any, demo_report).lock_key({"owner": str(demo["agent"].pk)})
+    assert cache.get(lock) is None  # 鎖有放掉
