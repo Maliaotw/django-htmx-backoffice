@@ -114,6 +114,7 @@ def flag_overdue(self):
 | `inventory.check_low_stock`（`domain/inventory/tasks.py`） | `inventory.low_stock_hour` |
 | `customers.compute_segments`（`integration/crm/tasks.py`，重算客戶分群） | `customers.rfm_hour` |
 | `customers.upgrade_tiers`（`integration/crm/tasks.py`，會員等級自動升級） | `customers.tier_upgrade_hour` |
+| `webhooks.sweep`（`platform/webhooks/tasks.py`，補送事件與到期的重試） | `webhooks.sweep_every_minutes` |
 | `integration/demo/tasks.py` 的 `reset_demo` | `demo.reset_hour` |
 
 ### 佇列（broker）
@@ -384,3 +385,54 @@ compose 是獨立的 `ai-svc` 服務，不開對外的埠。為什麼放在同�
 呼叫端是 `domain/aftersales/tasks.py`：`ticket.created` 事件送出 `aftersales.classify_ticket` 任務（`non_reentrant`，`lock_params=("ticket_id",)`）；`run_classification()` 最多試 `MAX_ATTEMPTS = 2` 次，`AIUnavailable` 時把建議標成無法使用，兩次都失敗就標成失敗並丟錯，工單照常由人處理。
 
 超管系統總覽用 `usage_summary(days)` 顯示呼叫數、成功與失敗、token、成本、今日花費與上限，以及 ai-svc 的狀態（`service_status()` 打 `/readyz`：正常、連不上或暫停中）。
+
+## 對外事件與 Webhook（`platform/webhooks`）
+
+為什麼這樣設計見[決策 0013](../adr/0013-transactional-outbox-webhooks.md)。
+
+**宣告對外事件**：在模組的 `registry.py` 寫 `r.outbox_event("order.paid", "訂單已付款", module=__name__)`。
+`events.publish()` 遇到宣告過的事件，會在同一個交易寫一筆 `foundation/core` 的 `OutboxEvent`（`event`、`payload`、`occurred_at`、`published_at`）。
+目前宣告了 `order.paid`、`order.shipped`、`order.completed`、`order.cancelled`、`ticket.created`、`ticket.closed`、`customer.tier_upgraded`，另有超管頁用的 `webhook.ping`。
+
+**模型**：
+
+| 模型 | 重點欄位 |
+| --- | --- |
+| `WebhookEndpoint` | `name`、`url`、`secret`（加密存，`whsec_` 開頭）、`events`（訂閱的事件鍵）、`is_active`、`is_builtin`（內建收件匣）、`fail_next`（內建收件匣接下來回 503 的次數） |
+| `WebhookDelivery` | `endpoint`、`outbox_event`、`status`（`pending`、`retrying`、`delivered`、`dead`）、`attempts`、`next_attempt_at`、`last_status_code`、`last_error`、`last_duration_ms`、`replay_of` |
+| `InboxMessage` | 內建收件匣收到的事件：`event_id`（同端點唯一，去重用）、`duplicates`、`signature_ok`、`body` |
+
+**派送**（`services.py`）：`relay()` 用 `SKIP LOCKED` 取還沒派送的事件，對每個「啟用、有訂閱、建立時間早於事件」的端點各開一筆投遞（訂閱不回補），標記 `published_at`，交易提交後排 `webhooks.deliver`。
+`attempt()` 先用條件式 `UPDATE` 搶 60 秒租約，再打 HTTP（逾時 5 秒、不跟隨轉址），2xx 算送達，其他照 `BACKOFF_SECONDS` 排下一次，到 `webhooks.max_attempts` 進失敗區。
+`replay()` 對送達或失敗區的投遞開一筆新的（`replay_of` 指回舊的），寫稽核「Webhook.重播」。
+
+**請求格式**：
+
+```http
+POST /你的網址 HTTP/1.1
+Content-Type: application/json
+X-Qingmu-Event: order.paid
+X-Qingmu-Event-Id: 0194…            ← 同一事件重送不變，接收端用它去重
+X-Qingmu-Delivery: 0194…            ← 每筆投遞不同
+X-Qingmu-Timestamp: 1767225600
+X-Qingmu-Signature: sha256=…        ← HMAC-SHA256(密鑰, "時間戳.內容")
+
+{"id":"0194…","type":"order.paid","occurred_at":"2026-12-24T10:00:00+08:00","data":{"order_id":"0194…"}}
+```
+
+接收端驗證（Python）：
+
+```python
+expected = signing.sign(secret, int(timestamp), body)  # platform/webhooks/signing.py
+ok = abs(time.time() - int(timestamp)) <= 300 and hmac.compare_digest(expected, signature)
+```
+
+**內建收件匣**：`/hooks/inbox/<端點編號>/`（`interfaces/web/shared/hooks_views.py` → `receiver.receive()`），公開、不檢查 CSRF、靠簽章認人：簽章錯回 401，`fail_next` 大於 0 回 503（示範重試），同一事件編號只存一次。
+worker 用 `WEBHOOK_SELF_URL` 把事件送回自己：單一容器預設 `http://127.0.0.1:$PORT`，compose 設成 `http://web:8000`；這個主機會自動加進 `ALLOWED_HOSTS`。
+
+**網址安全**（`urlsafety.py`）：只收 https（本機測試可設 `WEBHOOK_ALLOW_INSECURE=1` 放行 http），不能帶帳號密碼，主機解析出來的每個位址都要是公網位址；每次送出前重新檢查。
+
+**權限與設定**：`webhooks.endpoint.manage`（超管，敏感，示範站唯讀）管端點；`webhooks.delivery.replay`（超管）看投遞、重播、送測試事件、模擬失敗。
+設定 `webhooks.max_attempts`（預設 5）、`webhooks.sweep_every_minutes`（預設 1）。
+
+**畫面**：超管「設定／Webhook」（`/superadmin/webhooks/`）：端點卡片（已送達、送出中、失敗區數量、密鑰）、投遞紀錄（依狀態篩選，有送出中的時候每 5 秒更新）、內建收件匣收到的事件。

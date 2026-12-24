@@ -23,3 +23,12 @@ r.permission(
     module=__name__,
     description="電話或企業客戶下單；價格依價格規則自動算，畫面會寫出套用了哪些規則",
 )
+
+# 對外事件（交易式 outbox → platform/webhooks 派送）。只帶編號，接收端要細節再打 API 查。
+for _key, _label in (
+    ("order.paid", "訂單已付款"),
+    ("order.shipped", "訂單已出貨"),
+    ("order.completed", "訂單已完成"),
+    ("order.cancelled", "訂單已取消"),
+):
+    r.outbox_event(_key, _label, module=__name__)

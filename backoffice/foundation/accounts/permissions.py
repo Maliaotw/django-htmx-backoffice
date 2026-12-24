@@ -20,7 +20,9 @@ CACHE_TTL = 60 * 60
 SCOPE_RANK = {"own_dept": 0, "dept_tree": 1, "all": 2}
 
 # 公開示範站唯讀的碼：改了會影響每一位訪客的全站設定（settings.DEMO_READONLY 開著才擋）
-DEMO_READONLY_CODES = frozenset({"sysconfig.setting.edit", "accounts.role.edit", "accounts.user.edit"})
+DEMO_READONLY_CODES = frozenset(
+    {"sysconfig.setting.edit", "accounts.role.edit", "accounts.user.edit", "webhooks.endpoint.manage"}
+)
 
 
 def _cache_key(user_id) -> str:

@@ -108,7 +108,7 @@ view 的兩個特殊值：`PUBLIC`（不需登入）與 `LOGIN`（只需登入�
 - 為什麼不用簡訊：有 SIM 卡被盜轉的風險，也要花錢。
 ## 個資欄位加密
 
-手機和地址在資料庫裡存密文（`Customer.phone`、`Customer.address`、`Order.recipient_phone`、`Order.shipping_address`）。
+手機和地址在資料庫裡存密文（`Customer.phone`、`Customer.address`、`Order.recipient_phone`、`Order.shipping_address`）；Webhook 的簽章密鑰（`WebhookEndpoint.secret`）也是。
 資料庫備份外流、或有人直接連資料庫，看到的都是 `fe1:gAAAA…`。
 
 - **只加密指定的欄位**：在 model 上把欄位宣告成 `EncryptedCharField`（`foundation/core/fields.py`），就這樣標記。
@@ -179,7 +179,7 @@ def authorize(user, code: str, obj=None) -> None:
 所以：
 
 - **沒有碼 → 403**。`MissingPermission` 帶 `code`，畫面的 403 頁（`HtmxErrorMiddleware`）與 API 的 problem+json（`missing_permission` 欄位）都會寫出缺哪個碼。
-- **示範站唯讀 → 403**。`DEMO_READONLY` 開著時，改全站設定的三個碼（`DEMO_READONLY_CODES`）一律擋下，
+- **示範站唯讀 → 403**。`DEMO_READONLY` 開著時，改全站設定的四個碼（`DEMO_READONLY_CODES`：系統設定、角色、人員、Webhook 端點）一律擋下，
   有碼也一樣；畫面跳說明 Toast，API 回 `demo_read_only`。擋在 `authorize()` 而不是各個 view，所以畫面、API、批次動作一次擋住。
 - **有碼但不在範圍 → 404**。讀取也一樣：selectors 經過 `scoped()`，範圍外的資料查不到，view 用 `get_object_or_404` 或 `.get()` 就是 404。
 
@@ -212,7 +212,7 @@ view 層的入口檢查在 `accounts/access.py` 的 `check_access()`：沒登入
 
 `sensitive=True` 是給人看的標記：權限矩陣顯示「敏感」徽章並可只篩敏感碼，後台的角色頁用警告色顯示，`permissions.lock` 也記錄這個欄位。程式不會因為碼是敏感的而多做檢查，要另外留紀錄的動作由 service 自己寫稽核（例如 `reveal_pii()`）。
 
-目前的敏感碼：`accounts.role.edit`、`accounts.user.edit`、`aftersales.ticket.approve`、`catalog.sku.view_cost`、`customers.pii.view`、`dataio.import.run`、`inventory.stock.adjust`、`inventory.stocktake.approve`、`orders.refund.create`、`pricing.rule.approve`、`sysconfig.setting.edit`。
+目前的敏感碼：`accounts.role.edit`、`accounts.user.edit`、`aftersales.ticket.approve`、`catalog.sku.view_cost`、`customers.pii.view`、`dataio.import.run`、`inventory.stock.adjust`、`inventory.stocktake.approve`、`orders.refund.create`、`pricing.rule.approve`、`sysconfig.setting.edit`、`webhooks.endpoint.manage`。
 
 ## `permissions.lock`
 
@@ -280,7 +280,7 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 
 ## 所有權限碼
 
-依 `registry.py` 整理，共 46 個。「身分」的後台、前台、超管分別是 `console`、`portal`、`superadmin`。
+依 `registry.py` 整理，共 55 個。「身分」的後台、前台、超管分別是 `console`、`portal`、`superadmin`。
 
 ### 帳號與權限（`foundation/accounts/registry.py`）
 
@@ -304,6 +304,8 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 | `ai.classify.run` | 重新跑 AI 分類 | 後台 | 否 |
 | `ai.report.view` | 看 AI 分類準確率 | 後台 | 否 |
 | `ai.reply_draft.run` | 產生 AI 回覆草稿 | 後台 | 否 |
+| `webhooks.endpoint.manage` | 管理 Webhook 端點 | 超管 | 是 |
+| `webhooks.delivery.replay` | 重播 Webhook | 超管 | 否 |
 
 ### 商品（`domain/catalog/registry.py`）
 

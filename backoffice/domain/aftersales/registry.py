@@ -116,3 +116,6 @@ r.setting(
     module=M,
     help="beat 啟動時讀取。",
 )
+
+r.outbox_event("ticket.created", "工單建立", module=M)
+r.outbox_event("ticket.closed", "工單結案", module=M)

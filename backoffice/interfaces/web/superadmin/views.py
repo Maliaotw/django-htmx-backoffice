@@ -456,3 +456,145 @@ class FeatureToggleView(RequiredPermMixin, View):
         card = next(c for c in _feature_cards() if c["name"] == name)
         response = render(request, "superadmin/features.html#card", {"card": card})
         return trigger(response, {"toast": toast(f"已{'開啟' if on else '關閉'}「{card['label']}」")})
+
+
+# ---------- Webhook ----------
+
+
+class WebhookEndpointForm(StyledFormMixin, forms.Form):
+    name = forms.CharField(label="名稱", max_length=60)
+    url = forms.URLField(
+        label="網址", max_length=300, required=False, help_text="只接受 https，不能是內網位址"
+    )
+    events = forms.MultipleChoiceField(label="訂閱的事件", widget=forms.CheckboxSelectMultiple)
+    is_active = forms.BooleanField(label="啟用", required=False, initial=True)
+
+    def __init__(self, *args, builtin: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        from backoffice.platform.webhooks import services as webhooks
+
+        self.fields["events"].choices = webhooks.subscribable_events()
+        if builtin:
+            del self.fields["url"]
+
+    def clean(self):
+        data = super().clean()
+        if "url" in self.fields and not data.get("url") and not self.errors.get("url"):
+            self.add_error("url", "請填網址")
+        return data
+
+
+class WebhooksView(RequiredPermMixin, View):
+    """對外事件：每個端點的投遞狀態、失敗區重播、內建收件匣收到什麼。"""
+
+    required_perm = "webhooks.delivery.replay"
+    menu = MenuItem("設定", "Webhook", icon="code", order=27)
+    template_name = "superadmin/webhooks.html"
+
+    def get(self, request):
+        from backoffice.platform.webhooks import selectors
+        from backoffice.platform.webhooks.models import WebhookDelivery
+
+        status = request.GET.get("status", "")
+        if status not in WebhookDelivery.Status.values:
+            status = ""
+        endpoints = list(selectors.endpoints())
+        ctx = {
+            "endpoints": endpoints,
+            "deliveries": selectors.deliveries(status),
+            "inbox": selectors.inbox(),
+            "status": status,
+            "statuses": WebhookDelivery.Status.choices,
+            "waiting": sum(e.n_waiting for e in endpoints),
+        }
+        return render(request, self.template_name, ctx)
+
+
+class WebhookEndpointFormView(ModalFormView):
+    required_perm = "webhooks.endpoint.manage"
+    form_class = WebhookEndpointForm
+    submit_label = "儲存"
+    changed_events = ("webhooks:changed",)
+
+    def get_object(self):
+        from django.shortcuts import get_object_or_404
+
+        from backoffice.platform.webhooks.models import WebhookEndpoint
+
+        pk = self.kwargs.get("pk")
+        return get_object_or_404(WebhookEndpoint, pk=pk) if pk else None
+
+    @property
+    def title(self):
+        return f"修改「{self.object}」" if self.object else "新增 Webhook 端點"
+
+    def get_form(self, data=None):
+        obj = self.object
+        initial = {"events": [], "is_active": True}
+        if obj:
+            initial = {"name": obj.name, "url": obj.url, "events": obj.events, "is_active": obj.is_active}
+        return self.form_class(data=data, initial=initial, builtin=bool(obj and obj.is_builtin))
+
+    def form_valid(self, form):
+        from backoffice.platform.webhooks import services as webhooks
+
+        data = form.cleaned_data
+        webhooks.save_endpoint(
+            self.request.user,
+            self.object,
+            name=data["name"],
+            url=data.get("url", ""),
+            events=data["events"],
+            is_active=data["is_active"],
+        )
+
+
+class WebhookEndpointActionView(RequiredPermMixin, View):
+    """端點上的按鈕：送測試事件、模擬失敗（只看重播權限）；重新產生密鑰、刪除（要管理權限）。"""
+
+    required_perm = "webhooks.delivery.replay"
+
+    def post(self, request, pk, action):
+        from django.http import Http404
+        from django.shortcuts import get_object_or_404
+
+        from backoffice.platform.webhooks import services as webhooks
+        from backoffice.platform.webhooks.models import WebhookEndpoint
+
+        endpoint = get_object_or_404(WebhookEndpoint, pk=pk)
+        try:
+            if action == "ping":
+                webhooks.send_ping(request.user, endpoint)
+                message = f"已送一筆測試事件給「{endpoint}」"
+            elif action == "fail":
+                webhooks.simulate_failures(request.user, endpoint, 3)
+                message = "收件匣接下來 3 次會回 503，看投遞怎麼重試"
+            elif action == "rotate":
+                webhooks.rotate_secret(request.user, endpoint)
+                message = "已換新的簽章密鑰，接收端要一起更新"
+            elif action == "delete":
+                webhooks.delete_endpoint(request.user, endpoint)
+                message = f"已刪除「{endpoint}」"
+            else:
+                raise Http404
+        except ValueError as exc:
+            return trigger(no_content(), {"toast": toast(str(exc), "error")})
+        return trigger(no_content(), {"toast": toast(message), "webhooks:changed": {}})
+
+
+class WebhookReplayView(RequiredPermMixin, View):
+    required_perm = "webhooks.delivery.replay"
+
+    def post(self, request, pk):
+        from django.shortcuts import get_object_or_404
+
+        from backoffice.platform.webhooks import services as webhooks
+        from backoffice.platform.webhooks.models import WebhookDelivery
+
+        delivery = get_object_or_404(WebhookDelivery, pk=pk)
+        try:
+            webhooks.replay(request.user, delivery)
+        except ValueError as exc:
+            return trigger(no_content(), {"toast": toast(str(exc), "error")})
+        done_toast = toast("已重新送出，結果看下面的投遞紀錄")
+        return trigger(no_content(), {"toast": done_toast, "webhooks:changed": {}})
