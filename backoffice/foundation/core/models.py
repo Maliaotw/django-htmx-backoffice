@@ -106,3 +106,24 @@ class Sequence(models.Model):
 
     def __str__(self):
         return f"{self.key}={self.value}"
+
+
+class OutboxEvent(UUIDModel):
+    """交易式 outbox：業務資料和「發生了什麼事」在同一個交易裡寫進資料庫。
+
+    交易回滾就兩個都不存在；交易成功，事件一定在這張表等著被派送（webhook 等），不會「改了資料卻漏發事件」。
+    只有在 registry 宣告成 outbox_event 的事件才寫進來。
+    """
+
+    event = models.CharField("事件", max_length=60, db_index=True)
+    payload = models.JSONField("內容", default=dict)
+    occurred_at = models.DateTimeField("發生時間", default=timezone.now, db_index=True)
+    published_at = models.DateTimeField("已派送", null=True, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["occurred_at"]
+        verbose_name = "outbox 事件"
+        indexes = [models.Index(fields=["published_at", "occurred_at"], name="outbox_pending_idx")]
+
+    def __str__(self):
+        return f"{self.event} {self.occurred_at:%Y-%m-%d %H:%M:%S}"

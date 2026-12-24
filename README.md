@@ -122,7 +122,7 @@ flowchart TB
 - 三個入口互不 import，只共用 `web/shared`；網頁層和 API 層也互不 import，兩邊都只是 service 的薄殼。
 - 寫入動作都在 service 層：開頭呼叫 `authorize(user, code, obj)`，碼和資料範圍一起檢查；沒碼回 403，不在範圍內回 404（不讓人猜出資料存在）。
 - 有效權限快取在 Redis，角色、部門或成員一改就讓受影響的人失效。
-- 事件匯流排是同步的、在交易提交後派送；耗時的工作交給 Celery（例如 `ticket.created` → AI 分類任務）。要對外送 webhook 前會先改成 outbox 表（第 5 期）。
+- 事件匯流排是同步的、在交易提交後派送；耗時的工作交給 Celery（例如 `ticket.created` → AI 分類任務）。對外的事件（訂單付款、出貨、工單建立…）在同一個交易寫進 outbox 表，再用簽章過的 webhook 送出，失敗會重試（[決策 0013](docs/adr/0013-transactional-outbox-webhooks.md)）。
 
 ## 一條指令跑起來
 

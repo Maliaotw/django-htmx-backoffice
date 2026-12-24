@@ -25,7 +25,7 @@ from . import business, org
 from .models import DemoState
 
 # 示範資料的形狀改了（新模組、新欄位）就加 1：部署後開機時會發現版本不同而重灌，不用等隔天清晨
-SEED_VERSION = 9
+SEED_VERSION = 10
 
 
 class NotAllowed(RuntimeError):
@@ -83,6 +83,11 @@ def wipe() -> None:
     for cat in Category.objects.order_by("-path"):
         cat.delete()
     AICall.objects.all().delete()
+    from backoffice.foundation.core.models import OutboxEvent
+    from backoffice.platform.webhooks.models import WebhookEndpoint
+
+    WebhookEndpoint.objects.only("pk").delete()  # 投遞、收件匣跟著刪
+    OutboxEvent.objects.all().delete()
     Notification.objects.all().delete()
     NotificationPreference.objects.all().delete()
     for chunks in TaskRun.objects.exclude(log_chunks=[]).values_list("log_chunks", flat=True):
@@ -163,6 +168,10 @@ def _seed_all(*, customers: int, seed: int, password: str, log) -> dict:
         crm = seed_crm(o["users"])
         log(f"客戶分群：{crm['segment_customers']} 位有消費；互動紀錄 {crm['interactions']} 筆")
         stats["crm"] = crm
+        from .webhooks_seed import seed_webhooks
+
+        hooks = seed_webhooks()
+        log(f"Webhook：內建收件匣 1 個（灌資料時的 {hooks['seed_events_skipped']} 筆事件不送）")
         from django.core.cache import cache
 
         from backoffice.foundation.accounts.services.tokens import issue_demo_token

@@ -21,6 +21,7 @@ x-app: &app
     CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
     SECURE_COOKIES: ${SECURE_COOKIES:-0}
     AI_SVC_URL: http://ai-svc:8100
+    WEBHOOK_SELF_URL: http://web:8000
   volumes:
     - media:/app/media
   depends_on:

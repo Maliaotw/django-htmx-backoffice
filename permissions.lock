@@ -626,5 +626,26 @@
     "sensitive": false,
     "pages": [],
     "api": []
+  },
+  "webhooks.delivery.replay": {
+    "name": "重播 Webhook",
+    "identity": "superadmin",
+    "sensitive": false,
+    "pages": [
+      "superadmin /superadmin/webhooks/ [選單 設定/Webhook]",
+      "superadmin /superadmin/webhooks/deliveries/<uuid:pk>/replay/",
+      "superadmin /superadmin/webhooks/endpoints/<uuid:pk>/<slug:action>/"
+    ],
+    "api": []
+  },
+  "webhooks.endpoint.manage": {
+    "name": "管理 Webhook 端點",
+    "identity": "superadmin",
+    "sensitive": true,
+    "pages": [
+      "superadmin /superadmin/webhooks/endpoints/<uuid:pk>/edit/",
+      "superadmin /superadmin/webhooks/endpoints/new/"
+    ],
+    "api": []
   }
 }

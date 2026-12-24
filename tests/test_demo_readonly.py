@@ -76,10 +76,16 @@ def test_api_answers_with_its_own_problem_code(demo):
 
 @readonly
 def test_other_permissions_are_untouched(demo):
-    """唯讀只擋全站設定的三個碼；業務的寫入碼和讀取碼照常。"""
+    """唯讀只擋全站設定的四個碼（含 Webhook 端點：訪客不能把事件送到任意網址）；業務的寫入碼和讀取碼照常。"""
     from backoffice.foundation.accounts.permissions import DEMO_READONLY_CODES, authorize
 
-    assert {"sysconfig.setting.edit", "accounts.role.edit", "accounts.user.edit"} == DEMO_READONLY_CODES
+    assert {
+        "sysconfig.setting.edit",
+        "accounts.role.edit",
+        "accounts.user.edit",
+        "webhooks.endpoint.manage",
+    } == DEMO_READONLY_CODES
+    authorize(demo["superadmin"], "webhooks.delivery.replay")  # 內建收件匣的測試、重播照常
     authorize(demo["superadmin"], "accounts.audit.view")
     authorize(demo["manager"], "accounts.user.view")
     admin = login_as(Client(), demo["superadmin"], realm="superadmin")

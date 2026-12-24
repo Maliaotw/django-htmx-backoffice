@@ -111,6 +111,7 @@ nav:
           - manual/scenarios/ask-report.md
           - manual/scenarios/bulk-price-import.md
           - manual/scenarios/feature-flag.md
+          - manual/scenarios/webhooks.md
       - 前台:
           - manual/portal/index.md
           - manual/portal/landing.md
@@ -187,6 +188,7 @@ nav:
       - adr/0010-task-log-tiers.md
       - adr/0011-session-pat-not-jwt.md
       - adr/0012-byo-ai-key.md
+      - adr/0013-transactional-outbox-webhooks.md
   - 附錄:
       - appendix/glossary.md
       - appendix/errors.md

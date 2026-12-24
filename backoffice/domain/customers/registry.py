@@ -77,3 +77,4 @@ r.setting(
     help="beat 啟動時讀取。依近一年已付款的消費替客戶升級，只升不降；企業客戶不參與。",
 )
 r.notification_type("customers.tier_upgraded", "會員等級升級", audiences=(r.PORTAL,), module=__name__)
+r.outbox_event("customer.tier_upgraded", "會員等級升級", module=__name__)

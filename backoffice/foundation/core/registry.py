@@ -94,12 +94,25 @@ class MenuItem:
 MENU_GROUP_ORDER = ["首頁", "訂單", "售後", "庫存", "客戶", "價格", "報表", "平台", "設定"]
 
 
+@dataclass(frozen=True)
+class OutboxEventDef:
+    """會寫進 outbox、可以用 webhook 對外送的事件。
+
+    payload 只放編號與少數欄位（瘦事件），細節由接收端用 API 查。
+    """
+
+    key: str
+    label: str
+    app_label: str
+
+
 @dataclass
 class _Registry:
     permissions: dict[str, PermissionDef] = field(default_factory=dict)
     settings: dict[str, SettingDef] = field(default_factory=dict)
     notification_types: dict[str, NotificationTypeDef] = field(default_factory=dict)
     scope_rules: dict[str, ScopeRule] = field(default_factory=dict)
+    outbox_events: dict[str, OutboxEventDef] = field(default_factory=dict)
 
 
 _registry = _Registry()
@@ -185,6 +198,16 @@ def notification_type(
     )
     _registry.notification_types[key] = definition
     return definition
+
+
+def outbox_event(key: str, label: str, *, module: str | None = None) -> OutboxEventDef:
+    definition = OutboxEventDef(key, label, _app_label_of(module))
+    _registry.outbox_events[key] = definition
+    return definition
+
+
+def outbox_events() -> dict[str, OutboxEventDef]:
+    return dict(_registry.outbox_events)
 
 
 def scope_rule(

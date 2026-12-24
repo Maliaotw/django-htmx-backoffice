@@ -1,0 +1,95 @@
+{% extends "shell/superadmin.html" %}
+{% load backoffice %}
+{% block title %}Webhook{% endblock %}
+{% block content %}
+<c-page-header title="Webhook" subtitle="訂單付款、出貨、工單建立這類事件，和資料寫入在同一個交易記進 outbox，交易成功才送出。每次送出都有 HMAC 簽章；失敗照退避時間重試，次數用完進失敗區，可以重播。內建收件匣把事件送回本站，示範接收端怎麼驗簽章、怎麼去重。">
+  <c-slot name="actions"><c-can perm="webhooks.endpoint.manage"><button type="button" class="btn btn-primary" hx-get="{% url 'superadmin:webhook-create' %}" hx-target="#modal-content">新增端點</button></c-can></c-slot>
+</c-page-header>
+{% if demo_readonly %}<c-demo-readonly-notice />{% endif %}
+<div id="webhooks" hx-get="{{ request.get_full_path }}" hx-trigger="webhooks:changed from:body{% if waiting %}, every 5s{% endif %}" hx-select="#webhooks" hx-swap="outerHTML">
+  <section aria-labelledby="ep-h">
+    <h2 id="ep-h" class="sr-only">端點</h2>
+    <div class="grid gap-4 lg:grid-cols-2">
+      {% for ep in endpoints %}
+      <article class="rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="ep-{{ ep.pk }}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="ep-{{ ep.pk }}" class="font-semibold">{{ ep.name }}{% if ep.is_builtin %} <c-badge tone="info">內建收件匣</c-badge>{% endif %}</h3>
+            <p class="mt-1 break-all text-xs text-muted">{% if ep.is_builtin %}送到本站 /hooks/inbox/，示範用{% else %}{{ ep.url }}{% endif %}</p>
+          </div>
+          <c-badge tone="{% if ep.is_active %}success{% else %}neutral{% endif %}">{% if ep.is_active %}啟用{% else %}停用{% endif %}</c-badge>
+        </div>
+        <p class="mt-2 text-sm">訂閱：{% for e in ep.events %}<code class="text-xs">{{ e }}</code>{% if not forloop.last %}、{% endif %}{% empty %}<span class="text-muted">沒有</span>{% endfor %}</p>
+        <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <div><dt class="inline text-muted">已送達</dt> <dd class="inline tabular-nums">{{ ep.n_delivered }}</dd></div>
+          <div><dt class="inline text-muted">送出中</dt> <dd class="inline tabular-nums">{{ ep.n_waiting }}</dd></div>
+          <div><dt class="inline text-muted">失敗區</dt> <dd class="inline tabular-nums {% if ep.n_dead %}text-error{% endif %}">{{ ep.n_dead }}</dd></div>
+          {% if ep.fail_next %}<div><dt class="inline text-muted">接下來模擬失敗</dt> <dd class="inline tabular-nums text-warning">{{ ep.fail_next }} 次</dd></div>{% endif %}
+        </dl>
+        <details class="mt-2 text-xs"><summary class="cursor-pointer">簽章密鑰</summary><code class="mt-1 block break-all rounded bg-base-200 p-2">{{ ep.secret }}</code></details>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn btn-sm" hx-post="{% url 'superadmin:webhook-action' ep.pk 'ping' %}" hx-swap="none">送測試事件</button>
+          {% if ep.is_builtin %}<button type="button" class="btn btn-sm" hx-post="{% url 'superadmin:webhook-action' ep.pk 'fail' %}" hx-swap="none">模擬接下來 3 次失敗</button>{% endif %}
+          <c-can perm="webhooks.endpoint.manage">
+            <button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'superadmin:webhook-edit' ep.pk %}" hx-target="#modal-content">修改</button>
+            <button type="button" class="btn btn-ghost btn-sm" hx-post="{% url 'superadmin:webhook-action' ep.pk 'rotate' %}" hx-swap="none" hx-confirm="換新的簽章密鑰後，接收端要一起更新，不然會驗不過。確定嗎？">重新產生密鑰</button>
+            {% if not ep.is_builtin %}<button type="button" class="btn btn-ghost btn-sm text-error" hx-post="{% url 'superadmin:webhook-action' ep.pk 'delete' %}" hx-swap="none" hx-confirm="刪除「{{ ep.name }}」和它的投遞紀錄？">刪除</button>{% endif %}
+          </c-can>
+        </div>
+      </article>
+      {% empty %}
+      <c-empty title="還沒有端點" />
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="mt-6" aria-labelledby="dl-h">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="dl-h" class="font-semibold">投遞紀錄{% if waiting %} <span class="text-sm font-normal text-muted">（{{ waiting }} 筆送出中，每 5 秒更新）</span>{% endif %}</h2>
+      <nav class="join" aria-label="依狀態篩選">
+        <a class="btn join-item btn-sm {% if not status %}btn-active{% endif %}" href="?">全部</a>
+        {% for value, label in statuses %}<a class="btn join-item btn-sm {% if status == value %}btn-active{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}
+      </nav>
+    </div>
+    {% if deliveries %}
+    <div class="mt-3 overflow-x-auto rounded-box border border-base-300 bg-base-100">
+      <table class="table table-sm">
+        <thead><tr><th>時間</th><th>事件</th><th>端點</th><th>狀態</th><th>嘗試</th><th>結果</th><th><span class="sr-only">動作</span></th></tr></thead>
+        <tbody>
+          {% for d in deliveries %}
+          <tr>
+            <td class="whitespace-nowrap tabular-nums">{{ d.created_at|date:"m/d H:i:s" }}</td>
+            <td><code class="text-xs">{{ d.outbox_event.event }}</code>{% if d.replay_of_id %} <span class="text-xs text-muted">重播</span>{% endif %}</td>
+            <td>{{ d.endpoint.name }}</td>
+            <td><c-badge tone="{% if d.status == 'delivered' %}success{% elif d.status == 'dead' %}error{% elif d.status == 'retrying' %}warning{% else %}info{% endif %}">{{ d.get_status_display }}</c-badge></td>
+            <td class="tabular-nums">{{ d.attempts }}</td>
+            <td class="text-xs">{% if d.last_status_code %}HTTP {{ d.last_status_code }}{% endif %}{% if d.last_duration_ms %} · {{ d.last_duration_ms }} ms{% endif %}{% if d.last_error %}<span class="block text-error">{{ d.last_error|truncatechars:80 }}</span>{% endif %}{% if d.status == 'retrying' %}<span class="block text-muted">下次 {{ d.next_attempt_at|date:"H:i:s" }}</span>{% endif %}</td>
+            <td>{% if d.status == 'dead' or d.status == 'delivered' %}<button type="button" class="btn btn-ghost btn-xs" hx-post="{% url 'superadmin:webhook-replay' d.pk %}" hx-swap="none">重播</button>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="mt-3"><c-empty title="還沒有投遞">按端點上的「送測試事件」，或到後台把一張訂單出貨。</c-empty></div>
+    {% endif %}
+  </section>
+
+  <section class="mt-6" aria-labelledby="ib-h">
+    <h2 id="ib-h" class="font-semibold">內建收件匣收到的事件</h2>
+    <p class="mt-1 text-sm text-muted">收件匣先驗簽章，再用事件編號去重：同一個事件重試或重播再來，只把「重複」加一，不會處理兩次。</p>
+    {% if inbox %}
+    <ul class="mt-3 space-y-2">
+      {% for m in inbox %}
+      <li class="rounded-box border border-base-300 bg-base-100 p-3 text-sm">
+        <p><span class="tabular-nums text-muted">{{ m.received_at|date:"m/d H:i:s" }}</span> <code class="text-xs">{{ m.event }}</code>{% if m.signature_ok %} <c-badge tone="success">簽章正確</c-badge>{% endif %}{% if m.duplicates %} <c-badge tone="warning">重複 {{ m.duplicates }} 次</c-badge>{% endif %}</p>
+        <details class="mt-1"><summary class="cursor-pointer text-xs">內容</summary><pre class="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-base-200 p-2 text-xs">{{ m.body|pprint }}</pre></details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="mt-3"><c-empty title="收件匣還是空的" /></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

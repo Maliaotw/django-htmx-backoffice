@@ -1518,5 +1518,65 @@
     "perm_name": "修改系統設定",
     "menu": "設定／系統設定",
     "feature": ""
+  },
+  {
+    "url_name": "superadmin:webhook-action",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/webhooks/endpoints/<uuid:pk>/<slug:action>/",
+    "required_perm": "webhooks.delivery.replay",
+    "perm_name": "重播 Webhook",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:webhook-create",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/webhooks/endpoints/new/",
+    "required_perm": "webhooks.endpoint.manage",
+    "perm_name": "管理 Webhook 端點",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:webhook-edit",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/webhooks/endpoints/<uuid:pk>/edit/",
+    "required_perm": "webhooks.endpoint.manage",
+    "perm_name": "管理 Webhook 端點",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:webhook-replay",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/webhooks/deliveries/<uuid:pk>/replay/",
+    "required_perm": "webhooks.delivery.replay",
+    "perm_name": "重播 Webhook",
+    "menu": "",
+    "feature": ""
+  },
+  {
+    "url_name": "superadmin:webhooks",
+    "realm": "superadmin",
+    "realm_label": "超級管理員",
+    "route": "/superadmin/webhooks/",
+    "required_perm": "webhooks.delivery.replay",
+    "perm_name": "重播 Webhook",
+    "menu": "設定／Webhook",
+    "feature": ""
+  },
+  {
+    "url_name": "webhook-inbox",
+    "realm": "",
+    "realm_label": "",
+    "route": "/hooks/inbox/<uuid:endpoint_id>/",
+    "required_perm": "__public__",
+    "perm_name": "",
+    "menu": "",
+    "feature": ""
   }
 ]

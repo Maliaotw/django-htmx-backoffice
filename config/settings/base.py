@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
 
@@ -20,6 +21,12 @@ DEMO_MODE = env_bool("DEMO_MODE", False)
 # 公開示範站唯讀：功能開關、系統設定、角色與人員只能看（預設跟著 DEMO_MODE；本機 compose 設 0 才能改）
 DEMO_READONLY = env_bool("DEMO_READONLY", DEMO_MODE)
 ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+# 內建 Webhook 收件匣：worker 用這個網址把事件送回自己（單一容器是 127.0.0.1:PORT，compose 是 http://web:8000）
+WEBHOOK_SELF_URL = os.environ.get("WEBHOOK_SELF_URL", f"http://127.0.0.1:{os.environ.get('PORT', '8000')}")
+WEBHOOK_ALLOW_INSECURE = env_bool("WEBHOOK_ALLOW_INSECURE", False)  # 本機測試才開：允許 http 端點
+_webhook_host = urlsplit(WEBHOOK_SELF_URL).hostname
+if _webhook_host and _webhook_host not in ALLOWED_HOSTS and "*" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_webhook_host)
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 
 INSTALLED_APPS = [
@@ -41,6 +48,7 @@ INSTALLED_APPS = [
     "backoffice.platform.notifications",
     "backoffice.platform.tasks",
     "backoffice.platform.ai",
+    "backoffice.platform.webhooks",
     "backoffice.platform.dataio",
     # domain
     "backoffice.domain.catalog",

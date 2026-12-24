@@ -107,6 +107,7 @@ def test_the_list_of_encrypted_fields():
         "customers.Customer.address",
         "orders.Order.recipient_phone",
         "orders.Order.shipping_address",
+        "webhooks.WebhookEndpoint.secret",
     }
 
 
