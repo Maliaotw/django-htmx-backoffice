@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -738,17 +739,58 @@ def flag_overdue(now=None) -> int:
 # 給人用的動作（選換貨 SKU、退款、核准退款）開頭一樣 authorize()。
 
 
+SIZE_ORDER = ("XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL")
+BIGGER = ("大一號", "大一碼", "大一點", "大一個尺寸", "加大")
+SMALLER = ("小一號", "小一碼", "小一點", "小一個尺寸")
+
+
+def _size_rank(value) -> float | None:
+    """尺寸排得出大小才回數字：S／M／L，或開頭是數字的（6.1 吋、2m、42）。"""
+    text = str(value).strip().upper()
+    if text in SIZE_ORDER:
+        return float(SIZE_ORDER.index(text))
+    number = re.match(r"\d+(?:\.\d+)?", text)
+    return float(number.group()) if number else None
+
+
+def _step_size(original, siblings, direction: int):
+    """「換大一號」：在其他規格都一樣的 SKU 裡，找某個尺寸欄位剛好大（或小）一格的。"""
+    best = None
+    for key, value in original.options.items():
+        here = _size_rank(value)
+        if here is None:
+            continue
+        candidates = []
+        for sku in siblings:
+            others_same = all(sku.options.get(k) == v for k, v in original.options.items() if k != key)
+            rank = _size_rank(sku.options.get(key, ""))
+            if others_same and rank is not None and (rank - here) * direction > 0:
+                candidates.append((abs(rank - here), sku))
+        if candidates:
+            step, sku = min(candidates, key=lambda c: c[0])
+            if best is None or step < best[0]:
+                best = (step, sku)
+    return best[1] if best else None
+
+
 def guess_exchange_sku(line: TicketLine):
-    """依顧客寫的「想換成」猜同商品的其他規格（例如「L 號」→ 尺寸 L）。猜不到就回 None（換同一個）。"""
+    """依顧客寫的「想換成」猜同商品的其他規格。
+
+    「L 號」→ 尺寸 L；「換大一號」→ 大一格。猜不到就回 None（換同一個）。
+    """
     from backoffice.domain.catalog.models import SKU
 
-    note = (line.exchange_note or "").replace("號", "").replace("色", "").strip().upper()
+    raw = line.exchange_note or ""
+    note = raw.replace("號", "").replace("色", "").strip().upper()
     original = line.order_line.sku
     if not note:
         return None
-    siblings = SKU.objects.filter(product_id=original.product_id, status=SKU.Status.ACTIVE).exclude(
-        pk=original.pk
+    siblings = list(
+        SKU.objects.filter(product_id=original.product_id, status=SKU.Status.ACTIVE).exclude(pk=original.pk)
     )
+    for words, direction in ((BIGGER, 1), (SMALLER, -1)):
+        if any(w in raw for w in words):
+            return _step_size(original, siblings, direction)
     best = None
     for sku in siblings:
         values = [str(v).upper() for v in sku.options.values()]

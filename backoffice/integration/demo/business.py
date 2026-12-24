@@ -31,7 +31,7 @@ from backoffice.domain.aftersales.models import (
     TicketLine,
     TicketMessage,
 )
-from backoffice.domain.aftersales.services import sla_hours
+from backoffice.domain.aftersales.services import guess_exchange_sku, sla_hours
 from backoffice.domain.aftersales.tasks import build_input
 from backoffice.domain.catalog.models import SKU, Category, Product
 from backoffice.domain.customers.models import Customer
@@ -410,6 +410,11 @@ def seed_tickets(rng, *, staff: dict, history_ratio: float = 0.8, limit: int | N
                 if item["sub_reason"] == "size" and item["type"] == "exchange"
                 else "",
             )
+            if item["type"] == "exchange":  # 和前台申請一樣，依「想換成」預選要換的規格
+                tl = ticket.lines.select_related("order_line__sku").first()
+                if tl is not None and (guess := guess_exchange_sku(tl)) is not None:
+                    tl.exchange_sku = guess
+                    tl.save(update_fields=["exchange_sku"])
         _ai_records(ticket, item, ai_result, state, depts, agents, lead, created_at)
         _conversation(rng, ticket, state, created_at)
         created += 1

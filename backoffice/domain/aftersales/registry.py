@@ -17,12 +17,19 @@ r.permission("portal.ticket.create", "申請售後與回覆客服", identity=r.P
 
 r.scope_rule("aftersales.ticket", department_field="department")
 
-r.notification_type("aftersales.assigned", "工單指派給我", module=M)
-r.notification_type("aftersales.approval_requested", "核准請求", module=M)
-r.notification_type("aftersales.sla_breached", "工單逾時", module=M)
-r.notification_type("aftersales.customer_replied", "顧客回覆", module=M)
+r.notification_type("aftersales.assigned", "工單指派給我", requires=("aftersales.ticket.view",), module=M)
+r.notification_type(
+    "aftersales.approval_requested", "核准請求", requires=("aftersales.ticket.approve",), module=M
+)
+r.notification_type("aftersales.sla_breached", "工單逾時", requires=("aftersales.ticket.view",), module=M)
+r.notification_type("aftersales.customer_replied", "顧客回覆", requires=("aftersales.ticket.view",), module=M)
 r.notification_type("aftersales.updated", "售後進度更新", audiences=(r.PORTAL,), module=M)
-r.notification_type("aftersales.flow", "退換貨進度（核准、驗收、退款）", module=M)
+r.notification_type(
+    "aftersales.flow",
+    "退換貨進度（核准、驗收、退款）",
+    requires=("aftersales.ticket.view", "inventory.return.inspect", "orders.refund.create"),
+    module=M,
+)
 
 G = "售後"
 r.setting(

@@ -98,6 +98,17 @@ class ShippingForm(StyledFormMixin, forms.Form):
     address = forms.CharField(label="收件地址", max_length=200, required=False)
 
 
+def notification_types_for(user) -> dict:
+    """偏好頁只列這個人可能收到的通知：身分對、而且有它要的任一個權限碼（超管什麼都有）。"""
+    codes = set(effective_codes(user))
+    superadmin = getattr(user, "is_superadmin", False)
+    return {
+        k: d
+        for k, d in registry.notification_types(user.identity).items()
+        if not d.requires or superadmin or codes & set(d.requires)
+    }
+
+
 def _customer_of(user):
     from backoffice.domain.customers.selectors import for_user_account
 
@@ -154,7 +165,7 @@ class ProfileView(RequiredPermMixin, View):
 
     def context(self, **extra):
         user = self.request.user
-        types = registry.notification_types(user.identity)
+        types = notification_types_for(user)
         prefs = {k: notifications.channels_for(user, k) for k in types}
         codes = effective_codes(user)
         scope_labels = {"own_dept": "只看本部門", "dept_tree": "本部門與下層", "all": "全部"}
@@ -306,10 +317,7 @@ class ProfileView(RequiredPermMixin, View):
             response = render(request, self.template_name + "#devices", self.context())
             return trigger(response, {"toast": toast(f"已登出其他 {count} 台裝置")})
         if section == "notifications":
-            prefs = {
-                k: request.POST.getlist(f"pref_{k}")
-                for k in registry.notification_types(request.user.identity)
-            }
+            prefs = {k: request.POST.getlist(f"pref_{k}") for k in notification_types_for(request.user)}
             notifications.set_preferences(user, prefs)
             return done("已更新通知偏好")
         return HttpResponse(status=400)

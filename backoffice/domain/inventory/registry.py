@@ -23,10 +23,14 @@ for model in ("stocklevel", "stockmovement", "purchaseorder", "stockcount", "ret
     r.scope_rule(f"inventory.{model}", department_field="warehouse__department")
 r.scope_rule("inventory.warehouse", department_field="department")
 
-r.notification_type("inventory.low_stock", "低於安全庫存", module=M)
-r.notification_type("inventory.po_received", "進貨入庫完成", module=M)
-r.notification_type("inventory.stocktake_review", "盤點待審核", module=M)
-r.notification_type("inventory.return_expected", "有退貨要寄回", module=M)
+r.notification_type("inventory.low_stock", "低於安全庫存", requires=("inventory.stock.view",), module=M)
+r.notification_type("inventory.po_received", "進貨入庫完成", requires=("inventory.po.view",), module=M)
+r.notification_type(
+    "inventory.stocktake_review", "盤點待審核", requires=("inventory.stocktake.approve",), module=M
+)
+r.notification_type(
+    "inventory.return_expected", "有退貨要寄回", requires=("inventory.return.inspect",), module=M
+)
 
 G = "庫存"
 r.setting(
