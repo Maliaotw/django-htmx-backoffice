@@ -22,6 +22,7 @@ urlpatterns = [
     path("<str:number>/request-info/", views.RequestInfoView.as_view(), name="request-info"),
     path("<str:number>/close/", views.CloseView.as_view(), name="close"),
     path("<str:number>/reply/", views.ReplyView.as_view(), name="reply"),
+    path("<str:number>/reply-draft/", views.ReplyDraftView.as_view(), name="reply-draft"),
     path("<str:number>/exchange-sku/", views.ExchangeSkuView.as_view(), name="exchange-sku"),
     path("<str:number>/refund/", views.RefundView.as_view(), name="refund"),
     path("<str:number>/refund/approve/", views.RefundApproveView.as_view(), name="refund-approve"),

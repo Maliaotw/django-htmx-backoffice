@@ -330,11 +330,27 @@ AI 呼叫的獨立服務，FastAPI。它不連資料庫、不 import Django（im
 | --- | --- |
 | `POST /v1/report-query/plan` | 用中文問報表。請求是 `ReportQueryInput`（問題、今天日期、這個人看得到的報表與參數選項），回應的 `data` 是 `ReportQueryPlan`（`report_key` 或 null、`params`、`rationale`、`confidence`、`alternatives`） |
 | `POST /v1/tickets/classify` | 工單分類。請求是 `TicketClassificationInput`（多一個 `provider` 欄位），回應是 `Completion`（`data`、token、成本、`model`、`provider`） |
+| `POST /v1/tickets/reply-draft/stream` | 客服回覆草稿，SSE。請求是 `ReplyDraftInput`（主旨、描述、類型、子原因、訂單、最近 12 則以內的公開對話、署名），回應是一連串 `event: delta`（`ReplyDelta` 一段文字），最後 `event: done`（`ReplyDone`：整份草稿、token、成本、模型）；串流開始後出錯回 `event: error`。沒有 Idempotency-Key |
 | `GET /healthz` | 程序活著 |
 | `GET /readyz` | 供應商載入完成，回可用的供應商與已執行秒數 |
 | `GET /metrics` | Prometheus 文字格式：每個端點與狀態碼的請求數、處理時間、Idempotency 重放次數、RSS。只回應 loopback 與私有網段，其他來源回 404 |
 
 假模型的關鍵字規則在 `ai_svc/providers/fake.py`，用關鍵字計分決定子原因、類型、急迫度與部門，`cost_usd` 固定 0。
+回覆草稿在 `ai_svc/providers/fake_reply.py`：依子原因套範本（道歉、下一步、署名），切成 1 到 3 個字一段，每段之間停 `AI_FAKE_STREAM_DELAY_MS`（預設 25 毫秒），模擬真模型的串流。
+
+### AI 回覆草稿（串流）
+
+工單頁的「AI 草稿」按鈕 POST 到 `/console/tickets/<number>/reply-draft/`（要 `ai.reply_draft.run` 與 `aftersales.ticket.reply`，工單要在你的範圍內、還沒結案）。
+
+1. view 用 `reply_draft_input()` 組 `ReplyDraftInput`：只放公開對話，內部備註不送（草稿才不會把內部討論寫給顧客），不送顧客姓名。
+2. `gateway.open_reply_draft()` 在回應開始前檢查 AI 開關、今日額度、斷路器，再用 Redis 的 `cache.add` 取一人一把的鎖（`AIBusy` → 429）：
+   串流會佔住 gunicorn 的一條執行緒（示範站只有 4 條），所以一個人同時只能有一條。主旨、描述、訂單與每則對話都再經過 `scrub_text()`。
+3. view 回 `StreamingHttpResponse`（`text/event-stream`、`X-Accel-Buffering: no`），每段是 `event: delta` 加 JSON。
+   瀏覽器用 `fetch` 讀串流（EventSource 只能 GET），一段一段接到輸入框；按「停止」就中斷連線。
+4. 產生器收尾（正常結束、供應商錯誤、超過 `ai.reply_draft_timeout_seconds`、使用者離開頁面）都會寫一筆 `AICall`（`purpose=reply_draft`）並放鎖。
+   使用者中途離開記成 `error`「使用者中途離開」。
+
+草稿只進輸入框，不送出、不改工單；送不送、改成什麼由客服決定。不改成 ASGI：512 MB 的示範站放不下另一個程序，同步執行緒加上一人一條、最多 30 秒就夠用。
 換真模型要在 `ai_svc/providers/` 加一個符合 `Provider` 的類別、登記到 `PROVIDERS`，並在系統設定 `ai.provider` 加上選項。
 
 **驗證：** Django 每次呼叫簽一張 HS256 的 JWT，`iss=backoffice`、`aud=ai-svc`、`sub` 是用途（例如 `ticket_classification`），60 秒後過期；

@@ -35,6 +35,7 @@ TICKET_WORK = [
     "aftersales.ticket.assign",
     "aftersales.ticket.reply",
     "aftersales.ticket.close",
+    "ai.reply_draft.run",
 ]
 
 # (key, 名稱, 身分, 範圍, 說明, 權限碼)

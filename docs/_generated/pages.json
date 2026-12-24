@@ -1050,6 +1050,16 @@
     "feature": ""
   },
   {
+    "url_name": "console:tickets:reply-draft",
+    "realm": "console",
+    "realm_label": "後台",
+    "route": "/console/tickets/<str:number>/reply-draft/",
+    "required_perm": "ai.reply_draft.run",
+    "perm_name": "產生 AI 回覆草稿",
+    "menu": "",
+    "feature": ""
+  },
+  {
     "url_name": "console:tickets:request-approval",
     "realm": "console",
     "realm_label": "後台",

@@ -303,6 +303,7 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 | `dataio.import.run` | 批次匯入 | 後台 | 是 |
 | `ai.classify.run` | 重新跑 AI 分類 | 後台 | 否 |
 | `ai.report.view` | 看 AI 分類準確率 | 後台 | 否 |
+| `ai.reply_draft.run` | 產生 AI 回覆草稿 | 後台 | 否 |
 
 ### 商品（`domain/catalog/registry.py`）
 
@@ -377,7 +378,7 @@ API 認證有兩種（`REST_FRAMEWORK` 設定）：`interfaces/api/auth.py` 的 
 
 ## 示範角色
 
-`backoffice/integration/demo/org.py` 的 `ROLES` 定義角色，`ACCOUNTS` 定義帳號，`seed_org()` 每次重灌都用這份把角色的碼還原。兩組常用碼：`TICKET_WORK`（工單的 view、create、edit、assign、reply、close）、`STOCK_WORK`（stock 的 view、adjust、transfer，po 的 view、receive，`inventory.return.inspect`，stocktake 的 view、edit）；`CATALOG_VIEW` 是 `catalog.category.view` 與 `catalog.sku.view`。
+`backoffice/integration/demo/org.py` 的 `ROLES` 定義角色，`ACCOUNTS` 定義帳號，`seed_org()` 每次重灌都用這份把角色的碼還原。兩組常用碼：`TICKET_WORK`（工單的 view、create、edit、assign、reply、close，加上 `ai.reply_draft.run`）、`STOCK_WORK`（stock 的 view、adjust、transfer，po 的 view、receive，`inventory.return.inspect`，stocktake 的 view、edit）；`CATALOG_VIEW` 是 `catalog.category.view` 與 `catalog.sku.view`。
 
 | key | 名稱 | 身分 | 範圍 | 示範帳號（部門） | 權限碼 |
 | --- | --- | --- | --- | --- | --- |

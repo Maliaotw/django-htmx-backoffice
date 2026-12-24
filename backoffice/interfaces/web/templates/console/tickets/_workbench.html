@@ -134,7 +134,18 @@
       </ol>
       {% if can.reply and ticket.status != "closed" %}
       <form class="border-t border-base-300 p-4" hx-post="{% url 'console:tickets:reply' ticket.number %}" hx-encoding="multipart/form-data"
-            x-data="{ vis: 'public' }" @keydown.ctrl.enter="$el.requestSubmit()" @keydown.meta.enter="$el.requestSubmit()">
+            x-data="{ vis: 'public', drafting: false, drafted: false, draftError: '', job: null,
+              draft() {
+                const box = document.getElementById('reply-body');
+                if (box.value.trim() && !confirm('輸入框已經有內容，要換成 AI 草稿嗎？')) return;
+                this.vis = 'public'; this.drafting = true; this.drafted = false; this.draftError = ''; box.value = '';
+                this.job = bo.replyDraft('{% url 'console:tickets:reply-draft' ticket.number %}', $el.querySelector('[name=csrfmiddlewaretoken]').value,
+                  (t) => { box.value += t; box.scrollTop = box.scrollHeight; });
+                this.job.done.then(() => { this.drafted = true; box.focus(); })
+                  .catch((e) => { if (e.name !== 'AbortError') this.draftError = e.message; })
+                  .finally(() => { this.drafting = false; this.job = null; });
+              } }"
+            @keydown.ctrl.enter="$el.requestSubmit()" @keydown.meta.enter="$el.requestSubmit()">
         {% csrf_token %}
         <div role="tablist" class="tabs tabs-box tabs-sm mb-2 w-fit">
           <button type="button" role="tab" class="tab" :class="vis === 'public' && 'tab-active'" @click="vis = 'public'" :aria-selected="vis === 'public'">回覆顧客</button>
@@ -143,9 +154,18 @@
         <input type="hidden" name="visibility" :value="vis">
         <label for="reply-body" class="sr-only">內容</label>
         <textarea id="reply-body" name="body" rows="3" required class="textarea w-full" :class="vis === 'internal' && 'bg-warning/10'"
-                  :placeholder="vis === 'public' ? '回覆會寄給顧客' : '只有同事看得到'"></textarea>
+                  :placeholder="vis === 'public' ? '回覆會寄給顧客' : '只有同事看得到'" :aria-busy="drafting" aria-describedby="draft-status"></textarea>
+        <p id="draft-status" class="mt-1 text-xs" role="status" aria-live="polite">
+          <span x-show="drafting" class="text-secondary">AI 正在寫草稿…</span>
+          <span x-show="drafted && !drafting" class="text-secondary">這是 AI 草稿，請檢查內容（尤其是金額和日期）再送出。</span>
+          <span x-show="draftError" class="text-error" x-text="draftError"></span>
+        </p>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <label class="btn btn-ghost btn-sm">{% icon "clip" %}附件<input type="file" name="files" multiple accept="image/*,application/pdf" class="sr-only"></label>
+          {% if can.ai_draft %}
+          <button type="button" class="btn btn-ghost btn-sm text-secondary" x-show="!drafting" x-cloak @click="draft()">{% icon "sparkles" %}AI 草稿</button>
+          <button type="button" class="btn btn-ghost btn-sm" x-show="drafting" x-cloak @click="job && job.stop()">停止</button>
+          {% endif %}
           <button class="btn btn-primary btn-sm ml-auto" x-text="vis === 'public' ? '送出回覆' : '加內部備註'">送出回覆</button>
         </div>
       </form>

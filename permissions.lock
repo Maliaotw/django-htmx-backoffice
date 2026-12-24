@@ -152,6 +152,15 @@
       "POST /api/v1/tickets/{ticket_id}/ai-suggestion/rerun"
     ]
   },
+  "ai.reply_draft.run": {
+    "name": "產生 AI 回覆草稿",
+    "identity": "console",
+    "sensitive": false,
+    "pages": [
+      "console /console/tickets/<str:number>/reply-draft/"
+    ],
+    "api": []
+  },
   "ai.report.view": {
     "name": "看 AI 分類準確率",
     "identity": "console",

@@ -8,6 +8,12 @@ r.permission(
 )
 r.permission("ai.report.view", "看 AI 分類準確率", module=__name__)
 r.permission(
+    "ai.reply_draft.run",
+    "產生 AI 回覆草稿",
+    module=__name__,
+    description="工單頁按「AI 草稿」，AI 一段一段寫出回覆草稿到輸入框，客服改完才送出（每按一次呼叫一次 AI）",
+)
+r.permission(
     "ai.report_query.run",
     "用中文問報表",
     module=__name__,
@@ -74,4 +80,15 @@ r.setting(
     min_value=10,
     max_value=3600,
     module=__name__,
+)
+r.setting(
+    "ai.reply_draft_timeout_seconds",
+    "回覆草稿最多產生幾秒",
+    type="int",
+    default=30,
+    group="AI",
+    min_value=5,
+    max_value=120,
+    module=__name__,
+    help="串流會佔住網站的一條執行緒，超過就停止；已經出來的文字保留在輸入框。",
 )

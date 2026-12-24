@@ -2,7 +2,9 @@
 
 - `POST /v1/tickets/classify`：工單分類。
 - `POST /v1/report-query/plan`：用中文問報表，回選哪份報表與參數（不碰資料）。
-- 兩個都要帶 Django 簽的 JWT（60 秒內有效、audience 是 ai-svc、subject 是用途）。
+- `POST /v1/tickets/reply-draft/stream`：客服回覆草稿，用 SSE 一段一段送（`delta` 事件），
+  最後一個 `done` 帶整份草稿與計費。
+- 全部都要帶 Django 簽的 JWT（60 秒內有效、audience 是 ai-svc、subject 是用途）。
 - `Idempotency-Key`：同一個鍵重送時直接回上次的結果，不再呼叫模型（逾時重試不會重複扣費）。
 - `/healthz` 程序活著；`/readyz` 供應商載入完成；`/metrics` Prometheus 文字格式，只回應容器內部的連線。
 
@@ -13,15 +15,24 @@ from __future__ import annotations
 
 import hashlib
 import ipaddress
+import json
 import os
 import time
 from typing import Annotated
 
 import jwt
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
-from ai_contracts import JWT_AUDIENCE, JWT_ISSUER, Completion, ReportQueryInput, TicketClassificationInput
+from ai_contracts import (
+    JWT_AUDIENCE,
+    JWT_ISSUER,
+    Completion,
+    ReplyDone,
+    ReplyDraftInput,
+    ReportQueryInput,
+    TicketClassificationInput,
+)
 
 from . import __version__, providers
 from .idempotency import IdempotencyStore
@@ -111,7 +122,7 @@ def _run(purpose: str, method: str, data, claims: dict, idempotency_key: str):
     return body
 
 
-PURPOSES = {"ticket_classification": "工單分類", "report_query": "報表問答"}
+PURPOSES = {"ticket_classification": "工單分類", "report_query": "報表問答", "reply_draft": "回覆草稿"}
 
 
 @app.post("/v1/tickets/classify", response_model=Completion)
@@ -131,3 +142,34 @@ def plan_report_query(
 ):
     """只回「選哪份報表、參數是什麼」，不碰資料；Django 會再驗一次報表與參數。"""
     return _run("report_query", "plan_report_query", data, claims, idempotency_key)
+
+
+def sse(event: str, payload: dict) -> bytes:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode()
+
+
+@app.post("/v1/tickets/reply-draft/stream")
+def stream_reply_draft(data: ReplyDraftInput, claims: Annotated[dict, Depends(authenticate)]):
+    """回覆草稿用 SSE 串流。沒有 Idempotency-Key：草稿每次重產都可以不一樣，Django 那邊一人一次只能開一條。"""
+    if claims.get("sub") != "reply_draft":
+        raise HTTPException(403, f"這個權杖不能用在{PURPOSES['reply_draft']}")
+    try:
+        provider = providers.get(data.provider)
+    except providers.UnknownProvider as exc:
+        raise HTTPException(422, str(exc)) from None
+
+    def events():
+        try:
+            for item in provider.stream_reply_draft(data):
+                if isinstance(item, ReplyDone):
+                    yield sse("done", item.model_dump())
+                else:
+                    yield sse("delta", item.model_dump())
+        except Exception as exc:  # 串流已經開始，只能用事件告訴對方失敗
+            yield sse("error", {"detail": f"{type(exc).__name__}: {exc}"[:300]})
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

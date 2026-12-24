@@ -5,13 +5,18 @@
 """
 
 from .common import Completion, ErrorBody
+from .replies import ConversationTurn, ReplyDelta, ReplyDone, ReplyDraftInput
 from .reports import ParamSpec, ReportQueryInput, ReportQueryPlan, ReportSpec
 from .tickets import SubReason, TicketClassification, TicketClassificationInput, TicketType
 
 __all__ = [
     "Completion",
+    "ConversationTurn",
     "ErrorBody",
     "ParamSpec",
+    "ReplyDelta",
+    "ReplyDone",
+    "ReplyDraftInput",
     "ReportQueryInput",
     "ReportQueryPlan",
     "ReportSpec",

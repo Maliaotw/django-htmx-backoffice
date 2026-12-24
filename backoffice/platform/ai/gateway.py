@@ -6,9 +6,11 @@ AI 一律是「建議」：這裡只回傳結構化結果，不碰任何業務�
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db.models import Sum
 from django.utils import timezone
 from pydantic import ValidationError
@@ -22,11 +24,22 @@ from backoffice.platform.sysconfig.services import get as setting
 from . import remote
 from .clients import get_client
 from .models import AICall
-from .schemas import ReportQueryInput, ReportQueryPlan, TicketClassification, TicketClassificationInput
+from .schemas import (
+    ReplyDone,
+    ReplyDraftInput,
+    ReportQueryInput,
+    ReportQueryPlan,
+    TicketClassification,
+    TicketClassificationInput,
+)
 
 
 class AIUnavailable(Exception):
     """AI 關閉或超過今日額度：業務流程照常由人處理。"""
+
+
+class AIBusy(Exception):
+    """同一個人已經有一條回覆草稿在產生：web 只有幾條執行緒，一人一次一條。"""
 
 
 @dataclass
@@ -156,6 +169,88 @@ def plan_report_query(data: ReportQueryInput, *, target_id: str = "") -> PlanRes
         target_id=target_id,
     )
     return PlanResult(plan, call)
+
+
+# ── 回覆草稿（串流）──────────────────────────────────
+
+
+def _stream_lock_key(user) -> str:
+    return f"bo:ai:reply-draft:{user.pk}"
+
+
+def open_reply_draft(
+    data: ReplyDraftInput, *, user, target_type: str = "", target_id: str = ""
+) -> Iterator[dict]:
+    """先檢查額度、斷路器、一人一條的鎖，都過了才回一個產生器；產生器一段一段吐事件：
+
+    `{"type": "delta", "text": …}`，最後是 `{"type": "done", "text": 整份}`
+    或 `{"type": "error", "message": …}`。
+    不管正常結束、出錯、逾時或使用者中途離開，產生器收尾時都會寫一筆 AICall 並放掉鎖。
+    """
+    _check_budget("reply_draft", target_type, target_id, None)
+    client = get_client(setting("ai.provider"))
+    remote_client = isinstance(client, remote.RemoteLLMClient)
+    if remote_client and remote.breaker_open():
+        raise AIUnavailable("AI 服務暫時無法使用")
+    limit = int(setting("ai.reply_draft_timeout_seconds"))
+    if not cache.add(_stream_lock_key(user), 1, timeout=limit + 15):
+        raise AIBusy("你已經有一份草稿在產生，等它完成或按停止")
+    scrubbed = data.model_copy(
+        update={
+            "subject": scrub_text(data.subject),
+            "body": scrub_text(data.body),
+            "order_summary": scrub_text(data.order_summary),
+            "conversation": [t.model_copy(update={"text": scrub_text(t.text)}) for t in data.conversation],
+        }
+    )
+    call = AICall(
+        purpose="reply_draft",
+        provider=client.provider,
+        model=client.model,
+        target_type=target_type,
+        target_id=target_id,
+        request_id=context.current().request_id,  # 串流跑在 view 回傳之後，先記下來
+        status=AICall.Status.ERROR,
+        error="使用者中途離開",
+    )
+    return _reply_events(client, scrubbed, call, user=user, limit=limit, remote_client=remote_client)
+
+
+def _reply_events(client, data, call: AICall, *, user, limit: int, remote_client: bool) -> Iterator[dict]:
+    started = time.monotonic()
+    pieces: list[str] = []
+    try:
+        for item in client.stream_reply_draft(data):
+            if time.monotonic() - started > limit:
+                call.error = f"超過 {limit} 秒，停止產生"
+                yield {"type": "error", "message": f"產生超過 {limit} 秒，已停止；已經出來的文字保留在輸入框"}
+                return
+            if isinstance(item, ReplyDone):
+                call.model = item.model
+                call.input_tokens, call.output_tokens = item.input_tokens, item.output_tokens
+                call.cost_usd = Decimal(str(item.cost_usd))
+                call.status, call.error = AICall.Status.OK, ""
+                yield {"type": "done", "text": item.text}
+            else:
+                pieces.append(item.text)
+                yield {"type": "delta", "text": item.text}
+        if call.status != AICall.Status.OK:
+            call.error = "串流沒有正常結束"
+            yield {"type": "error", "message": "AI 沒有回完整的草稿，請再試一次"}
+    except Exception as exc:  # 供應商錯誤：記下來，畫面顯示訊息，客服照常自己打
+        call.status = AICall.Status.ERROR
+        call.error = f"{type(exc).__name__}: {exc}"[:2000]
+        if remote_client and getattr(exc, "retryable", True):
+            remote.record_failure()
+        yield {"type": "error", "message": "AI 暫時無法產生草稿，請自己回覆或稍後再試"}
+    finally:
+        if remote_client and call.status == AICall.Status.OK:
+            remote.record_success()
+        if call.status != AICall.Status.OK and pieces and not call.output_tokens:
+            call.output_tokens = max(1, len("".join(pieces)) // 2)
+        call.duration_ms = int((time.monotonic() - started) * 1000)
+        call.save()
+        cache.delete(_stream_lock_key(user))
 
 
 def usage_summary(days: int = 30) -> dict:

@@ -9,8 +9,10 @@
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
+from collections.abc import Iterator
 
 import httpx
 import jwt
@@ -22,6 +24,9 @@ from ai_contracts import (
     JWT_ISSUER,
     JWT_TTL_SECONDS,
     Completion,
+    ReplyDelta,
+    ReplyDone,
+    ReplyDraftInput,
     ReportQueryInput,
     TicketClassificationInput,
 )
@@ -30,6 +35,8 @@ from backoffice.platform.sysconfig.services import get as setting
 
 RETRY_BACKOFF = (0.2, 0.6)
 TIMEOUT = httpx.Timeout(8.0, connect=2.0)
+# 串流：每一段之間最多等 10 秒，整條由 gateway 限制在 ai.reply_draft_timeout_seconds 內
+STREAM_TIMEOUT = httpx.Timeout(10.0, connect=2.0)
 BREAKER_KEY = "bo:ai:breaker"
 DEFAULT_TRANSPORT: httpx.BaseTransport | None = None  # 測試時換成直接打 ASGI 應用
 
@@ -120,6 +127,43 @@ class RemoteLLMClient:
         completion = self._post("/v1/report-query/plan", "report_query", payload)
         self.model = completion.model
         return completion
+
+    def stream_reply_draft(self, data: ReplyDraftInput) -> Iterator[ReplyDelta | ReplyDone]:
+        """讀 ai-svc 的 SSE。串流開始後不重送（已經送出的字收不回來），連線失敗直接丟 RemoteError。"""
+        payload = data.model_copy(update={"provider": self.model_provider}).model_dump(mode="json")
+        headers = {"Authorization": f"Bearer {sign('reply_draft')}", "Accept": "text/event-stream"}
+        try:
+            with (
+                httpx.Client(
+                    base_url=self.base_url, timeout=STREAM_TIMEOUT, transport=self._transport
+                ) as http,
+                http.stream("POST", "/v1/tickets/reply-draft/stream", json=payload, headers=headers) as resp,
+            ):
+                if resp.status_code >= 400:
+                    resp.read()
+                    raise RemoteError(
+                        f"ai-svc 回 {resp.status_code}",
+                        status=resp.status_code,
+                        retryable=resp.status_code >= 500,
+                    )
+                event = ""
+                for line in resp.iter_lines():
+                    if line.startswith("event: "):
+                        event = line[7:]
+                    elif line.startswith("data: "):
+                        body = json.loads(line[6:])
+                        if event == "delta":
+                            yield ReplyDelta.model_validate(body)
+                        elif event == "done":
+                            done = ReplyDone.model_validate(body)
+                            self.model = done.model
+                            yield done
+                        elif event == "error":
+                            raise RemoteError(
+                                f"ai-svc 產生草稿失敗：{body.get('detail', '')}", retryable=False
+                            )
+        except httpx.TransportError as exc:
+            raise RemoteError(f"連不上 ai-svc：{type(exc).__name__}") from exc
 
     def ready(self) -> dict:
         """給超管概覽頁看 ai-svc 的狀態；連不上回 ok False，不丟錯。"""

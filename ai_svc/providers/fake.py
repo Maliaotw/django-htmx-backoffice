@@ -7,9 +7,13 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 from ai_contracts import (
     Completion,
+    ReplyDelta,
+    ReplyDone,
+    ReplyDraftInput,
     ReportQueryInput,
     ReportQueryPlan,
     TicketClassification,
@@ -458,6 +462,11 @@ class FakeLLMClient:
             model=self.model,
             provider=self.provider,
         )
+
+    def stream_reply_draft(self, data: ReplyDraftInput) -> Iterator[ReplyDelta | ReplyDone]:
+        from .fake_reply import stream
+
+        return stream(data, model=self.model, provider=self.provider)
 
     def plan_report_query(self, data: ReportQueryInput) -> Completion:
         plan = plan_report_query(data)

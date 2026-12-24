@@ -158,8 +158,56 @@
     return Number(v).toLocaleString("zh-TW");
   }
 
+  // AI 回覆草稿：POST 之後讀 SSE，一段一段接到輸入框。EventSource 只能 GET，所以用 fetch 讀串流。
+  // onText 每收到一段就呼叫；回傳 { done: Promise, stop() }。草稿只進輸入框，送不送由客服決定。
+  function replyDraft(url, csrf, onText) {
+    var ctrl = new AbortController();
+    var done = fetch(url, {
+      method: "POST",
+      headers: { "X-CSRFToken": csrf, Accept: "text/event-stream" },
+      signal: ctrl.signal,
+      credentials: "same-origin",
+    }).then(function (resp) {
+      if (!resp.ok) {
+        return resp.json().catch(function () { return {}; }).then(function (body) {
+          throw new Error(body.message || "AI 暫時無法產生草稿（" + resp.status + "）");
+        });
+      }
+      var reader = resp.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = "";
+      var failed = null;
+      function handle(block) {
+        var data = null;
+        block.split("\n").forEach(function (line) {
+          if (line.indexOf("data: ") === 0) data = JSON.parse(line.slice(6));
+        });
+        if (!data) return;
+        if (data.type === "delta") onText(data.text);
+        if (data.type === "error") failed = data.message;
+      }
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) {
+            if (buf.trim()) handle(buf);
+            if (failed) throw new Error(failed);
+            return;
+          }
+          buf += decoder.decode(r.value, { stream: true });
+          var parts = buf.split("\n\n");
+          buf = parts.pop();
+          parts.forEach(handle);
+          return pump();
+        });
+      }
+      return pump();
+    });
+    return { done: done, stop: function () { ctrl.abort(); } };
+  }
+
   window.bo = {
     focusFirstError: focusFirstError,
+    replyDraft: replyDraft,
     chart: function (el, option) {
       if (!window.echarts) return;
       var dark = document.documentElement.dataset.theme === "shop-dark";
