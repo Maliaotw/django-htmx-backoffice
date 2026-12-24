@@ -1,6 +1,7 @@
 """公開示範站唯讀（DEMO_READONLY）：全站共用的設定只能看，業務操作照常。"""
 
 import json
+from typing import Any
 
 import pytest
 from django.test import Client, override_settings
@@ -12,7 +13,7 @@ from backoffice.platform.sysconfig import services as sysconfig
 from tests.conftest import login_as
 
 pytestmark = pytest.mark.django_db
-HX = {"HTTP_HX_REQUEST": "true"}
+HX: dict[str, Any] = {"HTTP_HX_REQUEST": "true"}
 readonly = override_settings(DEMO_READONLY=True)
 
 

@@ -1,5 +1,7 @@
 """第 1 期的畫面：前台申請退換貨、後台收件匣與處理頁的 htmx 動作、個資顯示、儀表板。"""
 
+from typing import Any
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
@@ -10,7 +12,7 @@ from backoffice.foundation.core.models import AuditLog
 from tests.conftest import login_as
 
 pytestmark = pytest.mark.django_db
-HX = {"HTTP_HX_REQUEST": "true"}
+HX: dict[str, Any] = {"HTTP_HX_REQUEST": "true"}
 LIST = {**HX, "HTTP_HX_TARGET": "list-region"}
 
 

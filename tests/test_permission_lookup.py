@@ -1,5 +1,7 @@
 """權限矩陣的「查使用者」：每個有效權限碼來自哪個角色、範圍多大，跟實際檢查一致。"""
 
+from typing import Any
+
 import pytest
 from django.test import Client
 
@@ -7,7 +9,7 @@ from backoffice.foundation.accounts.permissions import explain, grants
 from tests.conftest import login_as, make_role
 
 pytestmark = pytest.mark.django_db
-HX = {"HX-Request": "true"}
+HX: dict[str, Any] = {"HX-Request": "true"}
 
 
 def test_explain_matches_effective_permissions(demo):

@@ -1,6 +1,7 @@
 """第 2 期 2d 平台補齊：報表註冊表與報表中心、背景匯出、CSV 匯入（預覽 → 套用）、功能開關、前台 API。"""
 
 import json
+from typing import Any
 
 import pytest
 from django.test import Client
@@ -20,7 +21,7 @@ from tests.conftest import login_as, make_role, make_staff
 from tests.test_inventory import stock
 
 pytestmark = pytest.mark.django_db
-HX = {"HTTP_HX_REQUEST": "true"}
+HX: dict[str, Any] = {"HTTP_HX_REQUEST": "true"}
 
 
 @pytest.fixture

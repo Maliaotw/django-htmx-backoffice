@@ -1,6 +1,7 @@
 """htmx 模式：列表與片段同一支 view、OOB 分頁、Modal 表單 422／成功不換畫面、HX-Trigger、批次動作。"""
 
 import json
+from typing import Any
 
 import pytest
 
@@ -9,7 +10,7 @@ from backoffice.foundation.core.models import AuditLog
 from tests.conftest import login_as
 
 pytestmark = pytest.mark.django_db
-HX = {"HTTP_HX_REQUEST": "true", "HTTP_HX_TARGET": "list-region"}
+HX: dict[str, Any] = {"HTTP_HX_REQUEST": "true", "HTTP_HX_TARGET": "list-region"}
 
 
 def test_full_page_vs_partial(client, demo):

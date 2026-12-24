@@ -1,5 +1,5 @@
 {
-  "total": 346,
+  "total": 122,
   "files": {
     "backoffice/domain/aftersales/services/__init__.py": {
       "reportArgumentType": 2
@@ -135,11 +135,9 @@
       "reportOptionalSubscript": 2
     },
     "tests/test_crm.py": {
-      "reportArgumentType": 20,
       "reportCallIssue": 1
     },
     "tests/test_demo_readonly.py": {
-      "reportArgumentType": 16,
       "reportOptionalSubscript": 2
     },
     "tests/test_devices.py": {
@@ -150,11 +148,9 @@
       "reportArgumentType": 1
     },
     "tests/test_inventory.py": {
-      "reportArgumentType": 56,
       "reportIndexIssue": 2
     },
     "tests/test_optimistic_lock.py": {
-      "reportArgumentType": 8,
       "reportIndexIssue": 2
     },
     "tests/test_password_reset.py": {
@@ -162,18 +158,16 @@
       "reportCallIssue": 1
     },
     "tests/test_platform_2d.py": {
-      "reportArgumentType": 16,
       "reportIndexIssue": 1
     },
     "tests/test_pricing.py": {
-      "reportArgumentType": 24,
       "reportIndexIssue": 2
     },
     "tests/test_report_ask.py": {
       "reportIndexIssue": 1
     },
     "tests/test_returns.py": {
-      "reportArgumentType": 33
+      "reportArgumentType": 1
     },
     "tests/test_seed.py": {
       "reportCallIssue": 3,
@@ -187,9 +181,6 @@
     },
     "tests/test_two_factor.py": {
       "reportPrivateImportUsage": 4
-    },
-    "tests/test_web_phase1.py": {
-      "reportArgumentType": 52
     }
   }
 }
