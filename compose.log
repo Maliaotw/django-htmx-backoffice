@@ -1,0 +1,801 @@
+ai-svc-1  | INFO:     Started server process [1]
+ai-svc-1  | INFO:     Waiting for application startup.
+ai-svc-1  | INFO:     Application startup complete.
+ai-svc-1  | INFO:     Uvicorn running on http://0.0.0.0:8100 (Press CTRL+C to quit)
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:19 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:19 +0800] "POST /accounts/demo-login/agent/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:19 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMjcwYi03YjRiLTlkYzktMzY2MmI5NjI0NDE3IiwibiI6ImJndHJ3UmZuZ0Z6VzZtZ1FTalN0RkEifQ:1xggQl:LipIjF33RsCdu0VC8QjikBMyvspoBHIUEPDy90DVQYQ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+worker-1  |  
+worker-1  |  -------------- celery@5514b3f9a6bd v5.7.0 (collider)
+worker-1  | --- ***** ----- 
+worker-1  | -- ******* ---- Linux-7.0.0-1024-azure-x86_64-with-glibc2.36 2026-12-24 18:47:48
+worker-1  | - *** --- * --- 
+worker-1  | - ** ---------- [config]
+worker-1  | - ** ---------- .> app:         backoffice:0x7fc7546b4c20
+worker-1  | - ** ---------- .> transport:   amqp://backoffice:**@rabbitmq:5672/backoffice
+worker-1  | - ** ---------- .> results:     disabled://
+worker-1  | - *** --- * --- .> concurrency: 2 (prefork)
+worker-1  | -- ******* ---- .> task events: OFF (enable -E to monitor tasks in this worker)
+worker-1  | --- ***** ----- 
+worker-1  |  -------------- [queues]
+worker-1  |                 .> celery           exchange=celery(direct) key=celery
+worker-1  |                 
+worker-1  | 
+worker-1  | [tasks]
+worker-1  |   . aftersales.classify_ticket
+worker-1  |   . aftersales.flag_overdue
+worker-1  |   . customers.compute_segments
+worker-1  |   . customers.upgrade_tiers
+worker-1  |   . dataio.apply_import
+worker-1  |   . dataio.export_report
+worker-1  |   . demo.reset
+worker-1  |   . inventory.check_low_stock
+worker-1  |   . tasks.demo_bulk_import
+worker-1  |   . tasks.demo_report
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:19 +0800] "GET /console/ HTTP/1.1" 200 29425 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:19 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:19 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 127.0.0.1 - - [24/Dec/2026:18:52:19 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:20 +0800] "POST /accounts/demo-login/manager/ HTTP/1.1" 302 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:20 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzJlMy03MGFiLTgzMzctYzcxN2NiYWJhNzUwIiwibiI6IktENUhWWlR2SEo4TDFXWE94bmYwY3cifQ:1xggQm:4V69RMNq3LZrG8B-ga4ZOhcqccvG9DRLuB013kXYrf0 HTTP/1.1" 302 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:20 +0800] "GET /console/ HTTP/1.1" 200 39923 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:20 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:21 +0800] "POST /accounts/demo-login/superadmin/ HTTP/1.1" 302 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:21 +0800] "GET /superadmin/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzg3MC03NzY5LWJlZTEtOTk2NDhjMjdkMGY5IiwibiI6Ink5ZVVtcmVoODN6d1J3dEJLTzhVMXcifQ:1xggQn:rIEWnt1rKWvYxusOQiH-R1zaolIJqVVkNQFJt0mPMRs HTTP/1.1" 302 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:21 +0800] "GET /superadmin/ HTTP/1.1" 200 20423 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:21 +0800] "GET /superadmin/notifications/bell/ HTTP/1.1" 200 773 "http://localhost:8000/superadmin/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "POST /accounts/demo-login/customer/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+beat-1    |         app=self.app,
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:22 +0800] "GET /me/ HTTP/1.1" 200 14109 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+beat-1    |         ^^^^^^^^^^^^^
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:23 +0800] "POST /accounts/demo-login/warehouse/ HTTP/1.1" 302 0 "http://localhost:8000/me/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+worker-1  |   . tasks.purge_results
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:23 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMmYyZC03MDdjLWE1MjYtMzg3MGNjZTZhMTMxIiwibiI6IkYzcm01MzI3YzVFVk5EZjhrRmxKSUEifQ:1xggQp:bxPHxEuheR3EB0TrxvRpl3-caJbwHCulyMj4va71Jbk HTTP/1.1" 302 0 "http://localhost:8000/me/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+worker-1  |   . tasks.recover_stale
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:23 +0800] "GET /console/ HTTP/1.1" 200 27699 "http://localhost:8000/me/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+worker-1  |   . webhooks.deliver
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:23 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+worker-1  |   . webhooks.relay
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:23 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Mobile Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "POST /accounts/demo-login/superadmin/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /superadmin/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzg3MC03NzY5LWJlZTEtOTk2NDhjMjdkMGY5IiwibiI6InJsMDhhNy0wdl90aU5odXYwTWFfaHcifQ:1xggQq:H_WfM23olqSyNXdt876ATb8PQsoHkHE5ZOZsQRYW43w HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /superadmin/ HTTP/1.1" 200 20423 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:24 +0800] "GET /superadmin/notifications/bell/ HTTP/1.1" 200 773 "http://localhost:8000/superadmin/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 127.0.0.1 - - [24/Dec/2026:18:52:25 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:25 +0800] "GET /superadmin/settings/ HTTP/1.1" 200 46225 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:25 +0800] "GET /superadmin/notifications/bell/ HTTP/1.1" 200 773 "http://localhost:8000/superadmin/settings/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | Unprocessable Content: /superadmin/settings/
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:25 +0800] "POST /superadmin/settings/ HTTP/1.1" 422 3769 "http://localhost:8000/superadmin/settings/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |     ...<2 lines>...
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |         lazy=lazy,
+worker-1  |   . webhooks.sweep
+beat-1    |         ^^^^^^^^^^
+worker-1  | 
+beat-1    |     )
+worker-1  | [2026-12-24 18:47:48,922: INFO/MainProcess] Connected to amqp://backoffice:**@rabbitmq:5672/backoffice
+beat-1    |     ^
+worker-1  | [2026-12-24 18:47:48,960: INFO/MainProcess] celery@5514b3f9a6bd ready.
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 576, in __init__
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |     super().__init__(*args, **kwargs)
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 272, in __init__
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "POST /accounts/demo-login/manager/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |     self.setup_schedule()
+worker-1  | [2026-12-24 18:48:13,460: INFO/MainProcess] Task webhooks.relay[d248abbb-1a15-433b-afb8-be2b8d1cfb80] received
+beat-1    |     ~~~~~~~~~~~~~~~~~~~^^
+worker-1  | [2026-12-24 18:48:13,473: INFO/MainProcess] Task aftersales.classify_ticket[87003ffd-d871-4726-9144-c0cd0404aa12] received
+beat-1    |   File "/app/backoffice/platform/tasks/schedule.py", line 51, in setup_schedule
+worker-1  | [2026-12-24 18:48:13,803: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[87003ffd-d871-4726-9144-c0cd0404aa12] succeeded in 0.3276889210000036s: {'status': 'ready', 'confidence': 0.87}
+beat-1    |     self.app.conf.beat_schedule = {**self.app.conf.beat_schedule, **build_schedule()}
+worker-1  | [2026-12-24 18:48:13,808: INFO/MainProcess] Task aftersales.classify_ticket[993096eb-326a-4cc9-9a4e-a7a725be5c47] received
+beat-1    |                                                                     ~~~~~~~~~~~~~~^^
+worker-1  | [2026-12-24 18:48:13,900: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[993096eb-326a-4cc9-9a4e-a7a725be5c47] succeeded in 0.09100866800000063s: {'status': 'ready', 'confidence': 0.75}
+beat-1    |   File "/app/backoffice/platform/tasks/schedule.py", line 42, in build_schedule
+beat-1    |     when = crontab(minute=0, hour=setting(p.hour_setting))
+worker-1  | [2026-12-24 18:48:13,902: INFO/MainProcess] Task aftersales.classify_ticket[e7e5a019-a44f-421c-be9c-f00c4363b12b] received
+beat-1    |                                   ~~~~~~~^^^^^^^^^^^^^^^^
+beat-1    |   File "/app/backoffice/platform/sysconfig/services.py", line 73, in get
+worker-1  | [2026-12-24 18:48:14,011: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[e7e5a019-a44f-421c-be9c-f00c4363b12b] succeeded in 0.10848528099998589s: {'status': 'ready', 'confidence': 0.87}
+beat-1    |     return _stored().get(key, definition.default)
+worker-1  | [2026-12-24 18:48:14,014: INFO/MainProcess] Task aftersales.classify_ticket[a903d903-de2e-4d8d-9b84-217edde9c753] received
+beat-1    |            ~~~~~~~^^
+worker-1  | [2026-12-24 18:48:14,121: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[a903d903-de2e-4d8d-9b84-217edde9c753] succeeded in 0.1061007939999854s: {'status': 'ready', 'confidence': 0.75}
+beat-1    |   File "/app/backoffice/platform/sysconfig/services.py", line 66, in _stored
+worker-1  | [2026-12-24 18:48:14,125: INFO/MainProcess] Task aftersales.classify_ticket[9cbdebd5-f4c1-4b81-a050-1fb3648146b8] received
+beat-1    |     data = dict(Setting.objects.values_list("key", "value"))
+worker-1  | [2026-12-24 18:48:14,225: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[9cbdebd5-f4c1-4b81-a050-1fb3648146b8] succeeded in 0.0993057560000068s: {'status': 'ready', 'confidence': 0.75}
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/models/query.py", line 473, in __iter__
+worker-1  | [2026-12-24 18:48:14,462: INFO/ForkPoolWorker-2] Task webhooks.relay[d248abbb-1a15-433b-afb8-be2b8d1cfb80] succeeded in 0.01841650500000469s: None
+beat-1    |     self._fetch_all()
+worker-1  | [2026-12-24 18:49:53,068: INFO/MainProcess] Task tasks.demo_report[f2b36ca6-04da-40c1-983f-da816f53a3d7] received
+beat-1    |     ~~~~~~~~~~~~~~~^^
+worker-1  | [2026-12-24 18:49:59,126: INFO/ForkPoolWorker-2] Task tasks.demo_report[f2b36ca6-04da-40c1-983f-da816f53a3d7] succeeded in 6.056478131000006s: {'rows': 50}
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/models/query.py", line 2287, in _fetch_all
+worker-1  | [2026-12-24 18:49:59,675: INFO/MainProcess] Task tasks.demo_report[c668a7da-4620-465b-97c0-8cd80ac92313] received
+beat-1    |     self._result_cache = list(self._iterable_class(self))
+worker-1  | [2026-12-24 18:50:03,314: ERROR/ForkPoolWorker-2] 執行失敗：tasks.demo_report
+beat-1    |                          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+worker-1  | Traceback (most recent call last):
+worker-1  |   File "/app/backoffice/platform/tasks/base.py", line 88, in __call__
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/models/query.py", line 297, in __iter__
+worker-1  |     result = super().__call__(*args, **kwargs)
+beat-1    |     return compiler.results_iter(
+worker-1  |   File "/opt/venv/lib/python3.13/site-packages/celery/app/trace.py", line 883, in __protected_call__
+beat-1    |            ~~~~~~~~~~~~~~~~~~~~~^
+worker-1  |     return self.run(*args, **kwargs)
+beat-1    |         tuple_expected=True,
+worker-1  |            ~~~~~~~~^^^^^^^^^^^^^^^^^
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^
+worker-1  |   File "/app/backoffice/platform/tasks/jobs.py", line 39, in demo_report
+beat-1    |         chunked_fetch=self.chunked_fetch,
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzJlMy03MGFiLTgzMzctYzcxN2NiYWJhNzUwIiwibiI6IjVhZkNhQWxIS3JGbGM5NjNZWnlvOGcifQ:1xggQs:5O1KKhsy-48lxI4lKZZ1lR8qR7zJaKQXke3AZeAkg8Y HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |         chunk_size=self.chunk_size,
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /console/ HTTP/1.1" 200 39923 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |     )
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |     ^
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:26 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:27 +0800] "GET /console/pricing/tiers/ HTTP/1.1" 200 28835 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+worker-1  |     raise RuntimeError("示範用的失敗")
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:27 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/pricing/tiers/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/models/sql/compiler.py", line 1597, in results_iter
+beat-1    |     results = self.execute_sql(
+beat-1    |         MULTI, chunked_fetch=chunked_fetch, chunk_size=chunk_size
+beat-1    |     )
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/models/sql/compiler.py", line 1648, in execute_sql
+beat-1    |     cursor.execute(sql, params)
+beat-1    |     ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 79, in execute
+beat-1    |     return self._execute_with_wrappers(
+beat-1    |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+beat-1    |         sql, params, many=False, executor=self._execute
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1    |     )
+beat-1    |     ^
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+beat-1    |     return executor(sql, params, many, context)
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 100, in _execute
+beat-1    |     with self.db.wrap_database_errors:
+beat-1    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/utils.py", line 94, in __exit__
+beat-1    |     raise dj_exc_value.with_traceback(traceback) from exc_value
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 105, in _execute
+beat-1    |     return self.cursor.execute(sql, params)
+beat-1    |            ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+beat-1    |   File "/opt/venv/lib/python3.13/site-packages/psycopg/cursor.py", line 117, in execute
+beat-1    |     raise ex.with_traceback(None)
+worker-1  | RuntimeError: 示範用的失敗
+worker-1  | [2026-12-24 18:50:03,326: INFO/ForkPoolWorker-2] Task tasks.demo_report[c668a7da-4620-465b-97c0-8cd80ac92313] succeeded in 3.649902271000002s: None
+worker-1  | [2026-12-24 18:50:04,121: INFO/MainProcess] Task tasks.demo_report[2fa13b48-cdfd-44bb-aa15-77785c20da7d] received
+worker-1  | [2026-12-24 18:50:05,807: INFO/MainProcess] Task tasks.demo_report[55b7a58c-48d1-4cba-a288-e10160aec2dd] received
+worker-1  | [2026-12-24 18:50:05,899: INFO/MainProcess] Tasks flagged as revoked: 55b7a58c-48d1-4cba-a288-e10160aec2dd
+worker-1  | [2026-12-24 18:50:05,948: INFO/ForkPoolWorker-1] Task tasks.demo_report[55b7a58c-48d1-4cba-a288-e10160aec2dd] succeeded in 0.1397693689999926s: None
+worker-1  | [2026-12-24 18:50:07,764: ERROR/ForkPoolWorker-2] 執行失敗：tasks.demo_report
+worker-1  | Traceback (most recent call last):
+worker-1  |   File "/app/backoffice/platform/tasks/base.py", line 88, in __call__
+worker-1  |     result = super().__call__(*args, **kwargs)
+worker-1  |   File "/opt/venv/lib/python3.13/site-packages/celery/app/trace.py", line 883, in __protected_call__
+worker-1  |     return self.run(*args, **kwargs)
+worker-1  |            ~~~~~~~~^^^^^^^^^^^^^^^^^
+worker-1  |   File "/app/backoffice/platform/tasks/jobs.py", line 39, in demo_report
+worker-1  |     raise RuntimeError("示範用的失敗")
+worker-1  | RuntimeError: 示範用的失敗
+worker-1  | [2026-12-24 18:50:07,776: INFO/ForkPoolWorker-2] Task tasks.demo_report[2fa13b48-cdfd-44bb-aa15-77785c20da7d] succeeded in 3.653731050999994s: None
+worker-1  | [2026-12-24 18:50:20,985: INFO/MainProcess] Task webhooks.relay[03208c9c-d970-4712-9dc4-2d651bb5c3bd] received
+worker-1  | [2026-12-24 18:50:20,988: INFO/MainProcess] Task aftersales.classify_ticket[a928ee26-b09e-4b05-8f66-8d33f58bd85e] received
+worker-1  | [2026-12-24 18:50:21,077: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[a928ee26-b09e-4b05-8f66-8d33f58bd85e] succeeded in 0.08787623699998903s: {'status': 'ready', 'confidence': 0.75}
+worker-1  | [2026-12-24 18:50:22,023: INFO/ForkPoolWorker-2] Task webhooks.relay[03208c9c-d970-4712-9dc4-2d651bb5c3bd] succeeded in 0.03826051600003666s: None
+worker-1  | [2026-12-24 18:50:22,023: INFO/MainProcess] Task webhooks.deliver[9d5d9ad5-1355-4121-b6fa-273f1ffc44d4] received
+worker-1  | [2026-12-24 18:50:22,088: INFO/ForkPoolWorker-2] Task webhooks.deliver[9d5d9ad5-1355-4121-b6fa-273f1ffc44d4] succeeded in 0.06149982499999851s: None
+worker-1  | [2026-12-24 18:51:06,393: INFO/MainProcess] Task webhooks.relay[0b1ce93c-e05d-4016-a5c5-c0de06adda37] received
+worker-1  | [2026-12-24 18:51:07,418: INFO/MainProcess] Task webhooks.deliver[aea622c7-82df-4959-9faf-23427e897560] received
+worker-1  | [2026-12-24 18:51:07,418: INFO/ForkPoolWorker-2] Task webhooks.relay[0b1ce93c-e05d-4016-a5c5-c0de06adda37] succeeded in 0.02603736100002152s: None
+worker-1  | [2026-12-24 18:51:07,420: INFO/MainProcess] Task webhooks.deliver[7a93232d-0da1-489e-8865-4abf7f5002cf] received
+worker-1  | [2026-12-24 18:51:07,515: INFO/ForkPoolWorker-2] Task webhooks.deliver[7a93232d-0da1-489e-8865-4abf7f5002cf] succeeded in 0.0949756109999953s: None
+worker-1  | [2026-12-24 18:51:07,532: INFO/ForkPoolWorker-1] Task webhooks.deliver[aea622c7-82df-4959-9faf-23427e897560] succeeded in 0.11347115300003452s: None
+worker-1  | [2026-12-24 18:51:16,658: INFO/MainProcess] Task webhooks.relay[a811d533-b81a-4175-b491-f05155cfde1a] received
+worker-1  | [2026-12-24 18:51:17,681: INFO/ForkPoolWorker-2] Task webhooks.relay[a811d533-b81a-4175-b491-f05155cfde1a] succeeded in 0.022688783999967654s: None
+worker-1  | [2026-12-24 18:51:17,682: INFO/MainProcess] Task webhooks.deliver[3f8543fb-6415-47ff-9026-16b2a35477c4] received
+worker-1  | [2026-12-24 18:51:17,738: INFO/ForkPoolWorker-2] Task webhooks.deliver[3f8543fb-6415-47ff-9026-16b2a35477c4] succeeded in 0.05561599300000353s: None
+worker-1  | [2026-12-24 18:51:21,936: INFO/MainProcess] Task dataio.export_report[b9c3f4a0-67b1-4e75-a0e7-ab70ac472e6c] received
+worker-1  | [2026-12-24 18:51:21,996: INFO/ForkPoolWorker-2] Task dataio.export_report[b9c3f4a0-67b1-4e75-a0e7-ab70ac472e6c] succeeded in 0.05697887800005219s: {'rows': 8, 'report': '每日營收'}
+worker-1  | [2026-12-24 18:51:24,853: INFO/MainProcess] Task dataio.apply_import[57507c48-aead-42fd-b0d4-e052b4f34c93] received
+worker-1  | [2026-12-24 18:51:24,905: INFO/ForkPoolWorker-2] Task dataio.apply_import[57507c48-aead-42fd-b0d4-e052b4f34c93] succeeded in 0.05190002300003016s: {'applied': 1, 'skipped': 0, 'failed': 0}
+worker-1  | [2026-12-24 18:51:36,686: INFO/MainProcess] Task dataio.export_report[c89ee1ef-c09d-4325-9d55-48198ba6b253] received
+worker-1  | [2026-12-24 18:51:36,765: INFO/ForkPoolWorker-2] Task dataio.export_report[c89ee1ef-c09d-4325-9d55-48198ba6b253] succeeded in 0.07820215899999994s: {'rows': 181, 'report': '分群客戶名單'}
+worker-1  | [2026-12-24 18:52:10,002: INFO/MainProcess] Task webhooks.relay[641eeddd-e27c-4002-a2af-d0d38dd78d43] received
+worker-1  | [2026-12-24 18:52:10,005: INFO/MainProcess] Task aftersales.classify_ticket[c8d08d37-c7db-4b6c-9348-8ab1f33eeb05] received
+worker-1  | [2026-12-24 18:52:10,089: INFO/ForkPoolWorker-2] Task aftersales.classify_ticket[c8d08d37-c7db-4b6c-9348-8ab1f33eeb05] succeeded in 0.08371542599996928s: {'status': 'ready', 'confidence': 0.63}
+worker-1  | [2026-12-24 18:52:11,018: INFO/ForkPoolWorker-2] Task webhooks.relay[641eeddd-e27c-4002-a2af-d0d38dd78d43] succeeded in 0.016535039999951096s: None
+worker-1  | [2026-12-24 18:52:11,019: INFO/MainProcess] Task webhooks.deliver[4efe2652-8f8c-4fa4-a502-ebf4c1965c16] received
+worker-1  | [2026-12-24 18:52:11,071: INFO/ForkPoolWorker-2] Task webhooks.deliver[4efe2652-8f8c-4fa4-a502-ebf4c1965c16] succeeded in 0.050877640999999585s: None
+worker-1  | [2026-12-24 18:52:27,295: INFO/MainProcess] Task customers.upgrade_tiers[bd716ca8-06d1-4967-9592-043a29f136d7] received
+worker-1  | [2026-12-24 18:52:27,484: INFO/MainProcess] Task webhooks.relay[68a449a0-62b2-47f1-b8b3-a7db3a723d6e] received
+worker-1  | [2026-12-24 18:52:27,488: INFO/ForkPoolWorker-2] 升級 43 位客戶：{'銀卡': 17, '金卡': 26}
+worker-1  | [2026-12-24 18:52:27,496: INFO/ForkPoolWorker-2] Task customers.upgrade_tiers[bd716ca8-06d1-4967-9592-043a29f136d7] succeeded in 0.1999212259999581s: {'upgraded': 43, 'by_tier': {'銀卡': 17, '金卡': 26}}
+worker-1  | [2026-12-24 18:52:28,507: INFO/MainProcess] Task webhooks.deliver[7c1db11b-adef-45a7-833a-16177ec68130] received
+worker-1  | [2026-12-24 18:52:28,535: INFO/ForkPoolWorker-2] Task webhooks.relay[68a449a0-62b2-47f1-b8b3-a7db3a723d6e] succeeded in 0.050452177000011034s: None
+worker-1  | [2026-12-24 18:52:28,538: INFO/MainProcess] Task webhooks.deliver[ba4e41ca-cf7c-439d-a385-be947fcac760] received
+worker-1  | [2026-12-24 18:52:28,570: INFO/ForkPoolWorker-1] Task webhooks.deliver[7c1db11b-adef-45a7-833a-16177ec68130] succeeded in 0.06257206800000858s: None
+worker-1  | [2026-12-24 18:52:28,571: INFO/MainProcess] Task webhooks.deliver[7acd675d-1f33-46bd-b757-3e7dc28d3d8a] received
+worker-1  | [2026-12-24 18:52:28,593: INFO/ForkPoolWorker-2] Task webhooks.deliver[ba4e41ca-cf7c-439d-a385-be947fcac760] succeeded in 0.05415648399997508s: None
+worker-1  | [2026-12-24 18:52:28,594: INFO/MainProcess] Task webhooks.deliver[866b55b3-0c2a-469c-9bfb-5964afee555c] received
+worker-1  | [2026-12-24 18:52:28,616: INFO/ForkPoolWorker-1] Task webhooks.deliver[7acd675d-1f33-46bd-b757-3e7dc28d3d8a] succeeded in 0.04464121999995996s: None
+worker-1  | [2026-12-24 18:52:28,617: INFO/MainProcess] Task webhooks.deliver[2b761f08-164e-4564-a645-c5294e6739a6] received
+worker-1  | [2026-12-24 18:52:28,638: INFO/ForkPoolWorker-2] Task webhooks.deliver[866b55b3-0c2a-469c-9bfb-5964afee555c] succeeded in 0.043653328000004876s: None
+worker-1  | [2026-12-24 18:52:28,639: INFO/MainProcess] Task webhooks.deliver[624696da-bd8b-44e8-83e1-4b2ba32e69e7] received
+worker-1  | [2026-12-24 18:52:28,661: INFO/ForkPoolWorker-1] Task webhooks.deliver[2b761f08-164e-4564-a645-c5294e6739a6] succeeded in 0.043578513999989354s: None
+worker-1  | [2026-12-24 18:52:28,663: INFO/MainProcess] Task webhooks.deliver[a7a95a16-e3ea-42d2-95ea-459c4c107149] received
+worker-1  | [2026-12-24 18:52:28,687: INFO/ForkPoolWorker-2] Task webhooks.deliver[624696da-bd8b-44e8-83e1-4b2ba32e69e7] succeeded in 0.046563238999965506s: None
+worker-1  | [2026-12-24 18:52:28,688: INFO/MainProcess] Task webhooks.deliver[13bd3058-a686-4119-a90f-afaa368b99e5] received
+worker-1  | [2026-12-24 18:52:28,711: INFO/ForkPoolWorker-1] Task webhooks.deliver[a7a95a16-e3ea-42d2-95ea-459c4c107149] succeeded in 0.04706099900005256s: None
+worker-1  | [2026-12-24 18:52:28,712: INFO/MainProcess] Task webhooks.deliver[035e1ea7-8948-48e8-9665-fa8a47f66a50] received
+worker-1  | [2026-12-24 18:52:28,735: INFO/ForkPoolWorker-2] Task webhooks.deliver[13bd3058-a686-4119-a90f-afaa368b99e5] succeeded in 0.04641535300004307s: None
+worker-1  | [2026-12-24 18:52:28,736: INFO/MainProcess] Task webhooks.deliver[7f2e8086-4f8d-46fe-83a7-f94f982a33ed] received
+worker-1  | [2026-12-24 18:52:28,761: INFO/ForkPoolWorker-1] Task webhooks.deliver[035e1ea7-8948-48e8-9665-fa8a47f66a50] succeeded in 0.0490729019999776s: None
+worker-1  | [2026-12-24 18:52:28,762: INFO/MainProcess] Task webhooks.deliver[713000ec-55c1-4666-9c27-94971b9bb98b] received
+worker-1  | [2026-12-24 18:52:28,785: INFO/ForkPoolWorker-2] Task webhooks.deliver[7f2e8086-4f8d-46fe-83a7-f94f982a33ed] succeeded in 0.04844624700001532s: None
+worker-1  | [2026-12-24 18:52:28,786: INFO/MainProcess] Task webhooks.deliver[d85b949c-c367-4cdb-8dd1-447002ebeeed] received
+worker-1  | [2026-12-24 18:52:28,811: INFO/ForkPoolWorker-1] Task webhooks.deliver[713000ec-55c1-4666-9c27-94971b9bb98b] succeeded in 0.04824616300004436s: None
+worker-1  | [2026-12-24 18:52:28,812: INFO/MainProcess] Task webhooks.deliver[8908a642-382b-4b8d-8692-0e8bf63c99f7] received
+worker-1  | [2026-12-24 18:52:28,836: INFO/ForkPoolWorker-2] Task webhooks.deliver[d85b949c-c367-4cdb-8dd1-447002ebeeed] succeeded in 0.04920783099998971s: None
+worker-1  | [2026-12-24 18:52:28,837: INFO/MainProcess] Task webhooks.deliver[b6dbea72-2573-4587-9224-54cef39c2688] received
+worker-1  | [2026-12-24 18:52:28,861: INFO/ForkPoolWorker-1] Task webhooks.deliver[8908a642-382b-4b8d-8692-0e8bf63c99f7] succeeded in 0.04832681600004207s: None
+worker-1  | [2026-12-24 18:52:28,862: INFO/MainProcess] Task webhooks.deliver[b37cdcb1-9012-4445-828a-bc00c4cdc7b9] received
+worker-1  | [2026-12-24 18:52:28,886: INFO/ForkPoolWorker-2] Task webhooks.deliver[b6dbea72-2573-4587-9224-54cef39c2688] succeeded in 0.04816037900002357s: None
+worker-1  | [2026-12-24 18:52:28,887: INFO/MainProcess] Task webhooks.deliver[cc07995c-a5e2-4146-8095-4a86fc77ef04] received
+worker-1  | [2026-12-24 18:52:28,908: INFO/ForkPoolWorker-1] Task webhooks.deliver[b37cdcb1-9012-4445-828a-bc00c4cdc7b9] succeeded in 0.04465795299995534s: None
+worker-1  | [2026-12-24 18:52:28,909: INFO/MainProcess] Task webhooks.deliver[29cedef6-1bde-46ba-a7a0-2bee34cb05ce] received
+worker-1  | [2026-12-24 18:52:28,935: INFO/ForkPoolWorker-2] Task webhooks.deliver[cc07995c-a5e2-4146-8095-4a86fc77ef04] succeeded in 0.04745743000000857s: None
+worker-1  | [2026-12-24 18:52:28,936: INFO/MainProcess] Task webhooks.deliver[0d6ba79a-7265-4f79-b665-b58d5cfaf9cf] received
+worker-1  | [2026-12-24 18:52:28,957: INFO/ForkPoolWorker-1] Task webhooks.deliver[29cedef6-1bde-46ba-a7a0-2bee34cb05ce] succeeded in 0.04822287600001118s: None
+worker-1  | [2026-12-24 18:52:28,959: INFO/MainProcess] Task webhooks.deliver[f36ee7db-3245-4e03-9953-6824bdabe7a6] received
+worker-1  | [2026-12-24 18:52:28,984: INFO/ForkPoolWorker-2] Task webhooks.deliver[0d6ba79a-7265-4f79-b665-b58d5cfaf9cf] succeeded in 0.04759639599996035s: None
+worker-1  | [2026-12-24 18:52:28,986: INFO/MainProcess] Task webhooks.deliver[e80bc0c8-890c-40ff-ae4c-cdee84c40555] received
+worker-1  | [2026-12-24 18:52:29,006: INFO/ForkPoolWorker-1] Task webhooks.deliver[f36ee7db-3245-4e03-9953-6824bdabe7a6] succeeded in 0.04715251700002909s: None
+worker-1  | [2026-12-24 18:52:29,008: INFO/MainProcess] Task webhooks.deliver[ea8bb92b-067e-4388-b21a-fabc80b39d75] received
+worker-1  | [2026-12-24 18:52:29,036: INFO/ForkPoolWorker-2] Task webhooks.deliver[e80bc0c8-890c-40ff-ae4c-cdee84c40555] succeeded in 0.04987217100000407s: None
+worker-1  | [2026-12-24 18:52:29,037: INFO/MainProcess] Task webhooks.deliver[b2a178ff-9a00-4ea1-b19c-887358bb66bc] received
+worker-1  | [2026-12-24 18:52:29,057: INFO/ForkPoolWorker-1] Task webhooks.deliver[ea8bb92b-067e-4388-b21a-fabc80b39d75] succeeded in 0.04844457299998339s: None
+worker-1  | [2026-12-24 18:52:29,058: INFO/MainProcess] Task webhooks.deliver[40b38895-902c-4cf6-a179-0bd732a4b755] received
+worker-1  | [2026-12-24 18:52:29,089: INFO/ForkPoolWorker-2] Task webhooks.deliver[b2a178ff-9a00-4ea1-b19c-887358bb66bc] succeeded in 0.051623905000042214s: None
+worker-1  | [2026-12-24 18:52:29,091: INFO/MainProcess] Task webhooks.deliver[15cf1bc6-fc10-491e-8575-39f5e5b1af9c] received
+worker-1  | [2026-12-24 18:52:29,108: INFO/ForkPoolWorker-1] Task webhooks.deliver[40b38895-902c-4cf6-a179-0bd732a4b755] succeeded in 0.050143528000035076s: None
+worker-1  | [2026-12-24 18:52:29,111: INFO/MainProcess] Task webhooks.deliver[df7eb3f4-553e-476a-8f55-d9fb69e64801] received
+worker-1  | [2026-12-24 18:52:29,136: INFO/ForkPoolWorker-2] Task webhooks.deliver[15cf1bc6-fc10-491e-8575-39f5e5b1af9c] succeeded in 0.04447439999995595s: None
+worker-1  | [2026-12-24 18:52:29,137: INFO/MainProcess] Task webhooks.deliver[e4853b64-9162-4e42-a6a6-1ac14949df88] received
+worker-1  | [2026-12-24 18:52:29,157: INFO/ForkPoolWorker-1] Task webhooks.deliver[df7eb3f4-553e-476a-8f55-d9fb69e64801] succeeded in 0.04539811000000782s: None
+worker-1  | [2026-12-24 18:52:29,158: INFO/MainProcess] Task webhooks.deliver[74dc5cef-a8b7-4b51-a8fa-adce13c7fb27] received
+worker-1  | [2026-12-24 18:52:29,182: INFO/ForkPoolWorker-2] Task webhooks.deliver[e4853b64-9162-4e42-a6a6-1ac14949df88] succeeded in 0.04456057400000191s: None
+worker-1  | [2026-12-24 18:52:29,183: INFO/MainProcess] Task webhooks.deliver[2cb7c920-e68c-4b34-936f-c8d23ad34306] received
+worker-1  | [2026-12-24 18:52:29,202: INFO/ForkPoolWorker-1] Task webhooks.deliver[74dc5cef-a8b7-4b51-a8fa-adce13c7fb27] succeeded in 0.04313481700000921s: None
+worker-1  | [2026-12-24 18:52:29,203: INFO/MainProcess] Task webhooks.deliver[0e18ec50-7329-47e3-8c9f-927c4cc98dc2] received
+worker-1  | [2026-12-24 18:52:29,228: INFO/ForkPoolWorker-2] Task webhooks.deliver[2cb7c920-e68c-4b34-936f-c8d23ad34306] succeeded in 0.044936102000008304s: None
+worker-1  | [2026-12-24 18:52:29,230: INFO/MainProcess] Task webhooks.deliver[8b31278a-fa17-4c7b-81b3-dc0e9426dfe3] received
+worker-1  | [2026-12-24 18:52:29,259: INFO/ForkPoolWorker-1] Task webhooks.deliver[0e18ec50-7329-47e3-8c9f-927c4cc98dc2] succeeded in 0.05600926800002526s: None
+worker-1  | [2026-12-24 18:52:29,262: INFO/MainProcess] Task webhooks.deliver[a50e723a-95d0-41a7-99b3-12fc5f49cb14] received
+worker-1  | [2026-12-24 18:52:29,291: INFO/ForkPoolWorker-2] Task webhooks.deliver[8b31278a-fa17-4c7b-81b3-dc0e9426dfe3] succeeded in 0.06013937500000566s: None
+worker-1  | [2026-12-24 18:52:29,297: INFO/MainProcess] Task webhooks.deliver[00441604-f3b8-44af-9cb4-dcde7ae27365] received
+worker-1  | [2026-12-24 18:52:29,331: INFO/ForkPoolWorker-1] Task webhooks.deliver[a50e723a-95d0-41a7-99b3-12fc5f49cb14] succeeded in 0.067826991000004s: None
+worker-1  | [2026-12-24 18:52:29,334: INFO/MainProcess] Task webhooks.deliver[a99a597a-a8eb-45e6-851a-825693166097] received
+worker-1  | [2026-12-24 18:52:29,364: INFO/ForkPoolWorker-2] Task webhooks.deliver[00441604-f3b8-44af-9cb4-dcde7ae27365] succeeded in 0.06571005399996466s: None
+worker-1  | [2026-12-24 18:52:29,366: INFO/MainProcess] Task webhooks.deliver[26e1623d-3af9-4e84-9128-7424ecec31e8] received
+worker-1  | [2026-12-24 18:52:29,393: INFO/ForkPoolWorker-1] Task webhooks.deliver[a99a597a-a8eb-45e6-851a-825693166097] succeeded in 0.05853854100001854s: None
+worker-1  | [2026-12-24 18:52:29,397: INFO/MainProcess] Task webhooks.deliver[ebcd4df5-eff4-40cd-a005-2b66e094f75b] received
+worker-1  | [2026-12-24 18:52:29,442: INFO/ForkPoolWorker-2] Task webhooks.deliver[26e1623d-3af9-4e84-9128-7424ecec31e8] succeeded in 0.07545690899996771s: None
+worker-1  | [2026-12-24 18:52:29,447: INFO/MainProcess] Task webhooks.deliver[d03f9252-905d-4950-9af8-df47a836a578] received
+worker-1  | [2026-12-24 18:52:29,490: INFO/ForkPoolWorker-1] Task webhooks.deliver[ebcd4df5-eff4-40cd-a005-2b66e094f75b] succeeded in 0.09199323299998241s: None
+worker-1  | [2026-12-24 18:52:29,499: INFO/MainProcess] Task webhooks.deliver[be135f45-5f2b-4d81-a487-746be6213b3b] received
+worker-1  | [2026-12-24 18:52:29,516: INFO/ForkPoolWorker-2] Task webhooks.deliver[d03f9252-905d-4950-9af8-df47a836a578] succeeded in 0.06891351199999463s: None
+worker-1  | [2026-12-24 18:52:29,521: INFO/MainProcess] Task webhooks.deliver[2bba52c2-2a06-4b5e-9a1e-470bd385d2ac] received
+worker-1  | [2026-12-24 18:52:29,566: INFO/ForkPoolWorker-1] Task webhooks.deliver[be135f45-5f2b-4d81-a487-746be6213b3b] succeeded in 0.06640437200002225s: None
+worker-1  | [2026-12-24 18:52:29,570: INFO/MainProcess] Task webhooks.deliver[913854d8-2d78-4764-84f0-fa8a199d91f6] received
+worker-1  | [2026-12-24 18:52:29,579: INFO/ForkPoolWorker-2] Task webhooks.deliver[2bba52c2-2a06-4b5e-9a1e-470bd385d2ac] succeeded in 0.057221397999967394s: None
+worker-1  | [2026-12-24 18:52:29,583: INFO/MainProcess] Task webhooks.deliver[0059085e-2b7e-45d8-9ef8-8c1f4921ce25] received
+worker-1  | [2026-12-24 18:52:29,652: INFO/ForkPoolWorker-2] Task webhooks.deliver[0059085e-2b7e-45d8-9ef8-8c1f4921ce25] succeeded in 0.068563719999986s: None
+worker-1  | [2026-12-24 18:52:29,654: INFO/MainProcess] Task webhooks.deliver[2e82431c-16a3-468b-8237-0f29e17adacf] received
+worker-1  | [2026-12-24 18:52:29,656: INFO/ForkPoolWorker-1] Task webhooks.deliver[913854d8-2d78-4764-84f0-fa8a199d91f6] succeeded in 0.08536574400000063s: None
+worker-1  | [2026-12-24 18:52:29,667: INFO/MainProcess] Task webhooks.deliver[d4d251c7-c706-488c-876d-55e113b79962] received
+worker-1  | [2026-12-24 18:52:29,731: INFO/ForkPoolWorker-1] Task webhooks.deliver[d4d251c7-c706-488c-876d-55e113b79962] succeeded in 0.06299512699996512s: None
+worker-1  | [2026-12-24 18:52:29,736: INFO/MainProcess] Task webhooks.deliver[fd547f68-eb60-420f-8e34-d48ce15d0996] received
+worker-1  | [2026-12-24 18:52:29,751: INFO/ForkPoolWorker-2] Task webhooks.deliver[2e82431c-16a3-468b-8237-0f29e17adacf] succeeded in 0.0960805530000357s: None
+worker-1  | [2026-12-24 18:52:29,804: INFO/ForkPoolWorker-1] Task webhooks.deliver[fd547f68-eb60-420f-8e34-d48ce15d0996] succeeded in 0.06711505599997736s: None
+worker-1  | [2026-12-24 18:52:39,953: INFO/MainProcess] Task webhooks.deliver[91ebc971-bc55-40fe-85a7-a843e31706c2] received
+worker-1  | [2026-12-24 18:52:40,012: INFO/ForkPoolWorker-2] Task webhooks.deliver[91ebc971-bc55-40fe-85a7-a843e31706c2] succeeded in 0.05750783199999887s: None
+beat-1    | django.db.utils.ProgrammingError: relation "sysconfig_setting" does not exist
+beat-1    | LINE 1: ...key", "sysconfig_setting"."value" AS "value" FROM "sysconfig...
+beat-1    |                                                              ^
+beat-1    | [2026-12-24 18:47:48,198: WARNING/MainProcess] Traceback (most recent call last):
+beat-1    | [2026-12-24 18:47:48,199: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 105, in _execute
+beat-1    |     return self.cursor.execute(sql, params)
+beat-1    |            ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,199: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/psycopg/cursor.py", line 117, in execute
+beat-1    |     raise ex.with_traceback(None)
+beat-1    | [2026-12-24 18:47:48,199: WARNING/MainProcess] psycopg.errors.UndefinedTable: relation "sysconfig_setting" does not exist
+beat-1    | LINE 1: ...key", "sysconfig_setting"."value" AS "value" FROM "sysconfig...
+beat-1    |                                                              ^
+beat-1    | [2026-12-24 18:47:48,199: WARNING/MainProcess] 
+beat-1    | The above exception was the direct cause of the following exception:
+beat-1    | [2026-12-24 18:47:48,199: WARNING/MainProcess] Traceback (most recent call last):
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/bin/celery", line 10, in <module>
+beat-1    |     sys.exit(main())
+beat-1    |              ~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/__main__.py", line 15, in main
+beat-1    |     sys.exit(_main())
+beat-1    |              ~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/bin/celery.py", line 232, in main
+beat-1    |     return celery(auto_envvar_prefix="CELERY")
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/click/core.py", line 1653, in __call__
+beat-1    |     return self.main(*args, **kwargs)
+beat-1    |            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/click/core.py", line 1560, in main
+beat-1    |     rv = self.invoke(ctx)
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/click/core.py", line 2054, in invoke
+beat-1    |     return _process_result(sub_ctx.command.invoke(sub_ctx))
+beat-1    |                            ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/click/core.py", line 1414, in invoke
+beat-1    |     return ctx.invoke(self.callback, **ctx.params)
+beat-1    |            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/click/core.py", line 911, in invoke
+beat-1    |     return callback(*args, **kwargs)
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/click/decorators.py", line 34, in new_func
+beat-1    |     return f(get_current_context(), *args, **kwargs)
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/bin/base.py", line 202, in caller
+beat-1    |     return f(ctx, *args, **kwargs)
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/bin/beat.py", line 87, in beat
+beat-1    |     return beat().run()
+beat-1    |            ~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/apps/beat.py", line 88, in run
+beat-1    |     self.start_scheduler()
+beat-1    |     ~~~~~~~~~~~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/apps/beat.py", line 119, in start_scheduler
+beat-1    |     service.start()
+beat-1    |     ~~~~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 1045, in start
+beat-1    |     humanize_seconds(self.scheduler.max_interval))
+beat-1    |                      ^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/kombu/utils/objects.py", line 40, in __get__
+beat-1    |     return super().__get__(instance, owner)
+beat-1    |            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/usr/local/lib/python3.13/functools.py", line 1025, in __get__
+beat-1    |     val = self.func(instance)
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 1104, in scheduler
+beat-1    |     return self.get_scheduler()
+beat-1    |            ~~~~~~~~~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 1095, in get_scheduler
+beat-1    |     return symbol_by_name(self.scheduler_cls, aliases=aliases)(
+beat-1    |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+beat-1    |         app=self.app,
+beat-1    |         ^^^^^^^^^^^^^
+beat-1    |     ...<2 lines>...
+beat-1    |         lazy=lazy,
+beat-1    |         ^^^^^^^^^^
+beat-1    |     )
+beat-1    |     ^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 576, in __init__
+beat-1    |     super().__init__(*args, **kwargs)
+beat-1    |     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/celery/beat.py", line 272, in __init__
+beat-1    |     self.setup_schedule()
+beat-1    |     ~~~~~~~~~~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/app/backoffice/platform/tasks/schedule.py", line 51, in setup_schedule
+beat-1    |     self.app.conf.beat_schedule = {**self.app.conf.beat_schedule, **build_schedule()}
+beat-1    |                                                                     ~~~~~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,203: WARNING/MainProcess]   File "/app/backoffice/platform/tasks/schedule.py", line 42, in build_schedule
+beat-1    |     when = crontab(minute=0, hour=setting(p.hour_setting))
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:27 +0800] "POST /console/pricing/tiers/upgrade/ HTTP/1.1" 200 0 "http://localhost:8000/console/pricing/tiers/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+beat-1    |                                   ~~~~~~~^^^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/app/backoffice/platform/sysconfig/services.py", line 73, in get
+beat-1    |     return _stored().get(key, definition.default)
+beat-1    |            ~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/app/backoffice/platform/sysconfig/services.py", line 66, in _stored
+beat-1    |     data = dict(Setting.objects.values_list("key", "value"))
+beat-1    | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/models/query.py", line 473, in __iter__
+beat-1    |     self._fetch_all()
+beat-1    |     ~~~~~~~~~~~~~~~^^
+beat-1    | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/models/query.py", line 2287, in _fetch_all
+beat-1    |     self._result_cache = list(self._iterable_class(self))
+beat-1    |                          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1    | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/models/query.py", line 297, in __iter__
+beat-1    |     return compiler.results_iter(
+beat-1    |            ~~~~~~~~~~~~~~~~~~~~~^
+beat-1    |         tuple_expected=True,
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^
+beat-1    |         chunked_fetch=self.chunked_fetch,
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1    |         chunk_size=self.chunk_size,
+beat-1    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1    |     )
+beat-1    |     ^
+beat-1    | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/models/sql/compiler.py", line 1597, in results_iter
+beat-1    |     results = self.execute_sql(
+beat-1    |         MULTI, chunked_fetch=chunked_fetch, chunk_size=chunk_size
+rabbitmq-1  |   ##  ##
+beat-1      |     )
+rabbitmq-1  |   ##########  Copyright (c) 2007-2026 Broadcom Inc and/or its subsidiaries
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/models/sql/compiler.py", line 1648, in execute_sql
+beat-1      |     cursor.execute(sql, params)
+beat-1      |     ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 79, in execute
+beat-1      |     return self._execute_with_wrappers(
+beat-1      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+beat-1      |         sql, params, many=False, executor=self._execute
+beat-1      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1      |     )
+beat-1      |     ^
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+beat-1      |     return executor(sql, params, many, context)
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 100, in _execute
+beat-1      |     with self.db.wrap_database_errors:
+beat-1      |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/utils.py", line 94, in __exit__
+beat-1      |     raise dj_exc_value.with_traceback(traceback) from exc_value
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/django/db/backends/utils.py", line 105, in _execute
+beat-1      |     return self.cursor.execute(sql, params)
+beat-1      |            ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess]   File "/opt/venv/lib/python3.13/site-packages/psycopg/cursor.py", line 117, in execute
+beat-1      |     raise ex.with_traceback(None)
+beat-1      | [2026-12-24 18:47:48,204: WARNING/MainProcess] django.db.utils.ProgrammingError: relation "sysconfig_setting" does not exist
+beat-1      | LINE 1: ...key", "sysconfig_setting"."value" AS "value" FROM "sysconfig...
+beat-1      |                                                              ^
+web-1     | 172.18.0.1 - - [24/Dec/2026:18:52:27 +0800] "GET /console/tasks/ HTTP/1.1" 200 31904 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  |   ######  ##
+rabbitmq-1  |   ##########  Licensed under the MPL 2.0. Website: https://rabbitmq.com
+rabbitmq-1  | 
+rabbitmq-1  |   Erlang:      29.2 [jit]
+rabbitmq-1  |   TLS Library: OpenSSL - OpenSSL 3.5.10 1 Dec 2026
+rabbitmq-1  |   Release series support status: see https://www.rabbitmq.com/release-information
+rabbitmq-1  | 
+rabbitmq-1  |   Doc guides:  https://www.rabbitmq.com/docs
+rabbitmq-1  |   Support:     https://www.rabbitmq.com/docs/contact
+rabbitmq-1  |   Tutorials:   https://www.rabbitmq.com/tutorials
+rabbitmq-1  |   Monitoring:  https://www.rabbitmq.com/docs/monitoring
+rabbitmq-1  |   Upgrading:   https://www.rabbitmq.com/docs/upgrade
+rabbitmq-1  | 
+rabbitmq-1  |   Logs: <stdout>
+rabbitmq-1  | 
+rabbitmq-1  |   Config file(s): /etc/rabbitmq/conf.d/10-defaults.conf
+rabbitmq-1  |                   /etc/rabbitmq/conf.d/20-management_agent.disable_metrics_collector.conf
+rabbitmq-1  | 
+rabbitmq-1  |   Starting broker...2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>[0m
+rabbitmq-1  | 2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>  node           : rabbit@1f6acd257ff0[0m
+rabbitmq-1  | 2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>  home dir       : /var/lib/rabbitmq[0m
+rabbitmq-1  | 2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>  config file(s) : /etc/rabbitmq/conf.d/10-defaults.conf[0m
+rabbitmq-1  | 2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>                 : /etc/rabbitmq/conf.d/20-management_agent.disable_metrics_collector.conf[0m
+rabbitmq-1  | 2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>  log(s)         : <stdout>[0m
+rabbitmq-1  | 2026-12-24 10:47:42.661043+00:00 [info] <0.209.0>  data dir       : /var/lib/rabbitmq/mnesia/rabbit@1f6acd257ff0[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.732740+00:00 [notice] <0.543.0> Feature flags: attempt to enable `khepri_db`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.767204+00:00 [notice] <0.543.0> Feature flags: `khepri_db` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.767336+00:00 [notice] <0.543.0> Feature flags: attempt to enable `message_containers_deaths_v2`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.774475+00:00 [notice] <0.543.0> Feature flags: `message_containers_deaths_v2` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.774532+00:00 [notice] <0.543.0> Feature flags: attempt to enable `quorum_queue_non_voters`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.782419+00:00 [notice] <0.543.0> Feature flags: `quorum_queue_non_voters` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.782483+00:00 [notice] <0.543.0> Feature flags: attempt to enable `rabbit_exchange_type_local_random`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.790326+00:00 [notice] <0.543.0> Feature flags: `rabbit_exchange_type_local_random` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.790396+00:00 [notice] <0.543.0> Feature flags: attempt to enable `rabbitmq_4.0.0`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.798410+00:00 [notice] <0.543.0> Feature flags: `rabbitmq_4.0.0` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.798469+00:00 [notice] <0.543.0> Feature flags: attempt to enable `rabbitmq_4.1.0`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.805488+00:00 [notice] <0.543.0> Feature flags: `rabbitmq_4.1.0` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.805534+00:00 [notice] <0.543.0> Feature flags: attempt to enable `rabbitmq_4.2.0`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.813352+00:00 [notice] <0.543.0> Feature flags: `rabbitmq_4.2.0` enabled[0m
+rabbitmq-1  | 2026-12-24 10:47:42.816472+00:00 [info] <0.209.0> Running boot step pre_boot defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.816522+00:00 [info] <0.209.0> Running boot step rabbit_global_counters defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.817083+00:00 [info] <0.209.0> Running boot step rabbit_osiris_metrics defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.817211+00:00 [info] <0.209.0> Running boot step rabbit_core_metrics defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.817778+00:00 [info] <0.209.0> Running boot step worker_pool defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.817855+00:00 [info] <0.542.0> Will use 4 processes for default worker pool[0m
+rabbitmq-1  | 2026-12-24 10:47:42.817904+00:00 [info] <0.542.0> Starting worker pool 'worker_pool' with 4 processes in it[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:27 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/tasks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:28 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:29 +0800] "GET /console/tasks/01a2a7ae-4b1a-7a05-bee8-a189fbbfe202/row/ HTTP/1.1" 286 845 "http://localhost:8000/console/tasks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:29 +0800] "GET /console/tasks/ HTTP/1.1" 200 4536 "http://localhost:8000/console/tasks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+rabbitmq-1  | 2026-12-24 10:47:42.822436+00:00 [info] <0.209.0> Running boot step rabbit_registry defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.822541+00:00 [info] <0.209.0> Running boot step database defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:42.822888+00:00 [info] <0.209.0> Peer discovery: configured backend: rabbit_peer_discovery_classic_config[0m
+rabbitmq-1  | 2026-12-24 10:47:42.823144+00:00 [info] <0.543.0> Feature flags: starting an unclustered node for the first time: all stable feature flags will be enabled by default[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.823489+00:00 [notice] <0.543.0> Feature flags: attempt to enable `rabbitmq_4.3.0`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.830319+00:00 [notice] <0.543.0> Feature flags: `rabbitmq_4.3.0` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.830360+00:00 [notice] <0.543.0> Feature flags: attempt to enable `tie_binding_to_dest_with_keep_while_cond`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.966078+00:00 [notice] <0.543.0> Feature flags: `tie_binding_to_dest_with_keep_while_cond` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.966144+00:00 [notice] <0.543.0> Feature flags: attempt to enable `topic_binding_projection_v5`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:42.969735+00:00 [notice] <0.543.0> Feature flags: attempt to enable `topic_binding_projection_v4`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.004740+00:00 [notice] <0.543.0> Feature flags: `topic_binding_projection_v4` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.013148+00:00 [notice] <0.543.0> Feature flags: `topic_binding_projection_v5` enabled[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.013261+00:00 [notice] <0.543.0> Feature flags: attempt to enable `track_qq_members_uids`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.020947+00:00 [notice] <0.543.0> Feature flags: `track_qq_members_uids` enabled[0m
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:29 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:29 +0800] "GET /console/pricing/tiers/ HTTP/1.1" 200 32074 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:29 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 863 "http://localhost:8000/console/pricing/tiers/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /console/pricing/tiers/ HTTP/1.1" 200 32074 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 863 "http://localhost:8000/console/pricing/tiers/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.021022+00:00 [notice] <0.543.0> Feature flags: attempt to enable `rabbitmq_4.4.0`...[0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.028827+00:00 [notice] <0.543.0> Feature flags: `rabbitmq_4.4.0` enabled[0m
+rabbitmq-1  | 2026-12-24 10:47:43.029060+00:00 [info] <0.209.0> DB: virgin node -> run peer discovery[0m
+rabbitmq-1  | [38;5;214m2026-12-24 10:47:43.029179+00:00 [warning] <0.209.0> Classic peer discovery backend: list of nodes does not contain the local node [][0m
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.029244+00:00 [notice] <0.209.0> Found the following metadata store members: [{rabbitmq_metadata,[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | [38;5;87m2026-12-24 10:47:43.029244+00:00 [notice] <0.209.0>                                               rabbit@1f6acd257ff0}][0m
+rabbitmq-1  | 2026-12-24 10:47:43.049059+00:00 [info] <0.209.0> Running boot step tracking_metadata_store defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049222+00:00 [info] <0.681.0> Setting up a table for connection tracking on this node: tracked_connection[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049307+00:00 [info] <0.681.0> Setting up a table for per-vhost connection counting on this node: tracked_connection_per_vhost[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049404+00:00 [info] <0.681.0> Setting up a table for per-user connection counting on this node: tracked_connection_per_user[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049524+00:00 [info] <0.681.0> Setting up a table for channel tracking on this node: tracked_channel[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049556+00:00 [info] <0.681.0> Setting up a table for channel tracking on this node: tracked_channel_per_user[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049632+00:00 [info] <0.209.0> Running boot step networking_metadata_store defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049700+00:00 [info] <0.209.0> Running boot step feature_flags defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.049943+00:00 [info] <0.209.0> Running boot step rabbit_alarm defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.057587+00:00 [info] <0.686.0> Memory high watermark set to 9589 MiB (10055017267 bytes) of 15982 MiB (16758362112 bytes) total[0m
+rabbitmq-1  | 2026-12-24 10:47:43.059757+00:00 [info] <0.688.0> Enabling free disk space monitoring (disk free space: 88228634624, total memory: 16758362112)[0m
+rabbitmq-1  | 2026-12-24 10:47:43.059816+00:00 [info] <0.688.0> Disk free limit set to 50MB[0m
+rabbitmq-1  | 2026-12-24 10:47:43.060839+00:00 [info] <0.209.0> Running boot step auth_backend_plugins_check defined by app rabbit[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | 2026-12-24 10:47:43.060890+00:00 [info] <0.209.0> Running boot step codec_correctness_check defined by app rabbit[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "POST /accounts/demo-login/ops/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | 2026-12-24 10:47:43.060909+00:00 [info] <0.209.0> Running boot step external_infrastructure defined by app rabbit[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzRiZC03ZmExLTg1YTMtZDdlODY2ZGQ2MDZiIiwibiI6IndXOTN5dG5RRlM1RTFDZlZhNEFnNHcifQ:1xggQw:AeLtYxYwGIYujiOW2TFIujiOftdJviw42g8-XpqwIto HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | 2026-12-24 10:47:43.060948+00:00 [info] <0.209.0> Running boot step rabbit_event defined by app rabbit[0m
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+rabbitmq-1  | 2026-12-24 10:47:43.061059+00:00 [info] <0.209.0> Running boot step rabbit_auth_mechanism_amqplain defined by app rabbit[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /console/ HTTP/1.1" 200 32246 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | 2026-12-24 10:47:43.061130+00:00 [info] <0.209.0> Running boot step rabbit_auth_mechanism_anonymous defined by app rabbit[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:30 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /console/pricing/tiers/ HTTP/1.1" 200 28778 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/pricing/tiers/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "POST /accounts/demo-login/agent/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMjcwYi03YjRiLTlkYzktMzY2MmI5NjI0NDE3IiwibiI6InpMcnZsQlptZDVfTDdES2FDbldWeVEifQ:1xggQx:3jMq1bo2FzyEWx807ZD0PBgZaS93aIhwXOgWZx0eC30 HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /console/ HTTP/1.1" 200 29425 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:31 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:32 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:32 +0800] "GET /console/tickets/?tab=all HTTP/1.1" 200 80630 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | 2026-12-24 10:47:43.061171+00:00 [info] <0.209.0> Running boot step rabbit_auth_mechanism_cr_demo defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061293+00:00 [info] <0.209.0> Running boot step rabbit_auth_mechanism_plain defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061351+00:00 [info] <0.209.0> Running boot step rabbit_exchange_type_direct defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061461+00:00 [info] <0.209.0> Running boot step rabbit_exchange_type_fanout defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061549+00:00 [info] <0.209.0> Running boot step rabbit_exchange_type_headers defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061588+00:00 [info] <0.209.0> Running boot step rabbit_exchange_type_local_random defined by app rabbit[0m
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:32 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/tickets/?tab=all" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:33 +0800] "GET /console/tickets/T-20261224-0028/ HTTP/1.1" 200 35126 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:33 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/tickets/T-20261224-0028/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:34 +0800] "POST /console/tickets/T-20261224-0028/reply-draft/ HTTP/1.1" 200 3284 "http://localhost:8000/console/tickets/T-20261224-0028/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /console/tickets/T-20261224-0028/ HTTP/1.1" 200 35126 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/tickets/T-20261224-0028/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:35 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:52:36 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:36 +0800] "POST /accounts/demo-login/manager/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:36 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzJlMy03MGFiLTgzMzctYzcxN2NiYWJhNzUwIiwibiI6InNTekZ4ZlVReTRsUkRHTXMxbExTalEifQ:1xggR2:TE-m9EBJJ91Bc2t_YFzpXcexY1rk-yNzqyamDjiyP8o HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:36 +0800] "GET /console/ HTTP/1.1" 200 40110 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:36 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:36 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 863 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:36 +0800] "GET /console/tickets/?tab=all HTTP/1.1" 200 85306 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 863 "http://localhost:8000/console/tickets/?tab=all" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /console/tickets/T-20261224-0028/ HTTP/1.1" 200 34932 "http://localhost:8000/console/tickets/?tab=all" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 863 "http://localhost:8000/console/tickets/T-20261224-0028/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "POST /accounts/demo-login/agent/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /console/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMjcwYi03YjRiLTlkYzktMzY2MmI5NjI0NDE3IiwibiI6IlZ6YjRPT2hDSFdINHRBNElzeEVyTFEifQ:1xggR3:tuxHnjzsGd9jrqaLdnSzYt8LVxZDXXXis59gQ6D0uhc HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /console/ HTTP/1.1" 200 29425 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /static/js/vendor/echarts.min.3772cd79ed4f.js HTTP/1.1" 200 0 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:37 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /console/me/?tab=ai HTTP/1.1" 200 52772 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /console/notifications/bell/ HTTP/1.1" 200 861 "http://localhost:8000/console/me/?tab=ai" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+rabbitmq-1  | 2026-12-24 10:47:43.061617+00:00 [info] <0.209.0> Running boot step rabbit_exchange_type_modulus_hash defined by app rabbit[0m
+web-1       | Unprocessable Content: /console/me/
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "POST /console/me/ HTTP/1.1" 422 3608 "http://localhost:8000/console/me/?tab=ai" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /static/css/app.f214db221b0c.css HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /static/js/vendor/htmx.min.3d6553be6735.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /static/js/app.1ac6dda83f63.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:38 +0800] "GET /static/js/vendor/alpine.min.6a9f4ff7a92d.js HTTP/1.1" 200 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "POST /accounts/demo-login/superadmin/ HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "GET /superadmin/auth/handoff/?t=eyJ1IjoiMDFhMmE3YWEtMzg3MC03NzY5LWJlZTEtOTk2NDhjMjdkMGY5IiwibiI6Im5VWUs3TWp1VXRfaktDVXNlcmpfdncifQ:1xggR5:O2hKuLMEQyfs103JxOkXKyiXSPRkcy_n0vqG-1TRY9s HTTP/1.1" 302 0 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "GET /superadmin/ HTTP/1.1" 200 20390 "http://localhost:8000/accounts/login/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "GET /superadmin/notifications/bell/ HTTP/1.1" 200 773 "http://localhost:8000/superadmin/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "GET /superadmin/webhooks/ HTTP/1.1" 200 69180 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "GET /superadmin/notifications/bell/ HTTP/1.1" 200 773 "http://localhost:8000/superadmin/webhooks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:39 +0800] "POST /superadmin/webhooks/endpoints/01a2a7aa-658b-7a06-b130-3f940abef389/ping/ HTTP/1.1" 200 0 "http://localhost:8000/superadmin/webhooks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.8 - - [24/Dec/2026:18:52:40 +0800] "POST /hooks/inbox/01a2a7aa-658b-7a06-b130-3f940abef389/ HTTP/1.1" 200 12 "-" "qingmu-webhooks/1"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:40 +0800] "GET /superadmin/webhooks/ HTTP/1.1" 200 69695 "http://localhost:8000/superadmin/webhooks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:40 +0800] "GET /superadmin/webhooks/ HTTP/1.1" 200 69695 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 172.18.0.1 - - [24/Dec/2026:18:52:40 +0800] "GET /superadmin/notifications/bell/ HTTP/1.1" 200 773 "http://localhost:8000/superadmin/webhooks/" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.8219.4 Safari/537.36"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:52:41 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:52:46 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:52:52 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:52:57 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:02 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:08 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:13 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:18 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:24 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:29 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:35 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:40 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:46 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:51 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:53:57 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:54:02 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:54:07 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:54:13 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:54:18 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+web-1       | 127.0.0.1 - - [24/Dec/2026:18:54:24 +0800] "GET /accounts/login/ HTTP/1.1" 200 9536 "-" "Python-urllib/3.13"
+rabbitmq-1  | 2026-12-24 10:47:43.061640+00:00 [info] <0.209.0> Running boot step rabbit_exchange_type_topic defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061671+00:00 [info] <0.209.0> Running boot step rabbit_priority_queue defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061733+00:00 [info] <0.209.0> Priority queues enabled, real BQ is rabbit_variable_queue[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061796+00:00 [info] <0.209.0> Running boot step kernel_ready defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.061832+00:00 [info] <0.209.0> Running boot step pg_local_amqp091_connection defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.072495+00:00 [info] <0.209.0> Running boot step pg_local_non_amqp_connection defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.072861+00:00 [info] <0.209.0> Running boot step pg_local_amqp091_channel defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.073036+00:00 [info] <0.209.0> Running boot step pg_local_amqp_connection defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.073154+00:00 [info] <0.209.0> Running boot step pg_local_amqp_session defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.073234+00:00 [info] <0.209.0> Running boot step rabbit_sysmon_minder defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.073395+00:00 [info] <0.209.0> Running boot step rabbit_epmd_monitor defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.075299+00:00 [info] <0.699.0> epmd monitor knows us, inter-node communication (distribution) port: 25672[0m
+rabbitmq-1  | 2026-12-24 10:47:43.075865+00:00 [info] <0.209.0> Running boot step guid_generator defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.080517+00:00 [info] <0.209.0> Running boot step rabbit_node_monitor defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.080675+00:00 [info] <0.703.0> Starting rabbit_node_monitor[0m
+rabbitmq-1  | 2026-12-24 10:47:43.080766+00:00 [info] <0.209.0> Running boot step delegate_sup defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.082826+00:00 [info] <0.209.0> Running boot step rabbit_chaos defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.082954+00:00 [info] <0.209.0> Running boot step rabbit_fifo_dlx_sup defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.084553+00:00 [info] <0.209.0> Running boot step core_initialized defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.084613+00:00 [info] <0.209.0> Running boot step rabbit_channel_tracking_handler defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.084659+00:00 [info] <0.209.0> Running boot step rabbit_classic_queue_type defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.084771+00:00 [info] <0.209.0> Running boot step rabbit_classic_queue defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.084962+00:00 [info] <0.209.0> Running boot step rabbit_connection_tracking_handler defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.085151+00:00 [info] <0.209.0> Running boot step rabbit_definitions_hashing defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.085247+00:00 [info] <0.209.0> Running boot step rabbit_exchange_parameters defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.086606+00:00 [info] <0.209.0> Running boot step rabbit_policies defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.086910+00:00 [info] <0.209.0> Running boot step rabbit_quorum_queue_type defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.086967+00:00 [info] <0.209.0> Running boot step rabbit_stream_queue defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.086992+00:00 [info] <0.209.0> Running boot step rabbit_policy defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.087092+00:00 [info] <0.209.0> Running boot step rabbit_quorum_event_subscriber defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.087136+00:00 [info] <0.209.0> Running boot step rabbit_quorum_queue defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.087562+00:00 [info] <0.209.0> Running boot step quorum_memory_alarm_handler defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.087624+00:00 [info] <0.209.0> Running boot step rabbit_stream_coordinator defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.088089+00:00 [info] <0.209.0> Running boot step rabbit_vhost_limit defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.088208+00:00 [info] <0.209.0> Running boot step rabbit_mgmt_db_handler defined by app rabbitmq_management_agent[0m
+rabbitmq-1  | 2026-12-24 10:47:43.088438+00:00 [info] <0.209.0> Management plugin: using rates mode 'basic'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.088961+00:00 [info] <0.209.0> Running boot step recovery defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.089197+00:00 [info] <0.209.0> Running boot step channel_interceptor_priorities_check defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.089294+00:00 [info] <0.209.0> Running boot step rabbit_sole_conn defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.089671+00:00 [info] <0.209.0> Running boot step rabbit_observer_cli defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.089780+00:00 [info] <0.209.0> Running boot step rabbit_core_metrics_gc defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.090044+00:00 [info] <0.209.0> Running boot step background_gc defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.090290+00:00 [info] <0.209.0> Running boot step prevent_startup_if_node_was_reset defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.090358+00:00 [info] <0.209.0> Running boot step empty_db_check defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.090541+00:00 [info] <0.209.0> Will seed default virtual host and user...[0m
+rabbitmq-1  | 2026-12-24 10:47:43.090949+00:00 [info] <0.209.0> Adding vhost 'backoffice' (description: 'Default virtual host', tags: [])[0m
+rabbitmq-1  | 2026-12-24 10:47:43.097169+00:00 [info] <0.736.0> Making sure data directory '/var/lib/rabbitmq/mnesia/rabbit@1f6acd257ff0/msg_stores/vhosts/5SFT5E48CK9VUZ1ZKHEZ4R8H3' for vhost 'backoffice' exists[0m
+rabbitmq-1  | 2026-12-24 10:47:43.103041+00:00 [info] <0.736.0> Setting segment_entry_count for vhost 'backoffice' with 0 queues to '2048'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.114446+00:00 [info] <0.736.0> Starting message stores for vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.115559+00:00 [info] <0.736.0> Started message store of type transient for vhost 'backoffice'[0m
+rabbitmq-1  | [38;5;214m2026-12-24 10:47:43.142925+00:00 [warning] <0.748.0> Message store "5SFT5E48CK9VUZ1ZKHEZ4R8H3/msg_store_persistent": rebuilding indices from scratch[0m
+rabbitmq-1  | 2026-12-24 10:47:43.143879+00:00 [info] <0.736.0> Started message store of type persistent for vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.144057+00:00 [info] <0.736.0> Recovering 0 queues of type rabbit_classic_queue took 34ms[0m
+rabbitmq-1  | 2026-12-24 10:47:43.144109+00:00 [info] <0.736.0> Recovering 0 queues of type rabbit_quorum_queue took 0ms[0m
+rabbitmq-1  | 2026-12-24 10:47:43.144218+00:00 [info] <0.736.0> Recovering 0 queues of type rabbit_stream_queue took 0ms[0m
+rabbitmq-1  | 2026-12-24 10:47:43.145305+00:00 [info] <0.209.0> Created user 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.163693+00:00 [info] <0.209.0> Successfully set user tags for user 'backoffice' to [<<"administrator">>][0m
+rabbitmq-1  | 2026-12-24 10:47:43.172224+00:00 [info] <0.209.0> Successfully set permissions for user 'backoffice' in virtual host 'backoffice' to '.*', '.*', '.*'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.172297+00:00 [info] <0.209.0> Running boot step rabbit_observer_cli_classic_queues defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.172356+00:00 [info] <0.209.0> Running boot step rabbit_observer_cli_quorum_queues defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.172415+00:00 [info] <0.209.0> Running boot step routing_ready defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.172475+00:00 [info] <0.209.0> Running boot step pre_flight defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.172526+00:00 [info] <0.209.0> Running boot step direct_client defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.172688+00:00 [info] <0.209.0> Running boot step cluster_tags defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.173406+00:00 [info] <0.209.0> Running boot step notify_cluster defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.173471+00:00 [info] <0.209.0> Running boot step networking defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.173504+00:00 [info] <0.209.0> Running boot step rabbit_quorum_queue_periodic_membership_reconciliation defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.173652+00:00 [info] <0.209.0> Running boot step definition_import_worker_pool defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.173718+00:00 [info] <0.542.0> Starting worker pool 'definition_import_pool' with 4 processes in it[0m
+rabbitmq-1  | 2026-12-24 10:47:43.173948+00:00 [info] <0.209.0> Running boot step cluster_name defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.174037+00:00 [info] <0.209.0> Initialising internal cluster ID to 'rabbitmq-cluster-id-goaL5coabyoNumjoebIt5Q'[0m
+rabbitmq-1  | 2026-12-24 10:47:43.174685+00:00 [info] <0.209.0> Running boot step virtual_host_reconciliation defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.174886+00:00 [info] <0.209.0> Running boot step logger_exchange defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.174964+00:00 [info] <0.209.0> Running boot step queue_type_registrations defined by app rabbit[0m
+rabbitmq-1  | 2026-12-24 10:47:43.175138+00:00 [info] <0.775.0> Resetting node maintenance status[0m
+rabbitmq-1  | 2026-12-24 10:47:43.226153+00:00 [info] <0.798.0> Prometheus metrics: HTTP (non-TLS) listener started on port 15692[0m
+rabbitmq-1  | 2026-12-24 10:47:43.226367+00:00 [info] <0.775.0> Ready to start client connection listeners[0m
+rabbitmq-1  | 2026-12-24 10:47:43.227940+00:00 [info] <0.842.0> started TCP listener on [::]:5672[0m
+rabbitmq-1  |  completed with 3 plugins.
+rabbitmq-1  | 2026-12-24 10:47:43.302220+00:00 [info] <0.775.0> Server startup complete; 3 plugins started.[0m
+rabbitmq-1  | 2026-12-24 10:47:43.302220+00:00 [info] <0.775.0>  * rabbitmq_prometheus[0m
+rabbitmq-1  | 2026-12-24 10:47:43.302220+00:00 [info] <0.775.0>  * rabbitmq_management_agent[0m
+rabbitmq-1  | 2026-12-24 10:47:43.302220+00:00 [info] <0.775.0>  * rabbitmq_web_dispatch[0m
+rabbitmq-1  | 2026-12-24 10:47:43.375593+00:00 [info] <0.10.0> Time to start RabbitMQ: 2887 ms[0m
+rabbitmq-1  | 2026-12-24 10:47:48.917424+00:00 [info] <0.849.0> accepting AMQP connection 172.18.0.8:39392 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:47:48.920872+00:00 [info] <0.849.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:47:48.921778+00:00 [info] <0.849.0> connection 172.18.0.8:39392 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:48:13.450475+00:00 [info] <0.882.0> accepting AMQP connection 172.18.0.7:59990 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:48:13.452191+00:00 [info] <0.882.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:48:13.453295+00:00 [info] <0.882.0> connection 172.18.0.7:59990 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
+rabbitmq-1  | [38;5;214m2026-12-24 10:48:13.778123+00:00 [warning] <0.882.0> closing AMQP connection <0.882.0> (172.18.0.7:59990 -> 172.18.0.3:5672, vhost: 'backoffice', user: 'backoffice', duration: '328ms'):[0m
+rabbitmq-1  | [38;5;214m2026-12-24 10:48:13.778123+00:00 [warning] <0.882.0> client unexpectedly closed TCP connection[0m
+rabbitmq-1  | 2026-12-24 10:49:53.062926+00:00 [info] <0.940.0> accepting AMQP connection 172.18.0.7:53112 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:49:53.064702+00:00 [info] <0.940.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:49:53.065384+00:00 [info] <0.940.0> connection 172.18.0.7:53112 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:49:59.670452+00:00 [info] <0.952.0> accepting AMQP connection 172.18.0.7:58004 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:49:59.672567+00:00 [info] <0.952.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:49:59.673153+00:00 [info] <0.952.0> connection 172.18.0.7:58004 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:50:05.798810+00:00 [info] <0.964.0> accepting AMQP connection 172.18.0.7:58016 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:50:05.801525+00:00 [info] <0.964.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:50:05.802099+00:00 [info] <0.964.0> connection 172.18.0.7:58016 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:50:05.893522+00:00 [info] <0.974.0> accepting AMQP connection 172.18.0.7:58030 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:50:05.896626+00:00 [info] <0.974.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:50:05.897275+00:00 [info] <0.974.0> connection 172.18.0.7:58030 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
+rabbitmq-1  | 2026-12-24 10:50:22.017110+00:00 [info] <0.992.0> accepting AMQP connection 172.18.0.8:41330 -> 172.18.0.3:5672[0m
+rabbitmq-1  | 2026-12-24 10:50:22.019217+00:00 [info] <0.992.0> User 'backoffice' authenticated successfully[0m
+rabbitmq-1  | 2026-12-24 10:50:22.020095+00:00 [info] <0.992.0> connection 172.18.0.8:41330 -> 172.18.0.3:5672: user 'backoffice' authenticated and granted access to vhost 'backoffice'[0m
