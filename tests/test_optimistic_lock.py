@@ -4,6 +4,7 @@
 """
 
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from django.db import connection
@@ -17,7 +18,7 @@ from tests.conftest import login_as
 from tests.test_api import API, client_for
 
 pytestmark = pytest.mark.django_db
-HX = {"HTTP_HX_REQUEST": "true"}
+HX: dict[str, Any] = {"HTTP_HX_REQUEST": "true"}
 
 
 def test_second_editor_with_old_copy_is_rejected(demo, shop):

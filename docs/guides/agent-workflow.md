@@ -77,8 +77,9 @@ CI 的 `scripts/pyright_check.py` 只擋新增：任何檔案、任何規則的�
 `uv run python scripts/pyright_check.py --update` 把基準調低。
 
 2026-12-23 從 484 個錯誤開始：API 層 155 個大多是 DRF 沒有型別、`validated_data` 被推成 `empty | None`，
-統一經過 `interfaces/api/v1/base.py` 的 `cleaned()` 後清到 0；目前剩 347 個，281 個在測試、66 個在產品程式
-（多半是 `django-types` 對 TextChoices 與 DecimalField 預設值的嚴格判斷）。
+統一經過 `interfaces/api/v1/base.py` 的 `cleaned()` 後清到 0。2026-12-24 測試裡的 `HX = {...}` 改標成 `dict[str, Any]`
+（`client.post(url, data, **HX)` 會被推成每個關鍵字參數都是 str，一次呼叫報 4 個錯），從 346 個降到 122 個：
+57 個在測試、65 個在產品程式（多半是 `django-types` 對 TextChoices 與 DecimalField 預設值的嚴格判斷）。
 
 常用指令：`/pstack:poteto-mode`（依任務挑流程）、`/pstack:architect`、`/pstack:interrogate`（審目前分支的 diff）、
 `/pstack:how`、`/pstack:why`、`/django-reviewer:django-reviewer`。先用唯讀問題試：`/pstack:poteto-mode 這個專案的測試指令怎麼跑？不要改任何檔案。`

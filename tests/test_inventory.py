@@ -1,6 +1,7 @@
 """第 2 期 2a 庫存：流水帳與結存一致、進貨分批入庫、調整與調撥、倉庫範圍、盤點、低庫存通知、畫面。"""
 
 import json
+from typing import Any
 
 import pytest
 from django.db.models import Sum
@@ -23,7 +24,7 @@ from backoffice.platform.notifications.models import Notification
 from tests.conftest import login_as
 
 pytestmark = pytest.mark.django_db
-HX = {"HTTP_HX_REQUEST": "true"}
+HX: dict[str, Any] = {"HTTP_HX_REQUEST": "true"}
 
 
 @pytest.fixture
