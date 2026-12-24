@@ -105,3 +105,8 @@ def test_orders_and_customers_have_phone_cards(demo, shop, path):
     page = login_as(Client(), demo["manager"]).get(path).content.decode()
     assert 'class="divide-y divide-base-300 sm:hidden"' in page and "hidden sm:table" in page
     assert page.count("data-card-row") >= 1
+
+
+def test_ai_key_signup_links_use_provider_names(demo):
+    page = login_as(Client(), demo["agent"]).get("/console/me/?tab=ai").content.decode()
+    assert ">OpenRouter</a>" in page and ">OpenAI</a>" in page and ">Openrouter<" not in page

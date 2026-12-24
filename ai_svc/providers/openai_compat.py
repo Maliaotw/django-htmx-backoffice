@@ -32,6 +32,11 @@ class Preset:
     models: tuple[str, ...]  # 建議的模型名稱；供應商會改名，所以也接受自己填
     signup: str  # 去哪裡申請金鑰（給畫面顯示）
 
+    @property
+    def name(self) -> str:
+        """供應商本身的名字（label 去掉括號說明），例如 OpenRouter。"""
+        return self.label.split("（")[0]
+
 
 PRESETS: dict[str, Preset] = {
     p.key: p

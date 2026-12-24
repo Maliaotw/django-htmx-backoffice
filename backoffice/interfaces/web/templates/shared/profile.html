@@ -169,7 +169,7 @@
       </div>
       <div>
         <c-field :field="ai_form.key" />
-        <p class="mt-1 text-xs text-muted">去哪裡申請：{% for p in ai_presets %}<a class="link" href="{{ p.signup }}" target="_blank" rel="noopener noreferrer">{{ p.key|title }}</a>{% if not forloop.last %}、{% endif %}{% endfor %}</p>
+        <p class="mt-1 text-xs text-muted">去哪裡申請：{% for p in ai_presets %}<a class="link" href="{{ p.signup }}" target="_blank" rel="noopener noreferrer">{{ p.name }}</a>{% if not forloop.last %}、{% endif %}{% endfor %}</p>
       </div>
       <div><button class="btn btn-primary btn-sm">儲存並測試連線</button></div>
     </form>
