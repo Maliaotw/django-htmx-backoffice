@@ -65,9 +65,14 @@ class TrackedTask(Task):
                 self._finish(run, TaskRun.Status.CANCELLED, error="同一個任務正在執行，這次已略過")
                 return None
         started = time.monotonic()
-        TaskRun.objects.filter(pk=run.pk).update(
+        # 只從「排隊中」改成「執行中」：剛好在 worker 收到、還沒開始前按了取消，不能把「已取消」蓋回去
+        claimed = TaskRun.objects.filter(pk=run.pk, status=TaskRun.Status.QUEUED).update(
             status=TaskRun.Status.RUNNING, started_at=timezone.now(), progress=0
         )
+        if not claimed:
+            if lock and cache.get(lock) == str(run.pk):
+                cache.delete(lock)
+            return None
         run.refresh_from_db()
         self.run_record = run
         outcome, error, result = TaskRun.Status.SUCCEEDED, "", None
