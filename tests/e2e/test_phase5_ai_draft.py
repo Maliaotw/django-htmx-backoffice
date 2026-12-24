@@ -55,7 +55,7 @@ def test_65_ai_own_key_tab_validates_without_storing(page, errors):
     page.goto(f"{BASE_URL}/console/me/?tab=ai")
     expect(page.get_by_role("heading", name="用自己的金鑰試真的 AI 模型")).to_be_visible()
     page.get_by_label("供應商").select_option("gemini")
-    page.get_by_label("模型").fill("bad model!")
+    page.get_by_label("模型", exact=True).fill("bad model!")
     page.get_by_label("金鑰").fill("AIza-not-a-real-key")
     page.get_by_role("button", name="儲存並測試連線").click()
     expect(page.get_by_role("alert")).to_contain_text("模型名稱只能有英數字")
